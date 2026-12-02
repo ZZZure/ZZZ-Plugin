@@ -2,7 +2,7 @@ import request from '../../utils/request.js';
 export default new class {
     host = 'https://static.nanoka.cc';
     versionUrl = `${this.host}/manifest.json`;
-    version = '3.4.3+20283614';
+    version = '3.5.0+20904810';
     refreshPromise;
     constructor() {
         this.refresh();

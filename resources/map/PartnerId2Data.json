@@ -11936,9 +11936,14 @@
     },
     "Skin": {
       "3116010": {
-        "Name": "AvatarSkin_Sunbringer_Name_000",
-        "Desc": "AvatarSkin_Sunbringer_Desc_000",
+        "Name": "挽昼·破晓残昼",
+        "Desc": "带来太阳的人，亦曾坠入无光之所；但无需忧虑，残昼犹存，她终将再照诸暗。",
         "Image": "IconRole1601"
+      },
+      "3116011": {
+        "Name": "挽昼·晴夜闲游",
+        "Desc": "街巷连绵，灯火可亲。\n守望者走下高耸的灯塔，将双脚没入城市的喧嚣。\n不为职责，亦无重担，\n她们只是漫步，只是莫名地希望记得，这样明亮而平凡的星与月之夜。",
+        "Image": "IconRole1601_01"
       }
     }
   },
@@ -12729,7 +12734,7 @@
     "sprite_id": "1651",
     "name": "卡芙卡",
     "full_name": "",
-    "en_name": "(Test1)Kafka",
+    "en_name": "Kafka",
     "WeaponType": "3",
     "ElementType": "203",
     "Camp": "未明界域",
@@ -12920,8 +12925,8 @@
     },
     "Skin": {
       "3116510": {
-        "Name": "AvatarSkin_Kafka_Name_000",
-        "Desc": "AvatarSkin_Kafka_Desc_000",
+        "Name": "卡芙卡·迷雾猎影",
+        "Desc": "剪裁合度，用料考究，星核猎手总是穿着这套衣服行走于猎场之间。",
         "Image": "IconRole1651"
       }
     }
@@ -13121,9 +13126,215 @@
     },
     "Skin": {
       "3116610": {
-        "Name": "AvatarSkin_Robin_Name_000",
-        "Desc": "AvatarSkin_Robin_Desc_000",
+        "Name": "知更鸟·协音轻羽",
+        "Desc": "若鸟儿生来并无镣铐，又是什么束缚着命运…\n穿过深沉的黑夜，从生命中温柔地拭去忧伤。",
         "Image": "IconRole1661"
+      },
+      "3116611": {
+        "Name": "知更鸟·银河律动",
+        "Desc": "当你感受到律动，繁星已近在咫尺。\n让我们一起触碰更高的天空，从此，再无拘束。",
+        "Image": "IconRole1661_01"
+      }
+    }
+  },
+  "1671": {
+    "sprite_id": "1671",
+    "name": "塞西莉亚",
+    "full_name": "",
+    "en_name": "Avatar_Female_Size03_Secilia_En",
+    "WeaponType": "4",
+    "ElementType": "204",
+    "Camp": "妄想天使",
+    "HitType": "斩击",
+    "Rarity": "S",
+    "Attack": 109,
+    "AttackGrowth": 64272,
+    "BreakStun": 83,
+    "Defence": 48,
+    "DefenceGrowth": 64845,
+    "HpMax": 692,
+    "HpGrowth": 939358,
+    "Crit": 500,
+    "CritDamage": 5000,
+    "ElementAbnormalPower": 93,
+    "ElementMystery": 92,
+    "PenDelta": 0,
+    "PenRate": 0,
+    "SpRecover": 120,
+    "Level": {
+      "1": {
+        "HpMax": 0,
+        "Attack": 0,
+        "Defence": 0,
+        "LevelMax": 10,
+        "LevelMin": 0,
+        "Materials": {
+          "10": 24000,
+          "100214": 4
+        }
+      },
+      "2": {
+        "HpMax": 475,
+        "Attack": 39,
+        "Defence": 33,
+        "LevelMax": 20,
+        "LevelMin": 10,
+        "Materials": {
+          "10": 56000,
+          "100224": 12
+        }
+      },
+      "3": {
+        "HpMax": 950,
+        "Attack": 78,
+        "Defence": 66,
+        "LevelMax": 30,
+        "LevelMin": 20,
+        "Materials": {
+          "10": 120000,
+          "100224": 20
+        }
+      },
+      "4": {
+        "HpMax": 1425,
+        "Attack": 117,
+        "Defence": 98,
+        "LevelMax": 40,
+        "LevelMin": 30,
+        "Materials": {
+          "10": 200000,
+          "100234": 10
+        }
+      },
+      "5": {
+        "HpMax": 1900,
+        "Attack": 156,
+        "Defence": 131,
+        "LevelMax": 50,
+        "LevelMin": 40,
+        "Materials": {
+          "10": 400000,
+          "100234": 20
+        }
+      },
+      "6": {
+        "HpMax": 2375,
+        "Attack": 195,
+        "Defence": 164,
+        "LevelMax": 60,
+        "LevelMin": 50,
+        "Materials": {}
+      }
+    },
+    "ExtraLevel": {
+      "1": {
+        "MaxLevel": 15,
+        "Extra": {
+          "12101": {
+            "Prop": 12101,
+            "Name": "基础攻击力",
+            "Format": "{0:0.#}",
+            "Value": 0
+          },
+          "20101": {
+            "Prop": 20101,
+            "Name": "暴击率",
+            "Format": "{0:0.#%}",
+            "Value": 480
+          }
+        }
+      },
+      "2": {
+        "MaxLevel": 25,
+        "Extra": {
+          "12101": {
+            "Prop": 12101,
+            "Name": "基础攻击力",
+            "Format": "{0:0.#}",
+            "Value": 25
+          },
+          "20101": {
+            "Prop": 20101,
+            "Name": "暴击率",
+            "Format": "{0:0.#%}",
+            "Value": 480
+          }
+        }
+      },
+      "3": {
+        "MaxLevel": 35,
+        "Extra": {
+          "12101": {
+            "Prop": 12101,
+            "Name": "基础攻击力",
+            "Format": "{0:0.#}",
+            "Value": 25
+          },
+          "20101": {
+            "Prop": 20101,
+            "Name": "暴击率",
+            "Format": "{0:0.#%}",
+            "Value": 960
+          }
+        }
+      },
+      "4": {
+        "MaxLevel": 45,
+        "Extra": {
+          "12101": {
+            "Prop": 12101,
+            "Name": "基础攻击力",
+            "Format": "{0:0.#}",
+            "Value": 50
+          },
+          "20101": {
+            "Prop": 20101,
+            "Name": "暴击率",
+            "Format": "{0:0.#%}",
+            "Value": 960
+          }
+        }
+      },
+      "5": {
+        "MaxLevel": 55,
+        "Extra": {
+          "12101": {
+            "Prop": 12101,
+            "Name": "基础攻击力",
+            "Format": "{0:0.#}",
+            "Value": 50
+          },
+          "20101": {
+            "Prop": 20101,
+            "Name": "暴击率",
+            "Format": "{0:0.#%}",
+            "Value": 1440
+          }
+        }
+      },
+      "6": {
+        "MaxLevel": 60,
+        "Extra": {
+          "12101": {
+            "Prop": 12101,
+            "Name": "基础攻击力",
+            "Format": "{0:0.#}",
+            "Value": 75
+          },
+          "20101": {
+            "Prop": 20101,
+            "Name": "暴击率",
+            "Format": "{0:0.#%}",
+            "Value": 1440
+          }
+        }
+      }
+    },
+    "Skin": {
+      "3116710": {
+        "Name": "AvatarSkin_Secilia_Name_000",
+        "Desc": "AvatarSkin_Secilia_Desc_000",
+        "Image": "IconRole1671"
       }
     }
   },
