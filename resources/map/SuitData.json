@@ -340,10 +340,10 @@
     ]
   },
   "34300": {
-    "sprite_file": "",
+    "sprite_file": "SuitMonumentoftheStar",
     "name": "星之碑",
     "desc1": "防御力+16%。",
-    "desc2": "装备者的暴击率提升12%，装备者造成火属性锐化伤害时，无视敌人16%防御力。",
+    "desc2": "装备者的暴击率提升12%，装备者造成<color=#FF5521>火属性锐化伤害</color>时，无视敌人20%防御力。",
     "properties": [
       {
         "property_id": 0,
@@ -352,10 +352,10 @@
     ]
   },
   "34400": {
-    "sprite_file": "",
+    "sprite_file": "SuitBloodwingNocturne",
     "name": "赤翼夜曲",
     "desc1": "能量自动回复+20%。",
-    "desc2": "装备者暴击率大于等于50%时，暴击伤害提升30%，攻击造成的失衡值提升5%。装备者为[击破]角色时，发动<color=#FFFFFF>[强化特殊技]</color>或<color=#FFFFFF>[连携技]</color>会使全队角色造成的锐化伤害提升8%，持续25秒，重复触发时刷新持续时间，该效果全队唯一。",
+    "desc2": "装备者暴击伤害提升30%，攻击造成的失衡值提升5%。装备者为[击破]角色时，发动<color=#FFFFFF>[强化特殊技]</color>或<color=#FFFFFF>[连携技]</color>时若自身暴击率大于等于50%，会使全队角色造成的锐化伤害提升8%，持续25秒，重复触发时刷新持续时间，该效果全队唯一。",
     "properties": [
       {
         "property_id": 0,
