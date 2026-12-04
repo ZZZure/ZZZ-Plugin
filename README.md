@@ -178,9 +178,9 @@ QQ 频道及频道私信、查询他人面板、第三方工具调用以及不�
   <img src="https://contrib.rocks/image?repo=ZZZure/ZZZ-Plugin" />
 </a>
 
-## Reportbeats
+## Repobeats
 
-![Alt](https://repobeats.axiom.co/api/embed/613a1e7717c6651ca1b725ceb710f6dc03fdb937.svg "Repobeats analytics image")
+![Repobeats analytics](https://repobeats.com/ZZZure/ZZZ-Plugin?theme=light&size=medium&period=30)
 
 ## Star History
 
