@@ -100,6 +100,22 @@ export default class ZZZApiTool {
                 url: `${this.hostRecord}event/game_record_zzz/api/zzz/void_front_battle_period_detail`,
                 query: `lang=zh-cn&uid=${this.uid}&region=${this.server}&schedule_type=2`,
             },
+            zzzVoidFrontBattlePeriodAbstractInfo: {
+                url: `${this.hostRecord}event/game_record_zzz/api/zzz/void_front_battle_period_abstract_info_v2`,
+                query: `lang=zh-cn&uid=${this.uid}&region=${this.server}&schedule_type=1`,
+            },
+            zzzVoidFrontBattlePeriodAbstractInfoPeriod: {
+                url: `${this.hostRecord}event/game_record_zzz/api/zzz/void_front_battle_period_abstract_info_v2`,
+                query: `lang=zh-cn&uid=${this.uid}&region=${this.server}&schedule_type=2`,
+            },
+            zzzVoidFrontBattlePeriodDetail: {
+                url: `${this.hostRecord}event/game_record_zzz/api/zzz/void_front_battle_period_detail_v2`,
+                query: `lang=zh-cn&uid=${this.uid}&region=${this.server}&schedule_type=1`,
+            },
+            zzzVoidFrontBattlePeriodDetailPeriod: {
+                url: `${this.hostRecord}event/game_record_zzz/api/zzz/void_front_battle_period_detail_v2`,
+                query: `lang=zh-cn&uid=${this.uid}&region=${this.server}&schedule_type=2`,
+            },
             zzzHollowZero: {
                 url: `${this.hostRecord}event/game_record_zzz/api/zzz/abyss_abstract`,
                 query: `lang=zh-cn&role_id=${this.uid}&server=${this.server}`,

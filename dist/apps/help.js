@@ -198,6 +198,20 @@ const helpData = [
                 commands: ['上期临界推演', '上期临界', '上期推演'],
             },
             {
+                title: '查看启幕编演数据',
+                desc: '查看启幕编演第四幕最佳总得分、排名与各幕挑战详情',
+                needCK: true,
+                needSK: false,
+                commands: ['启幕编演', '启幕', '编演'],
+            },
+            {
+                title: '查看上期启幕编演数据',
+                desc: '查看上期启幕编演战斗数据',
+                needCK: true,
+                needSK: false,
+                commands: ['上期启幕编演', '上期启幕', '上期编演'],
+            },
+            {
                 title: '查看拟真鏖战试炼数据',
                 desc: '查看拟真鏖战试炼战斗数据',
                 needCK: true,

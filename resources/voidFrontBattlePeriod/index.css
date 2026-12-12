@@ -1,0 +1,326 @@
+.container {
+  background-color: #10090c;
+  background-image: url("./images/curtain.png");
+  background-size: 100% auto;
+  background-position: top center;
+  background-repeat: no-repeat;
+}
+
+.card {
+  margin: 0 1em;
+  padding-top: 1em;
+}
+.card .overview {
+  margin: 0.5em;
+  margin-bottom: 1.5em;
+  background: linear-gradient(135deg, rgba(28, 16, 22, 0.86) 0%, rgba(16, 12, 16, 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.9em;
+  box-shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.45);
+  padding: 1.6em 2em 1.5em 2em;
+}
+.card .overview .u-info {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-bottom: 0.5em;
+}
+.card .overview .u-info .avatar {
+  width: 1.3em;
+  height: 1.3em;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.card .overview .u-info .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card .overview .u-info .mode-tag {
+  margin-left: auto;
+  font-size: 0.75em;
+  padding: 0.15em 0.6em;
+  border-radius: 0.4em;
+  background: rgba(255, 255, 255, 0.1);
+  color: #d6d6d6;
+}
+.card .overview .sub-label {
+  font-size: 0.78em;
+  color: #a6a6a6;
+  margin-bottom: 0.25em;
+}
+.card .overview .content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.card .overview .content .left {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.card .overview .content .left .value {
+  font-size: 1.9em;
+  background: linear-gradient(180deg, rgb(255, 255, 255) 0%, rgba(255, 255, 255, 0.4) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.card .overview .content .left .rank-container {
+  position: relative;
+  width: 5.5em;
+  height: 2.5em;
+}
+.card .overview .content .left .rank-container .rank-icon {
+  width: 100%;
+  height: 100%;
+}
+.card .overview .content .left .rank-container .rank-text {
+  position: absolute;
+  top: 50%;
+  left: 40%;
+  transform: translate(-50%, -50%);
+  color: #222;
+  font-size: 0.9em;
+  z-index: 2;
+}
+.card .tips {
+  font-size: 0.8em;
+  margin: 1em;
+  color: #979797;
+}
+.card .tips p {
+  margin-bottom: 0.5em;
+}
+.card .item-card {
+  position: relative;
+  border-image-source: url("./images/BgFrame01.png");
+  border-image-slice: 200 100 70 280 fill;
+  border-image-width: 2em 1em 0.7em 2.8em;
+  border-image-outset: 0em 0em 0em 0em;
+  border-image-repeat: stretch stretch;
+  padding: 1.5em 1.7em;
+  margin-bottom: 1em;
+  display: flex;
+  gap: 1.2em;
+}
+.card .item-card .cover {
+  position: relative;
+  width: 8.5em;
+  height: 11em;
+  border-radius: 0.6em;
+  overflow: hidden;
+  border: 0.1em solid #343434;
+  box-shadow: 0 0 0.5em rgba(0, 0, 0, 0.3), 0.2em 0.2em 0 rgb(0, 0, 0);
+  flex-shrink: 0;
+  flex-grow: 0;
+  background: rgba(20, 20, 24, 0.85);
+}
+.card .item-card .cover::before {
+  content: "";
+  position: absolute;
+  border-radius: 0.6em;
+  z-index: 2;
+  inset: 0;
+  border: 0.15em solid rgba(255, 255, 255, 0.3);
+}
+.card .item-card .cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+.card .item-card .content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  flex: 1;
+  margin-right: 0.3em;
+}
+.card .item-card .content .top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+}
+.card .item-card .content .top-row .title-score {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  min-width: 0;
+}
+.card .item-card .content .top-row .title-score .name {
+  background: linear-gradient(180deg, rgb(255, 255, 255) 0%, rgba(255, 255, 255, 0.4) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-size: 1.2em;
+  line-height: 1.25;
+}
+.card .item-card .content .top-row .title-score .value {
+  display: flex;
+  font-size: 1.55em;
+  line-height: 1.15;
+  gap: 0.2em;
+  align-items: center;
+}
+.card .item-card .content .top-row .title-score .value .val {
+  background: linear-gradient(180deg, rgb(255, 255, 255) 0%, rgba(255, 255, 255, 0.4) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.card .item-card .content .top-row .score-rarity {
+  width: 3.5em;
+  height: 3.5em;
+  flex-shrink: 0;
+}
+.card .item-card .content .time {
+  margin-bottom: 0.4em;
+  font-size: 0.8em;
+  color: #979797;
+}
+.card .item-card .content .teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9em;
+  margin-top: 0.2em;
+}
+.card .item-card .content .teams .team-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+.card .item-card .content .teams .team-row .team-badge {
+  height: 1.35em;
+  display: flex;
+  align-items: center;
+}
+.card .item-card .content .teams .team-row .team-badge .team-icon {
+  height: 100%;
+  width: 5.5em;
+  aspect-ratio: auto;
+  background-position: left center;
+  background-size: contain;
+}
+.card .item-card .content .teams .team-row .list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.55em;
+}
+.card .item-card .content .teams .team-row .list .item {
+  width: 100%;
+  position: relative;
+  border-radius: 0.5em;
+  box-shadow: 0 0 0 0.12em black, 0 0 0 0.24em #333534;
+}
+.card .item-card .content .teams .team-row .list .item.empty {
+  aspect-ratio: 1;
+  background: rgba(255, 255, 255, 0.04);
+}
+.card .item-card .content .teams .team-row .list .item > * {
+  position: inherit;
+  z-index: 1;
+}
+.card .item-card .content .teams .team-row .list .item .count {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  background-color: rgba(0, 0, 0, 0.5);
+  padding: 0.1em 0.3em;
+  font-size: 0.75em;
+  border-bottom-left-radius: 0.3em;
+  border-top-right-radius: 0.5em;
+}
+.card .item-card .content .teams .team-row .list .item .rank_disp {
+  position: absolute;
+  top: 0em;
+  left: 0em;
+  background-color: rgb(0, 0, 0);
+  z-index: 2;
+  padding: 0.1em;
+  border-bottom-right-radius: 0.25em;
+  border-top-left-radius: 0.25em;
+}
+.card .item-card .content .teams .team-row .list .item .rank_disp .rank {
+  width: 0.9em;
+  color: white;
+  position: relative;
+}
+.card .item-card .content .teams .team-row .list .item .image {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.5em;
+  overflow: hidden;
+}
+.card .item-card .content .teams .team-row .list .item .image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.card .item-card .content .bonds {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-top: 0.5em;
+  padding-top: 0.5em;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8em;
+}
+.card .item-card .content .bonds .bond-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+.card .item-card .content .bonds .bond-list .bond-item {
+  position: relative;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 0.45em;
+  padding: 0.2em;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.card .item-card .content .bonds .bond-list .bond-item.rarity-2 {
+  border-color: #4b9ce2;
+  background: rgba(75, 156, 226, 0.16);
+}
+.card .item-card .content .bonds .bond-list .bond-item.rarity-3 {
+  border-color: #a855f7;
+  background: rgba(168, 85, 247, 0.18);
+}
+.card .item-card .content .bonds .bond-list .bond-item.rarity-4 {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.2);
+}
+.card .item-card .content .bonds .bond-list .bond-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.card .item-card .content .bonds .bond-list .bond-item .bond-count {
+  position: absolute;
+  right: -0.25em;
+  bottom: -0.25em;
+  min-width: 1.2em;
+  height: 1.2em;
+  line-height: 1.2em;
+  text-align: center;
+  font-size: 0.75em;
+  border-radius: 999px;
+  background: #000;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 0 0.2em;
+}
+
+/*# sourceMappingURL=index.css.map */
