@@ -1,0 +1,138 @@
+{{extend defaultLayout}}
+
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+{{/block}}
+
+{{block 'main'}}
+<div class="card">
+  <div class="overview">
+    <div class="u-info">
+      <div class="avatar">
+        {{if voidFrontBattlePeriod.avatar_icon}}
+        <img src="{{voidFrontBattlePeriod.avatar_icon}}" alt="avatar">
+        {{/if}}
+      </div>
+      <div class="nick">{{voidFrontBattlePeriod.nick_name}}</div>
+      <div class="mode-tag">{{isPeriod ? '上期 · 启幕编演' : '启幕编演'}}</div>
+    </div>
+    <div class="sub-label">第四幕最佳总得分</div>
+    <div class="content">
+      <div class="left">
+        <div class="value">{{voidFrontBattlePeriod.total_score}}</div>
+        {{if voidFrontBattlePeriod.rank_percent > 0}}
+        <div class="rank-container">
+          <div class="rank-icon bg{{voidFrontBattlePeriod.rank_bg}}"></div>
+          <div class="rank-text">{{voidFrontBattlePeriod.rank_text}}</div>
+        </div>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+
+  <div class="tips">
+    {{if voidFrontBattlePeriod.start_time && voidFrontBattlePeriod.start_time.hasDate && voidFrontBattlePeriod.end_time && voidFrontBattlePeriod.end_time.hasDate}}
+    <p>统计周期 {{voidFrontBattlePeriod.start_time.formatDate()}} - {{voidFrontBattlePeriod.end_time.formatDate()}}</p>
+    {{else if voidFrontBattlePeriod.remaining_time_text}}
+    <p>本期剩余时间：{{voidFrontBattlePeriod.remaining_time_text}}</p>
+    {{/if}}
+    <p>*挑战记录数据存在一定刷新延迟，请以游戏内实际挑战记录为准</p>
+  </div>
+
+  {{each voidFrontBattlePeriod.record_list item idx}}
+  <div class="item-card">
+    {{if item.boss_icon}}
+    <div class="cover">
+      <img src="{{item.boss_icon}}" alt="boss">
+    </div>
+    {{/if}}
+    <div class="content">
+      <div class="top-row">
+        <div class="title-score">
+          <div class="name">{{item.room_name}}</div>
+          <div class="value">
+            <div class="val">{{item.score}}</div>
+          </div>
+        </div>
+        {{if item.score_rarity}}
+        <div class="score-rarity rating-icon {{item.score_rarity}}"></div>
+        {{/if}}
+      </div>
+
+      {{if item.challenge_time && item.challenge_time.hasDate}}
+      <div class="time">通关时刻：{{item.challenge_time.formatDateTime()}}</div>
+      {{/if}}
+
+      <div class="teams">
+        <div class="team-row">
+          <div class="team-badge">
+            <div class="team-icon team01"></div>
+          </div>
+          <div class="list">
+            <% for (let i = 0; i < 3; i++) { %>
+              {{if item.team1 && item.team1[i]}}
+              <div class="item char">
+                {{if item.team1[i].rank}}
+                <div class="count">{{item.team1[i].rank}}</div>
+                {{/if}}
+                <div class="rank_disp">
+                  <div class="rank rank-icon {{item.team1[i].rarity}}"></div>
+                </div>
+                <div class="image">
+                  <img src="{{item.team1[i].icon}}" alt="">
+                </div>
+              </div>
+              {{else}}
+              <div class="item char empty"></div>
+              {{/if}}
+            <% } %>
+          </div>
+        </div>
+
+        <div class="team-row">
+          <div class="team-badge">
+            <div class="team-icon team02"></div>
+          </div>
+          <div class="list">
+            <% for (let i = 0; i < 3; i++) { %>
+              {{if item.team2 && item.team2[i]}}
+              <div class="item char">
+                {{if item.team2[i].rank}}
+                <div class="count">{{item.team2[i].rank}}</div>
+                {{/if}}
+                <div class="rank_disp">
+                  <div class="rank rank-icon {{item.team2[i].rarity}}"></div>
+                </div>
+                <div class="image">
+                  <img src="{{item.team2[i].icon}}" alt="">
+                </div>
+              </div>
+              {{else}}
+              <div class="item char empty"></div>
+              {{/if}}
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      {{if item.bond_list && item.bond_list.length > 0}}
+      <div class="bonds">
+        <div class="bond-list">
+          {{each item.bond_list bond}}
+          <div class="bond-item rarity-{{bond.bond_rarity}}">
+            {{if bond.bond_icon}}
+            <img src="{{bond.bond_icon}}" alt="">
+            {{/if}}
+            {{if bond.valid_avatar_num !== undefined && bond.valid_avatar_num !== null}}
+            <span class="bond-count">{{bond.valid_avatar_num}}</span>
+            {{/if}}
+          </div>
+          {{/each}}
+        </div>
+      </div>
+      {{/if}}
+    </div>
+  </div>
+  {{/each}}
+</div>
+{{/block}}

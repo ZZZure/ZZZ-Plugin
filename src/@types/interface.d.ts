@@ -97,6 +97,8 @@ export namespace Config {
     deadly: number
     /** 临界推演 */
     voidFrontBattle: number
+    /** 启幕编演 */
+    voidFrontBattlePeriod?: number
     /** 拟真鏖战试炼 */
     climbingTower: number
     /** 拟境湮灭战 */
@@ -232,6 +234,10 @@ export namespace Mys {
       void_front_id: number
       void_front_battle_detail: VoidFrontBattleDetail
     }
+    zzzVoidFrontBattlePeriodAbstractInfo: VoidFrontBattlePeriodAbstractInfo
+    zzzVoidFrontBattlePeriodAbstractInfoPeriod: VoidFrontBattlePeriodAbstractInfo
+    zzzVoidFrontBattlePeriodDetail: VoidFrontBattlePeriodDetail
+    zzzVoidFrontBattlePeriodDetailPeriod: VoidFrontBattlePeriodDetail
     zzzHollowZero: HollowZero,
     zzzHollowZeroChallenge: HollowZeroChallenge,
     zzzHollowZeroS2: HollowZeroS2,
@@ -239,6 +245,78 @@ export namespace Mys {
     zzzHoloBossPeriod: HoloBoss,
     zzzZenkov: Zenkov
     zzzZenkovDetail: ZenkovDetail
+  }
+
+  /** 启幕编演摘要信息 */
+  export interface VoidFrontBattlePeriodAbstractInfo {
+    void_front_id?: number
+    session_id?: string | number
+    has_detail_record?: boolean
+    total_score?: number
+    rank_percent?: number
+    start_time?: Time
+    end_time?: Time
+    refresh_time?: number
+    end_ts_over_42_days?: boolean
+  }
+
+  /** 启幕编演角色信息 */
+  export interface VoidFrontBattlePeriodAgent {
+    id?: number
+    level?: number
+    rarity?: string
+    rank?: number
+    element_type?: number
+    avatar_profession?: number
+    sub_element_type?: number
+    avatar_icon?: string
+    role_square_url?: string
+  }
+
+  /** 启幕编演羁绊信息 */
+  export interface VoidFrontBattlePeriodBond {
+    bond_id: number
+    bond_icon: string
+    bond_rarity: number
+    valid_avatar_num?: number
+  }
+
+  /** 启幕编演单关记录 */
+  export interface VoidFrontBattlePeriodRecord {
+    commission_id: number | string
+    room_name: string
+    boss_id?: number
+    boss_icon?: string
+    chapter_id?: number
+    chapter_name?: string
+    score: number
+    score_rarity?: string
+    challenge_time?: Time | null
+    team1?: VoidFrontBattlePeriodAgent[]
+    team2?: VoidFrontBattlePeriodAgent[]
+    bond_list?: VoidFrontBattlePeriodBond[]
+  }
+
+  /** 启幕编演详情数据 */
+  export interface VoidFrontBattlePeriodDetail {
+    has_detail_record?: boolean
+    has_ending_record?: boolean
+    season_id?: number
+    void_front_id?: number
+    end_ts_over_42_days?: boolean
+    refresh_time?: number
+    start_time?: Time | null
+    end_time?: Time | null
+    total_score?: number
+    rank_percent?: number
+    avatar_icon?: string
+    nick_name?: string
+    role_basic_info?: {
+      server?: string
+      nickname?: string
+      icon?: string
+    }
+    record_list?: VoidFrontBattlePeriodRecord[]
   }
 
   /** 迷宫诡域数据 */
