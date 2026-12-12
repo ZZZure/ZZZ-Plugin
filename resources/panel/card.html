@@ -26,7 +26,7 @@
         <div class="base">
           <div class="rank rank-icon {{charData.rarity}}"></div>
           <div class="element-icon {{charData.sub_element_str}}"></div>
-          <div class="name">{{charData.full_name_mi18n}}</div>
+          <div class="name">{{charData.full_name_mi18n || charData.name_mi18n}}</div>
         </div>
         <div class="addition">
           <div class="level">Lv.{{charData.level}}</div>

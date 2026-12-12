@@ -461,7 +461,10 @@ export class Property {
     }
     for (const property of all_properties) {
       const propId = +property.property_id.toString().slice(0, 3) as Ids
-      if (!properties[propId] || !property.base) continue
+      if (!properties[propId] || !property.base) {
+        logger.warn(`驱动盘套装属性未映射: property_id=${property.property_id}，跳过该条`)
+        continue
+      }
       if (property.base.includes('%')) {
         if (this.keepPercent.includes(propId)) {
           properties[propId].add += +property.base.replace('%', '')
@@ -558,7 +561,7 @@ export function parseInfo(enkaAvatar: Enka.Avatar) {
   if (!data) return
   info.name_mi18n = data.name
   info.level = enkaAvatar.Level
-  info.full_name_mi18n = data.full_name || data.name
+  info.full_name_mi18n = data.full_name
   info.element_type = +data.ElementType
   info.camp_name_mi18n = data.Camp
   info.avatar_profession = +data.WeaponType
