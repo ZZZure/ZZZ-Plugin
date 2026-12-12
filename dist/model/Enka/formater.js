@@ -388,6 +388,10 @@ export class Property {
         }
         for (const property of all_properties) {
             const propId = +property.property_id.toString().slice(0, 3);
+            if (!properties[propId] || !property.base) {
+                logger.warn(`驱动盘套装属性未映射: property_id=${property.property_id}，跳过该条`);
+                continue;
+            }
             if (property.base.includes('%')) {
                 if (this.keepPercent.includes(propId)) {
                     properties[propId].add += +property.base.replace('%', '');
