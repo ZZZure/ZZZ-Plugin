@@ -1,4 +1,5 @@
 import type { Mys, Enka, MapJSON } from '#interface'
+import { elementEnum, professionEnum } from '../damage/BuffManager.js'
 import { getMapData } from '../../utils/file.js'
 
 type FilterValueType<T, U> = {
@@ -255,7 +256,11 @@ type initialProperty = {
 
 export class Property {
   readonly data: MapJSON.PartnerId2Data[string]
-  readonly keepPercent = [201, 211, 231, 315, 316, 317, 318, 319, 323]
+  readonly keepPercent: number[] = [
+    zh2id.暴击率, zh2id.暴击伤害, zh2id.穿透率,
+    zh2id.物理伤害加成, zh2id.火属性伤害加成, zh2id.冰属性伤害加成,
+    zh2id.电属性伤害加成, zh2id.以太伤害加成, zh2id.风属性伤害加成,
+  ]
   constructor(
     readonly info: FilterValueType<Mys.Avatar, string | number | boolean>,
     readonly equips: Mys.Avatar['equip'],
@@ -283,7 +288,7 @@ export class Property {
           final: isPercent ? `${prop.final}%` : `${prop.final}`,
         }
       }
-      const isTofixed2 = propId === 305 // 能量自动回复
+      const isTofixed2 = propId === zh2id.能量自动回复
       return {
         property_name: prop.property_name,
         property_id: prop.property_id,
@@ -294,12 +299,12 @@ export class Property {
     })
     // 筛选属伤
     const elementType2PropId: Record<number, number> = {
-      200: 315,
-      201: 316,
-      202: 317,
-      203: 318,
-      204: 323,
-      205: 319
+      [elementEnum.Physical]: zh2id.物理伤害加成,
+      [elementEnum.Fire]: zh2id.火属性伤害加成,
+      [elementEnum.Ice]: zh2id.冰属性伤害加成,
+      [elementEnum.Electric]: zh2id.电属性伤害加成,
+      [elementEnum.Wind]: zh2id.风属性伤害加成,
+      [elementEnum.Ether]: zh2id.以太伤害加成,
     }
     const elementIds = Object.values(elementType2PropId)
     const propId = elementType2PropId[this.info.element_type]
@@ -333,14 +338,14 @@ export class Property {
       }
     });
     // 生命、攻击、防御随等级额外提升
-    ([111, 121, 131] as const).forEach((id) => {
+    ([zh2id.生命值, zh2id.攻击力, zh2id.防御力] as const as readonly [111, 121, 131]).forEach((id) => {
       const prop = id2en[id]
       // 等级提升
       if (this.info.level) {
         const growth = ({
-          111: this.data.HpGrowth,
-          121: this.data.AttackGrowth,
-          131: this.data.DefenceGrowth
+          [zh2id.生命值]: this.data.HpGrowth,
+          [zh2id.攻击力]: this.data.AttackGrowth,
+          [zh2id.防御力]: this.data.DefenceGrowth
         })[id] || 0
         base[id] += (this.info.level - 1) * growth / 10000
       }
@@ -368,7 +373,8 @@ export class Property {
     // console.log('----------------base保留整数----------------')
     // 保留整数
     ids.forEach(id => base[id] = Math.trunc(base[id]));
-    ([201, 211, 231, 305] as const).forEach(id => base[id] /= 100)
+    ([zh2id.暴击率, zh2id.暴击伤害, zh2id.穿透率, zh2id.能量自动回复] as const as readonly [201, 211, 231, 305])
+      .forEach(id => base[id] /= 100)
     return base
   }
 
@@ -481,7 +487,7 @@ export class Property {
       sp.initial_before_format(properties, this)
     }
     // 锋御：每 1% 初始暴击伤害提升 0.35% 初始暴击率
-    if (this.info.avatar_profession === 7) {
+    if (this.info.avatar_profession === professionEnum.锋御) {
       const critDamage = properties[zh2id.暴击伤害]
       properties[zh2id.暴击率].add += (critDamage.base + critDamage.add) * 0.35
     }
@@ -492,10 +498,10 @@ export class Property {
         if (this.keepPercent.includes(+propId)) {
           property.add = +property.add.toFixed(1)
           property.final = +(property.base + property.add).toFixed(1)
-        } else if (propId === '305') { // 能量自动回复
+        } else if (+propId === zh2id.能量自动回复) {
           property.add = +(Math.trunc(property.add * 100) / 100).toFixed(2)
           property.final = +(property.base + property.add).toFixed(2)
-        } else if (propId === '111') { // 生命值
+        } else if (+propId === zh2id.生命值) {
           property.add = Math.ceil(property.add)
           property.final = property.base + property.add
         } else {
@@ -510,12 +516,12 @@ export class Property {
       }
     }
     // 命破特殊处理
-    if (this.info.avatar_profession === 6) {
-      delete properties[231], delete properties[232]
-      delete properties[305]
+    if (this.info.avatar_profession === professionEnum.命破) {
+      delete properties[zh2id.穿透率], delete properties[zh2id.穿透值]
+      delete properties[zh2id.能量自动回复]
       const sheerForce =
-        Math.trunc(properties[111].final * 1 / 10) +
-        Math.trunc(properties[121].final * 3 / 10)
+        Math.trunc(properties[zh2id.生命值].final * 1 / 10) +
+        Math.trunc(properties[zh2id.攻击力].final * 3 / 10)
       properties[19] = {
         property_name: '贯穿力',
         property_id: 19,
@@ -634,8 +640,9 @@ const special: Record<number, {
     initial_before_format: (properties, { enkaAvatar }) => {
       const core = [0.4, 0.46, 0.52, 0.6, 0.66, 0.72, 0.8]
       const { CoreSkillEnhancement } = enkaAvatar
-      const value = (core[CoreSkillEnhancement] || 0) * Math.trunc(properties[131].base + properties[131].add)
-      properties[121].add += Math.trunc(value)
+      const defence = properties[zh2id.防御力]
+      const value = (core[CoreSkillEnhancement] || 0) * Math.trunc(defence.base + defence.add)
+      properties[zh2id.攻击力].add += Math.trunc(value)
     }
   },
   1441: {
