@@ -480,6 +480,11 @@ export class Property {
     if (sp && sp.initial_before_format) {
       sp.initial_before_format(properties, this)
     }
+    // 锋御：每 1% 初始暴击伤害提升 0.35% 初始暴击率
+    if (this.info.avatar_profession === 7) {
+      const critDamage = properties[zh2id.暴击伤害]
+      properties[zh2id.暴击率].add += (critDamage.base + critDamage.add) * 0.35
+    }
     // 格式化、计算final
     if (isToFixed) {
       for (const propId in properties) {
