@@ -408,6 +408,10 @@ export class Property {
         if (sp && sp.initial_before_format) {
             sp.initial_before_format(properties, this);
         }
+        if (this.info.avatar_profession === 7) {
+            const critDamage = properties[zh2id.暴击伤害];
+            properties[zh2id.暴击率].add += (critDamage.base + critDamage.add) * 0.35;
+        }
         if (isToFixed) {
             for (const propId in properties) {
                 const property = properties[propId];
