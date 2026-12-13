@@ -58,5 +58,8 @@ jobs:
       - name: pnpm lint
         run: pnpm lint
 
+      - name: pnpm build:src
+        run: pnpm build:src
+
       - name: pnpm test
         run: pnpm test
