@@ -105,3 +105,37 @@ test('宽版页面基础倍率为 150%，全局精度与 JPEG 质量独立作用
     assert.equal(f.wide().sys.scale, "style='transform:scale(2.25)'")
   }
 })
+
+test('长图按实际像素高度等比缩放，内容变化时从原始倍率重新计算', () => {
+  const layout = readFileSync(new URL('../resources/common/layout/index.html', import.meta.url), 'utf8')
+  const script = [...layout.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(match => match[1].includes('fitScreenshot'))
+  assert.ok(script)
+  for (const devicePixelRatio of [1, 2]) {
+    let height = 1395
+    let resize
+    const style = { transform: 'scale(2.25)' }
+    const container = {
+      getBoundingClientRect() {
+        const scale = [...style.transform.matchAll(/scale\(([\d.]+)\)/g)].reduce((n, m) => n * Number(m[1]), 1)
+        return { height: height * scale }
+      }
+    }
+    vm.runInNewContext(script[1], {
+      window: { devicePixelRatio, addEventListener: (name, fn) => fn() },
+      document: { body: { style }, getElementById: () => container },
+      ResizeObserver: class {
+        constructor(fn) { resize = fn }
+        observe(node) { assert.equal(node, container) }
+      }
+    })
+    assert.equal(style.transform, 'scale(2.25)')
+    for (height of [11037, 11104, 11037]) {
+      resize()
+      const pixels = container.getBoundingClientRect().height * devicePixelRatio
+      assert.ok(pixels >= 16370 && pixels < 16384)
+    }
+    height = 1395
+    resize()
+    assert.equal(style.transform, 'scale(2.25)')
+  }
+})

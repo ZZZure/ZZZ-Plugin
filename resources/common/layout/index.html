@@ -18,6 +18,24 @@
       <div class="copyright">{{@sys.createdby}}</div>
     </div>
     <script>
+      // 部分 Chromium 在 GPU 加速下会从第 16384 像素起重复图顶，给截图取整留出余量。
+      window.addEventListener('load', () => {
+        const container = document.getElementById('container')
+        const requested = document.body.style.transform
+        const maxHeight = 16380 / window.devicePixelRatio
+        function fitScreenshot() {
+          document.body.style.transform = requested
+          const height = container.getBoundingClientRect().height
+          if (height > maxHeight) {
+            document.body.style.transform = requested + ' scale(' + maxHeight / height + ')'
+          }
+        }
+        fitScreenshot()
+        // 字体和头像加载后可能改变行数。
+        new ResizeObserver(fitScreenshot).observe(container)
+      })
+    </script>
+    <script>
       // 部分头像地址会一直挂起。失败或超时后切换到游戏头像，最终露出底下的角色图。
       for (const img of document.querySelectorAll('img[data-avatar]')) {
         const sources = [img.dataset.avatar, img.dataset.game]
