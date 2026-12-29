@@ -122,10 +122,13 @@ async function ranking(options = {}) {
     parseMsgPrefix() { return this.e.msg.replace(new RegExp(rulePrefix), '') }
     async getUID() { return '10000001' }
   } }
+  const battleRating = await load('lib/battleRating.ts', {})
   const { Rank } = await load('apps/rank.ts', {
+    '../lib/battleRating.js': battleRating,
     '../lib/common.js': { rulePrefix },
     '../lib/settings.js': settings,
     '../lib/activityRank.js': await load('lib/activityRank.ts', {
+      './battleRating.js': battleRating,
       './panelRank.js': rank,
       './playerAvatar.js': await load('lib/playerAvatar.ts', {}),
       './download.js': {
@@ -704,11 +707,37 @@ test('Shiyu compares score, rating and actual challenge dates, reusing visible p
   const first = data.scoredData[0]
   assert.equal(first.avatar, 'group')
   assert.equal(first.gameAvatar, 'fallback')
+  assert.equal(first.metrics[0].rating.icon, 'SP')
+  assert.equal(first.metrics[0].rating.backup, 'SP2')
+  assert.equal(first.teams[0].rating.icon, 'S')
   assert.equal(first.metrics.at(-1).full, true)
   assert.equal(first.teams[0].full, true)
   assert.equal(data.scoredData[1].metrics.at(-1).full, false)
   assert.equal(first.teams[0].members[0].icon, 'cached')
   assert.equal(first.teams[0].pet.icon, 'pet')
+})
+
+test('式舆各关与总评优先使用蓝色 SP，同分按实际评级和达成时间排序', async () => {
+  const grades = ['B', 'A', 'S', 'S+', 'SS', 'SS＋', 'SSS', 'SSS+', 'SSS_PLUS_CROWN', 'SP2', 'S_PLUS', '新评级', '']
+  const abyss = grades.map((rating, i) => activityRow(i, {
+    hadal_ver: 'v2',
+    hadal_info_v2: {
+      begin_time: '0', end_time: '4102444800', brief: { score: 130000, rating },
+      fitfh_layer_detail: { layer_challenge_info_list: [{ score: 45000, rating, challenge_time: battleDate(i + 1) }] }
+    }
+  }))
+  const { command, config } = await ranking({ abyss })
+  config.max_display = 15
+  const { data } = (await command('#zzz深渊排名')).replies[0]
+  const rows = Array.from(data.scoredData)
+  const icons = ['SSSP', 'SSSP2', 'SSS', 'SSP', 'SS', 'SP', 'SP', 'SP', 'S', 'A', 'B', undefined, undefined]
+  assert.deepEqual(rows.map(row => row.metrics[0].rating.icon), icons)
+  assert.deepEqual(rows.map(row => row.teams[0].rating?.icon), icons)
+  assert.deepEqual(ids(data).slice(5, 8), ['10000004', '10000010', '10000011'])
+  assert.equal(rows[1].teams[0].rating.backup, 'SSSP')
+  assert.equal(rows[5].teams[0].rating.backup, 'SP2')
+  assert.equal(rows.at(-2).metrics[0].rating.text, '新评级')
+  assert.equal(rows.at(-1).metrics[0].rating.text, '—')
 })
 
 test('Deadly Assault prioritizes stars while its hard mode totals all hard stages', async () => {
@@ -758,7 +787,7 @@ test('void front accepts the explicit long season sentinel, rejects expired or i
     void_front_battle_abstract_info_brief: {
       has_ending_record: i !== 4, end_ts, end_ts_over_42_days: i !== 1, total_score: 481000, max_score: 481000
     },
-    boss_challenge_record: { boss_info: { name: '首领' }, main_challenge_record: { challenge_time: battleDate(i + 1), score: 182000 } },
+    boss_challenge_record: { boss_info: { name: '首领' }, main_challenge_record: { challenge_time: battleDate(i + 1), score: 182000, star: 'S+' } },
     main_challenge_record_list: [{ name: 'STAGE 02', score: 149500 }, { name: 'STAGE 01', score: 149500 }]
   }))
   const { command } = await ranking({ voidFrontBattle })
@@ -766,6 +795,8 @@ test('void front accepts the explicit long season sentinel, rejects expired or i
   assert.deepEqual(ids(data), ['10000001', '10000004'])
   assert.equal(data.scoredData[0].metrics[0].full, true)
   assert.equal(data.scoredData[0].teams.length, 3)
+  assert.equal(data.scoredData[0].teams[0].rating.icon, 'SP2')
+  assert.equal(data.scoredData[0].teams[0].rating.backup, 'SP')
   assert.match((await command('#zzz临界排名', { group_id: 200 })).replies[0], /临界推演.*%临界/)
 })
 

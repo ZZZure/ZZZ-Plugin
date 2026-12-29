@@ -45,10 +45,14 @@
       {{each row.metrics metric}}
       <div class="metric">
         <span>{{metric.label}}</span>
+        {{if metric.rating}}
+        <% include(sys.battleRating, { sys, rating: metric.rating }) %>
+        {{else}}
         {{if metric.full}}
         <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{metric.value}}.png" alt="{{metric.value}}" onerror="this.remove()">
         {{/if}}
         <b>{{header.theme === 'tower' ? metric.value.toLocaleString('zh-CN') : metric.value}}</b>
+        {{/if}}
       </div>
       {{/each}}
     </div>
@@ -69,7 +73,7 @@
           <b>{{team.value}}</b>
           {{/if}}
           {{if team.rating}}
-          <span class="rating {{team.rating.replace('+','P')}}">{{team.rating}}</span>
+          <% include(sys.battleRating, { sys, rating: team.rating }) %>
           {{else if team.maxStars}}
           {{if team.clean}}<span class="clean">无伤</span>{{/if}}
           <div class="stars">

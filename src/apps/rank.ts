@@ -12,6 +12,7 @@ import { resolvePanelChar } from '../lib/avatar.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { activityBoards, activityRankData, towerStats, type ActivityBoard, type ActivityRow, type TowerSeason } from '../lib/activityRank.js'
 import { HoloBoss } from '../model/holoBoss.js'
+import { battleRating } from '../lib/battleRating.js'
 import settings from '../lib/settings.js'
 import _ from 'lodash'
 
@@ -189,7 +190,7 @@ export class Rank extends ZZZPlugin {
       .map(item => {
         const info = item.result.hadal_info_v2
         const score = info.brief?.score ?? 0
-        const rating = info.brief?.rating || 'C'
+        const rating = battleRating(info.brief?.rating).order
         const updateTime = latestChallenge(info.fitfh_layer_detail?.layer_challenge_info_list ?? [], currentTimestamp)
         return { ...item, score: { score, rating, updateTime } }
       })
@@ -206,8 +207,7 @@ export class Rank extends ZZZPlugin {
       }
       // 如果得分相同，比较评级，降序
       if (a.score.rating !== b.score.rating) {
-        const ratingOrder: Record<string, number> = { 'S+': 5, 'S': 4, 'A': 3, 'B': 2, 'C': 1 }
-        return (ratingOrder[b.score.rating] ?? 0) - (ratingOrder[a.score.rating] ?? 0)
+        return b.score.rating - a.score.rating
       }
       // 如果评级相同，比较更新时间，升序
       return a.score.updateTime - b.score.updateTime

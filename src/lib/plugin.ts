@@ -305,6 +305,7 @@ export class ZZZPlugin extends plugin {
             // 玩家信息模块
             playerInfo: path.join(layoutPathFull, 'playerinfo.html'),
             playerAvatar: path.join(layoutPathFull, 'avatar.html'),
+            battleRating: path.join(layoutPathFull, 'rating.html'),
             // 特殊标题模块
             specialTitle: path.join(layoutPathFull, 'specialtitle.html'),
             // 版权信息

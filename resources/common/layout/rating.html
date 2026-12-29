@@ -1,0 +1,13 @@
+<div class="battle-rating {{rating.icon}}">
+  {{if rating.icon}}
+  <img src="{{@sys.resourcesPath}}common/images/rating/{{rating.icon}}.png" alt="{{rating.text}}"
+    {{if rating.backup}}data-backup="{{rating.backup}}"{{/if}}
+    onerror="const backup = this.dataset.backup
+      if (backup) {
+        delete this.dataset.backup
+        this.parentElement.className = 'battle-rating ' + backup
+        this.src = new window.URL(backup + '.png', this.src).href
+      } else this.remove()">
+  {{/if}}
+  <em>{{rating.text}}</em>
+</div>

@@ -290,6 +290,12 @@ body { width: 1000px; font-size: 22px; }
 
   span { display: block; font-size: 16px; color: $soft; }
   b { display: block; margin-top: 4px; font-size: 29px; transform: skewX(-7deg); }
+  .battle-rating {
+    justify-content: flex-end;
+    font-size: 27px;
+    height: 36px;
+    padding-right: .25em;
+  }
   .max-score-icon { height: 40px; margin: 0 0 -4px auto; }
   &:last-child {
     min-width: 152px;
@@ -354,15 +360,7 @@ body { width: 1000px; font-size: 22px; }
   gap: 9px;
   b { font-size: 24px; }
   .max-score-icon { height: 33px; }
-}
-
-.rating {
-  font-size: 22px;
-  transform: skewX(-9deg);
-  color: #c0c7d3;
-  &.S, &.SP { color: #ffd966; }
-  &.A { color: #db99ff; }
-  &.B { color: #6bcaff; }
+  .battle-rating { font-size: 20px; }
 }
 
 .stars {

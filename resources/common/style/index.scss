@@ -139,6 +139,23 @@
   }
 }
 
+// 榜单中的评级与分数同行。按图内留白调整，避免长评级挤占相邻列。
+.battle-rating {
+  display: flex;
+  align-items: center;
+  height: 1em;
+  line-height: 1;
+  white-space: nowrap;
+
+  img { height: 1.85em; margin-inline: -.22em; }
+  &.A img, &.B img, &.S img { height: 1.08em; margin-inline: -.48em; }
+  &.SP img { height: 1.08em; margin-inline: -.27em; }
+  &.SP2 img, &.SS img { margin-inline: -.56em; }
+
+  em { font-style: normal; }
+  img + em { display: none; }
+}
+
 .team-icon {
   aspect-ratio: 1;
   background-repeat: no-repeat;

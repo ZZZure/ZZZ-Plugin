@@ -3,16 +3,18 @@ import type { HoloBoss } from '../model/holoBoss.js'
 import { getSquareAvatar, getSquareBangboo } from './download.js'
 import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { getRegisteredGameAvatar } from './panelRank.js'
+import { battleRating } from './battleRating.js'
 
 type Agent = Mys.Deadly['list'][number]['avatar_list'][number]
 type Buddy = Mys.Deadly['list'][number]['buddy']
-type Metric = { label: string, value: string | number, full?: boolean }
+type Rating = ReturnType<typeof battleRating>
+type Metric = { label: string, value: string | number, full?: boolean, rating?: Rating }
 interface Stage {
   name: string
   value: number | string
   full?: boolean
   icon?: string
-  rating?: string
+  rating?: Rating
   stars?: number
   maxStars?: number
   clean?: boolean
@@ -86,12 +88,14 @@ export const activityBoards = {
     rule: '同分先比评级，评级相同时先达成者优先',
     details(result: Mys.Abyss): Details {
       const { brief, fitfh_layer_detail } = result.hadal_info_v2
+      const rating = battleRating(brief?.rating)
       return {
         gameAvatar: result.icon,
-        metrics: [metric('评级', brief?.rating || 'C'), metric('总分', brief?.score ?? 0, brief?.max_score || 150000)],
+        metrics: [{ label: '评级', value: rating.text, rating }, metric('总分', brief?.score ?? 0, brief?.max_score || 150000)],
         stages: (fitfh_layer_detail?.layer_challenge_info_list ?? []).map((layer, i) => ({
           name: layer.buffer?.title || `战场 ${i + 1}`,
-          value: layer.score ?? 0, full: layer.score === (layer.max_score || 50000), rating: layer.rating,
+          value: layer.score ?? 0, full: layer.score === (layer.max_score || 50000),
+          rating: layer.rating ? battleRating(layer.rating) : undefined,
           agents: layer.avatar_list, buddy: layer.buddy
         }))
       }
@@ -148,7 +152,8 @@ export const activityBoards = {
         stages: teams.map((team, i) => ({
           name: (!i && boss?.boss_info?.name) || team?.name || `战场 ${i + 1}`,
           value: team?.score ?? '—', full: !!team?.max_score && team.score === team.max_score,
-          rating: team?.star, icon: team?.buffer?.icon, agents: team?.avatar_list, buddy: team?.buddy
+          rating: team?.star ? battleRating(team.star, 'void') : undefined,
+          icon: team?.buffer?.icon, agents: team?.avatar_list, buddy: team?.buddy
         }))
       }
     }
