@@ -1,91 +1,89 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
 {{/block}}
 
 {{block 'main'}}
-{{include sys.playerInfo}}
-<div class="general-info">
-  <div class="item">
-    <div class="value">{{general.SCount}}/{{general.total}}</div>
-    <div class="label">S级代理人</div>
+<% include(sys.templatePath + '/../panel/_roster-head.html', {
+  sys, player, avatar, gameAvatar, title: '练度', accent: '统计',
+  caption: 'AGENT TRAINING', total: general.total, label: '代理人', mascot: 3
+}) %>
+
+<main class="training">
+  <section class="metrics">
+    <div><strong>{{general.SCount}}</strong>S 级代理人</div>
+    <div><strong>{{general.highRank}}</strong>5 影及以上代理人</div>
+    <div><strong>{{general.SWeaponRate.toFixed(1)}}<small>%</small></strong>S 级音擎率</div>
+    <div><strong>{{general.SSSCount}}</strong>SSS 及以上驱动盘</div>
+  </section>
+
+  {{set slots = [
+    {id: 0, label: '普攻'}, {id: 2, label: '闪避'}, {id: 5, label: '支援'},
+    {id: 1, label: '特殊'}, {id: 3, label: '连携'}, {id: 4, label: '核心'}
+  ]}}
+  {{each list item index}}
+  {{if index % 12 === 0}}
+  <div class="row heading">
+    <span>#</span>
+    <span>代理人</span>
+    <div class="skills">
+      {{each slots slot}}
+      <span>{{slot.label}}</span>
+      {{/each}}
+    </div>
+    <span>音擎</span>
+    <span>驱动盘</span>
   </div>
-  <div class="item">
-    <div class="value">{{general.SWeaponRate.toFixed(1)}}%</div>
-    <div class="label">S级音擎率</div>
-  </div>
-  <div class="item">
-    <div class="value">{{general.highRank}}/{{general.total}}</div>
-    <div class="label">高影代理人</div>
-  </div>
-  <div class="item">
-    <div class="value">{{general.SSSCount}}</div>
-    <div class="label">SSS+驱动盘</div>
-  </div>
-</div>
-<% include(sys.specialTitle, {en: 'Avatar List' , cn: '练度统计' }) %>
-  <div class="list">
-    {{each list item}}
-    <div class="item skew {{item.rarity}}">
-      <div class="content">
-        <div class="tag skew ranks r{{item.rank}}">
-          <div class="content">{{item.rank}}影</div>
+  {{/if}}
+  {{set name = item.name_mi18n || item.full_name_mi18n || '未知代理人'}}
+  <section class="row entry">
+    <span class="position">{{index + 1}}</span>
+    <div class="agent">
+      <div class="portrait" style="--tone: {{item.panel_theme?.base || '#485058'}}">
+        {{if item.square_icon}}<img src="{{item.square_icon}}" alt="" onerror="this.remove()">{{/if}}
+        <div class="element-icon {{item.sub_element_str || item.element_str}}"></div>
+      </div>
+      <div class="info">
+        <div class="name">
+          <div class="rank-icon {{item.rarity}}"></div>
+          <b style="--letters: {{name.length}}">{{name}}</b>
         </div>
-        <div class="tag skew level r{{item.level_rank}}">
-          <div class="content">Lv{{item.level}}</div>
-        </div>
-        <div class="element-icon {{item.sub_element_str}}"></div>
-        <div class="avatar skew">
-          <div class="content">
-            <img src="{{item.small_square_icon}}" alt="">
-          </div>
-        </div>
-        <div class="skills">
-          <div class="skill">{{item.skills[0].level}}</div>
-          <div class="skill">{{item.skills[2].level}}</div>
-          <div class="skill">{{item.skills[5].level}}</div>
-          <div class="skill">{{item.skills[1].level}}</div>
-          <div class="skill">{{item.skills[3].level}}</div>
-          <div class="skill">{{item.skills[4].level}}</div>
-        </div>
-        <div class="weapon skew">
-          <div class="content">
-            {{if item.weapon}}
-            <img src="{{item.weapon.square_icon}}" alt="">
-            {{/if}}
-          </div>
-        </div>
-        <div class="weapon_info">
-          {{if item.weapon}}
-          <div class="base">
-            <div class="rarity-icon {{item.weapon.rarity}}"></div>
-            <div class="name">{{item.weapon.name}}</div>
-          </div>
-          <div class="tags">
-            <div class="tag skew r{{item.weapon.star}}">
-              <div class="content">{{item.weapon.star}}精</div>
-            </div>
-            <div class="tag skew r{{item.weapon.level_rank}}">
-              <div class="content">Lv{{item.weapon.level}}</div>
-            </div>
-          </div>
-          {{else}}
-            <div class="empty">
-              未装配
-            </div>
-            {{/if}}
-        </div>
-        <div class="equip skew">
-          <div class="content {{item.equip_comment}}">
-            <div>驱动盘</div>
-            {{if item.equip_comment}}
-            <div class="comment">{{item.equip_comment}}</div>
-            {{/if}}
-          </div>
-        </div>
+        <div class="details"><span>Lv.{{item.level}}</span><b class="cinema r{{item.rank}}">{{item.rank}}影</b></div>
       </div>
     </div>
-    {{/each}}
-  </div>
-  {{/block}}
+    <div class="skills">
+      {{each slots slot}}
+      <span class="skill">{{item.skills[slot.id]?.level ?? '—'}}</span>
+      {{/each}}
+    </div>
+    {{if item.weapon}}
+    <div class="engine">
+      <div class="weapon-icon">
+        {{if item.weapon.square_icon}}<img src="{{item.weapon.square_icon}}" alt="" onerror="this.remove()">{{/if}}
+      </div>
+      <div class="info">
+        <div class="name">
+          <div class="rarity-icon {{item.weapon.rarity}}"></div>
+          <b style="--letters: {{item.weapon.name.length}}">{{item.weapon.name}}</b>
+        </div>
+        <div class="details"><span>Lv.{{item.weapon.level}}</span><b class="star">{{item.weapon.star}}阶</b></div>
+      </div>
+    </div>
+    {{else}}
+    <div class="missing">未装配</div>
+    {{/if}}
+    {{if !item.equip?.length}}
+    <div class="missing">未装配</div>
+    {{else if !item.equip.some(disc => typeof disc.score === 'number')}}
+    <div class="missing">暂无评分</div>
+    {{else}}
+    <div class="drive">
+      <span class="grade {{item.equip_comment}}"><span class="comment">{{item.equip_comment}}</span></span>
+      <strong>{{item.equip_score.toFixed(2)}}</strong>
+    </div>
+    {{/if}}
+  </section>
+  {{/each}}
+</main>
+{{/block}}

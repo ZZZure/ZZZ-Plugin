@@ -28,6 +28,7 @@ async function ranking(options = {}) {
         if (!hashes.has(key)) hashes.set(key, {})
         hashes.get(key)[field] = value
       },
+      hGet: async (key, field) => hashes.get(key)?.[field],
       hGetAll: async key => { rankQueries.push(key); return hashes.get(key) || {} }
     }
   })
@@ -519,6 +520,29 @@ test('member photos are looked up at query time, once per visible user, with the
   const second = await getPanelRank({ ...event, group }, 1091, 2)
   assert.deepEqual(requested, [11, 'user-a', 12])
   assert.equal(second.list[0].avatar, 'https://avatar.example/12')
+})
+
+test('roster queries reuse only the matching group, account and member photo without registering anyone', async () => {
+  const { hashes, getRegisteredGameAvatar, event, update, setPanelRankEnabled } = await ranking()
+  const uid = '10000001'
+  const roles = [{ ...character('雅'), square_icon: 'local-portrait' }]
+  const owner = await fixture({ groupId: 100, userId: 11, uid, characters: roles, getRegisteredGameAvatar })
+  await owner.panel.getCharPanelList()
+  assert.equal(owner.renders[0].data.gameAvatar, 'local-portrait')
+  assert.equal(hashes.size, 0)
+
+  await update({ getFinalData: async () => ({ cur_head_icon_url: 'game-avatar' }) })
+  await owner.panel.getCharPanelList()
+  await owner.panel.proficiency()
+  assert.equal(owner.renders[1].data.gameAvatar, 'game-avatar')
+  assert.equal(owner.renders[2].data.gameAvatar, 'game-avatar')
+  for (const extra of [{ isPrivate: true }, { group_id: 101 }, { user_id: 12 }]) {
+    assert.equal(await getRegisteredGameAvatar({ ...event, ...extra }, uid), undefined)
+  }
+  assert.equal(await getRegisteredGameAvatar(event, '10000002'), undefined)
+  await setPanelRankEnabled(100, false)
+  assert.equal(await getRegisteredGameAvatar(event, uid), undefined)
+  assert.equal(hashes.size, 1)
 })
 
 test('missing or failing group photos leave the registered game avatar and local portrait available', async () => {

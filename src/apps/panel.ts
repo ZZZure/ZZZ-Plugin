@@ -11,12 +11,15 @@ import {
 } from '../lib/avatar.js'
 import { parsePlayerInfo, refreshPanelFromEnka } from '../model/Enka/enkaApi.js'
 import { rulePrefix } from '../lib/common.js'
-import { registerPanelRank, type RankProfile } from '../lib/panelRank.js'
+import { getRegisteredGameAvatar, registerPanelRank, type RankProfile } from '../lib/panelRank.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { PanelButtons, appendPanelButtons, type PanelButtonMessage } from '../lib/panelButtons.js'
 import settings from '../lib/settings.js'
 import { getCk } from '../lib/common.js'
 import _ from 'lodash'
+
+// 长图默认输出 1296px 宽，仍跟随全局渲染精度缩放。
+const rosterRender = { scale: 0.675, quality: 87 }
 
 export class Panel extends ZZZPlugin {
   constructor() {
@@ -177,7 +180,7 @@ export class Panel extends ZZZPlugin {
       newChar: newChar.length,
       list: result
     }
-    await this.renderPanel('panel/refresh.html', finalData,
+    await this.renderRoster('panel/refresh.html', finalData,
       buttons.list([...newChar, ...result.filter(item => !item.isNew)], true))
   }
 
@@ -188,22 +191,26 @@ export class Panel extends ZZZPlugin {
     if (!result.length) {
       return this.reply(`UID:${uid}无本地面板数据，请先%更新面板 或 %更新展柜面板`)
     }
+    const data = await this.prepareRoster(uid, result)
+    await this.renderRoster('panel/list.html', data, buttons.list(result))
+  }
+
+  private async prepareRoster(uid: string, list: ReturnType<typeof getPanelList>, withWeapons = false) {
     const hasCk = !!(await getCk(this.e))
     await this.getPlayerInfo(hasCk ? undefined : parsePlayerInfo({ uid }) as any)
     const timer = setTimeout(() => {
-      if (this?.reply) {
-        this.reply('查询成功，正在下载图片资源，请稍候。')
-      }
+      this.reply('查询成功，正在下载图片资源，请稍候。')
     }, 5000)
-    for (const item of result) {
-      await item.get_basic_assets()
+    try {
+      for (const item of list) {
+        await item.get_basic_assets()
+        if (withWeapons) await item.weapon?.get_assets()
+      }
+    } finally {
+      clearTimeout(timer)
     }
-    clearTimeout(timer)
-    const finalData = {
-      count: result?.length || 0,
-      list: result
-    }
-    await this.renderPanel('panel/list.html', finalData, buttons.list(result))
+    const gameAvatar = await getRegisteredGameAvatar(this.e, uid)
+    return { list, gameAvatar: gameAvatar || list[0]?.square_icon }
   }
 
   async getCharPanelListTool(uid: string, origin = false) {
@@ -306,10 +313,10 @@ export class Panel extends ZZZPlugin {
     return image
   }
 
-  private async renderPanel(renderPath: string, data: any, buttons?: PanelButtonMessage) {
-    if (!buttons) return this.render(renderPath, data)
+  private async renderRoster(renderPath: string, data: any, buttons?: PanelButtonMessage) {
+    if (!buttons) return this.render(renderPath, data, rosterRender)
     // 先取图再合并发送，避免图片和按钮分开发送。
-    const image = await this.render(renderPath, data, { retType: 'base64' })
+    const image = await this.render(renderPath, data, { ...rosterRender, retType: 'base64' })
     if (!image) return false
     return this.reply(appendPanelButtons(image, buttons))
   }
@@ -317,10 +324,10 @@ export class Panel extends ZZZPlugin {
   async proficiency() {
     const uid = await this.getUID()
     const result = getPanelList(uid)
-    if (!result) {
+    if (!result.length) {
       return this.reply('未找到面板数据，请先%更新面板 或 %更新展柜面板')
     }
-    await this.getPlayerInfo()
+    const data = await this.prepareRoster(uid, result, true)
     result.sort((a, b) => {
       return b.proficiency_score - a.proficiency_score
     })
@@ -331,7 +338,7 @@ export class Panel extends ZZZPlugin {
     const general = {
       total: result.length,
       SCount: result.filter(item => item.rarity === 'S').length,
-      SWeaponRate: (SWeaponCount / WeaponCount) * 100,
+      SWeaponRate: WeaponCount ? (SWeaponCount / WeaponCount) * 100 : 0,
       SSSCount: result.reduce((acc, item) => {
         if (item.equip) {
           acc += item.equip.filter(
@@ -342,20 +349,7 @@ export class Panel extends ZZZPlugin {
       }, 0),
       highRank: result.filter(item => item.rank > 4).length
     }
-    const timer = setTimeout(() => {
-      if (this?.reply) {
-        this.reply('查询成功，正在下载图片资源，请稍候。')
-      }
-    }, 5000)
-    for (const item of result) {
-      await item.get_small_basic_assets()
-    }
-    clearTimeout(timer)
-    const finalData = {
-      general,
-      list: result
-    }
-    await this.render('proficiency/index.html', finalData)
+    await this.renderRoster('proficiency/index.html', { ...data, general })
   }
 
   async getCharOriImage() {

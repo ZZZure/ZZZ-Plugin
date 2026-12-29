@@ -1,0 +1,55 @@
+{{set updating = newChar !== null}}
+<% include(sys.templatePath + '/_roster-head.html', {
+  sys, player, avatar, gameAvatar, title: '面板',
+  caption: updating ? 'AGENT UPDATE' : 'AGENT LIST',
+  accent: updating ? '更新' : '列表',
+  total: updating ? newChar : list.length,
+  label: updating ? '已更新' : '代理人',
+  mascot: updating ? 14 : 12
+}) %>
+
+<main class="collection">
+  {{set groups = updating ? [list.filter(item => item.isNew), list.filter(item => !item.isNew)] : [list]}}
+  {{set tiers = ['S', 'A']}}
+  {{each groups group index}}
+  {{if group.length}}
+  {{set single = updating && group.length === 1}}
+  <section class="agent-group {{if single}}single{{/if}}">
+    <div class="section-heading">
+      <h2>{{updating ? (index === 0 ? '本次更新' : '其他面板') : '代理人'}}</h2>
+      {{if !single}}
+      {{each tiers tier}}
+      <div class="rank-icon {{tier}}"></div>
+      <b>{{group.filter(item => item.rarity === tier).length}}</b>
+      {{/each}}
+      {{/if}}
+      {{if updating}}
+      <span class="hint">{{if index === 0}}已收录 {{list.length}} 名代理人{{else}}沿用上次的面板数据{{/if}}</span>
+      {{else}}
+      <span class="hint">发送 <b>%雅面板</b> 查看详情</span>
+      {{/if}}
+    </div>
+    <div class="agent-grid">
+      {{each group item}}
+      {{set name = item.name_mi18n || item.full_name_mi18n || '未知代理人'}}
+      <section class="agent-card" style="--tone: {{item.panel_theme?.base || '#485058'}}">
+        <div class="portrait">
+          {{if item.square_icon}}<img src="{{item.square_icon}}" alt="" onerror="this.remove()">{{/if}}
+          <div class="element-icon {{item.sub_element_str || item.element_str}}"></div>
+        </div>
+        <div class="badges">
+          <span>Lv.{{item.level}}</span>
+          <b class="cinema r{{item.rank}}">{{item.rank}}影</b>
+        </div>
+        <div class="agent-name">
+          <div class="rank-icon {{item.rarity}}"></div>
+          <span style="--letters: {{name.length}}">{{name}}</span>
+        </div>
+      </section>
+      {{/each}}
+    </div>
+  </section>
+  {{/if}}
+  {{/each}}
+  {{if !list.length}}<div class="empty">暂无面板，请先发送 %更新面板</div>{{/if}}
+</main>

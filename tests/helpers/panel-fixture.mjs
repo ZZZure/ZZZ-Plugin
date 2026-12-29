@@ -106,7 +106,10 @@ export async function fixture(options = {}) {
     }
   }
   const dependencies = {
-    '../lib/panelRank.js': { registerPanelRank: options.registerPanelRank ?? (async () => {}) },
+    '../lib/panelRank.js': {
+      registerPanelRank: options.registerPanelRank ?? (async () => {}),
+      getRegisteredGameAvatar: options.getRegisteredGameAvatar ?? (async () => {})
+    },
     '../lib/avatar.js': {
       mergePanel: async () => characters,
       getPanelList: () => characters,

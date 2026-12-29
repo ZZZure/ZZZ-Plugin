@@ -52,6 +52,21 @@ export async function registerPanelRank(e: EventType, uid: string, profile?: Ran
   return player.gameAvatar
 }
 
+/** 列表和练度页只复用同群同用户已登记的头像，不为查询额外请求米游社。 */
+export async function getRegisteredGameAvatar(e: EventType, uid: string) {
+  const group = e.group_id
+  if (!group || e.isPrivate || !e.user_id || !/^\d+$/.test(uid)) return
+  try {
+    if (!await panelRankEnabled(group)) return
+    const record = await redis.hGet(rosterKey(group), uid)
+    if (!record) return
+    const player: Player = JSON.parse(record)
+    if (String(player.user) === String(e.user_id)) return player.gameAvatar
+  } catch (err) {
+    logger.debug('[ZZZ-Plugin] 读取已登记的游戏头像失败', err)
+  }
+}
+
 /** 只计算排名所需的技能，保留面板的增益、复合技能及自定义规则。 */
 function mainDamage(panel: ZZZAvatarInfo): MainDamage | undefined {
   try {
