@@ -48,6 +48,8 @@ git clone --depth=1 https://gitee.com/bietiaop/ZZZ-Plugin.git ./plugins/ZZZ-Plug
 
 机器人主人还可发送 `%帮助9` 查看插件设置，或发送 `%帮助10` 查看排名、提醒、攻略和角色图管理指令。
 
+机器人主人可发送 `%设置角色排名每页20条`，也可在锅巴调整。所有群共用这一设置，默认每页 15 条，可设为 1～30 条，活动榜的显示上限独立计算。
+
 ## 自定义评分权重、伤害计算
 
 **自定义评分权重** 请查看 [此教程](https://github.com/ZZZure/ZZZ-Plugin/blob/dev/src/model/score/README.md)

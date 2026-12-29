@@ -47,6 +47,12 @@ async function ranking(options = {}) {
   }
   const settings = { default: {
     getConfig: () => config,
+    setSingleConfig(app, key, value) {
+      assert.equal(app, 'rank')
+      if (options.failSave) return false
+      config[key] = value
+      return true
+    },
     merge: () => ({ rank: { ...config } }),
     analysis: data => Object.assign(config, data.rank)
   } }
@@ -120,7 +126,7 @@ async function ranking(options = {}) {
     app.render = (path, data) => replies.push({ path, data })
     const rule = app.rule.find(rule => new RegExp(rule.reg).test(msg))
     assert.ok(rule)
-    if (['switchPanelRank', 'panelRank', 'abyssRank'].includes(rule.fnc)) await app[rule.fnc]()
+    if (['switchPanelRank', 'setPanelRankPageSize', 'panelRank', 'abyssRank'].includes(rule.fnc)) await app[rule.fnc]()
     return { fnc: rule.fnc, replies }
   }
   const update = async options => {
@@ -307,6 +313,33 @@ test('panel_page_size defaults to 15 for legacy configs and clamps each page to 
     assert.equal(second.list[0].position, size + 1)
     assert.equal(second.list.length, Math.min(32 - size, size))
   }
+})
+
+test('只有主人可设置角色排名每页条数，跨群生效且与锅巴同步', async () => {
+  const { command, config, registerPanelRank, event, panels, guoba } = await ranking()
+  const form = await guoba()
+  const owner = { isMaster: true, isPrivate: true, group_id: undefined }
+  assert.match((await command('#zzz设置角色排名每页20条')).replies[0], /主人/)
+  for (const value of ['', '0', '31', '-2', '1.5', '2e1', '10abc']) {
+    assert.match((await command('#zzz设置角色排名每页' + value, owner)).replies[0], /1～30/)
+  }
+  assert.equal(config.panel_page_size, 15)
+  assert.match((await command('#绝区零设置角色排名单页上限30', owner)).replies[0], /30 条/)
+  assert.equal(form.getConfigData().rank.panel_page_size, 30)
+  assert.match((await command('#zzz设置角色排名每页 1 条', { isMaster: true })).replies[0], /1 条/)
+  for (const group_id of [100, 200]) {
+    for (const uid of ['10000001', '10000002']) {
+      panels.set(uid, [panel(200)])
+      await registerPanelRank({ ...event, group_id }, uid)
+    }
+    const result = (await command('#zzz雅排名2', { group_id })).replies[0].data
+    assert.equal(result.pages, 2)
+    assert.equal(result.list[0].position, 2)
+  }
+  assert.equal(config.max_display, 4)
+  const failed = await ranking({ failSave: true })
+  assert.match((await failed.command('#zzz设置角色排名每页条数20', owner)).replies[0], /失败/)
+  assert.equal(failed.config.panel_page_size, 15)
 })
 
 test('Guoba changes all groups’ panel pages without changing the activity rank limit', async () => {

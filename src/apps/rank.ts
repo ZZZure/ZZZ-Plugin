@@ -8,7 +8,7 @@ import {
 } from '../lib/rank.js'
 import { getAbyssDataInGroupRank, getDeadlyDataInGroupRank, getVoidFrontBattleDataInGroupRank, getClimbingTowerDataInGroupRank, getHoloBossDataInGroupRank } from '../lib/db.js'
 import { rulePrefix } from '../lib/common.js'
-import { getPanelRank, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
+import { getPanelRank, MAX_PANEL_RANK_PAGE_SIZE, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
 import { resolvePanelChar } from '../lib/avatar.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { Deadly } from '../model/deadly.js'
@@ -16,6 +16,7 @@ import { HoloBoss } from '../model/holoBoss.js'
 import settings from '../lib/settings.js'
 import _ from 'lodash'
 
+const panelPageSizeCommand = new RegExp(`${rulePrefix}设置(?:角色|面板)排名(?:每页(?:条数|数量|上限)?|单页上限|上限)(?<size>.*?)条?$`)
 const panelRankQuery = new RegExp(`${rulePrefix}(?:群内?)?(?<name>.+?)(?:群内?)?(?:面板)?(?:排名|排行榜?)\\s*(?<page>\\d*)$`)
 
 export class Rank extends ZZZPlugin {
@@ -79,6 +80,10 @@ export class Rank extends ZZZPlugin {
           fnc: 'switchPanelRank'
         },
         {
+          reg: panelPageSizeCommand,
+          fnc: 'setPanelRankPageSize'
+        },
+        {
           // 放在各活动指令之后，避免覆盖深渊、危局等已有排名。
           reg: panelRankQuery,
           fnc: 'panelRank'
@@ -88,6 +93,19 @@ export class Rank extends ZZZPlugin {
     this.isGroupRankAllowed = isGroupRankAllowed
     this.quality = 60
     this.scale = 0.5
+  }
+
+  async setPanelRankPageSize() {
+    if (!this.e.isMaster) return this.reply('仅限机器人主人设置角色排名每页条数')
+    const input = this.e.msg.match(panelPageSizeCommand)?.groups?.size.trim() ?? ''
+    const size = Number(input)
+    if (!/^\d+$/.test(input) || size < 1 || size > MAX_PANEL_RANK_PAGE_SIZE) {
+      return this.reply(`请输入 1～${MAX_PANEL_RANK_PAGE_SIZE} 的整数，例如 %设置角色排名每页20条`)
+    }
+    if (!settings.setSingleConfig('rank', 'panel_page_size', size)) {
+      return this.reply('角色排名每页条数保存失败')
+    }
+    return this.reply(`所有群的角色排名已设为每页 ${size} 条`)
   }
 
   async switchPanelRank() {

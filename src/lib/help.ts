@@ -159,6 +159,7 @@ const sections: HelpSection[] = [
     tip: '仅主人可用。角色排名按群设置，活动榜和提醒使用全局设置。',
     items: [
       { command: '关闭角色排名', description: '本群默认开启，关闭后不再响应角色排名', hint: '发送 %开启角色排名 恢复' },
+      { command: '设置角色排名每页20条', description: '所有群共用，范围 1 至 30 条，默认 15 条' },
       { command: '关闭群深渊排名', description: '关闭活动群排名的全局开关', hint: '发送 %开启群深渊排名 恢复' },
       { command: '重置深渊排名', description: '清空本群深渊排名，请谨慎操作' },
       { command: '开启全局挑战提醒', description: '全局开关，关闭用 %关闭全局挑战提醒' },

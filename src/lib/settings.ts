@@ -249,6 +249,8 @@ class Setting {
     const file = this.getFilePath(app, type)
     try {
       fs.writeFileSync(file, YAML.stringify(Object), 'utf8')
+      // 写入后立即失效，避免连续设置时在文件监听回调之前读到旧值。
+      delete this[type][app]
       return true
     } catch (error) {
       logger.error(`[${app}] 写入失败 ${error}`)
