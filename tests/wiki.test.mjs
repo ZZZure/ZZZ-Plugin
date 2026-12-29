@@ -25,30 +25,38 @@ const sample = {
     ]
   }])),
   passive: { level: Object.fromEntries([1, 7].map(level => [level, { level, name: ['核心被动'], desc: ['核心' + level] }])) },
-  talent: {}
+  talent: Object.fromEntries(Array.from({ length: 6 }, (_, i) => [i + 1, { level: i + 1, name: '影画' + (i + 1), desc: '技能等级+2' }]))
 }
 
-async function fixture() {
+async function fixture(artwork) {
   const context = vm.createContext({})
   const files = new Map()
-  const reads = [], assets = []
+  const reads = [], assets = [], requests = []
   const panels = [{ id: 1011, vertical_painting_color: '#c8e16c' }, { id: 1091, vertical_painting_color: '#05777a' }]
   const modules = {
     lodash: { default: _ },
+    'node:fs/promises': { readFile: async (file, encoding) => {
+      requests.push([file, encoding])
+      return 'V0VCUA=='
+    } },
     'lib/common.js': { rulePrefix },
     'lib/settings.js': { default: { getConfig: () => ({}) } },
     'utils/file.js': { getMapData: key => JSON.parse(readFileSync(new URL('../resources/map/' + key + '.json', import.meta.url), 'utf8')) },
     'lib/plugin.js': { ZZZPlugin: class {
       constructor(options) { this.rule = options.rule }
       render(file, data) { this.output = { file, data } }
-      reply(msg) { throw Error(msg) }
+      reply(msg) { this.output = msg }
     } },
     'lib/db.js': { getPanelData: uid => { reads.push(uid); return panels } },
     'lib/convert.js': { char: { aliasToName: v => v, nameToId: v => v === '雅' ? sample.id : null } },
     'lib/download.js': {
-      getNanokaCharacter: async () => sample,
+      getNanokaCharacter: async id => { requests.push(id); return sample },
       getSquareAvatar: async id => { assets.push(id); return 'avatar.webp' },
-      getNanokaUI: async name => { assets.push(name); throw Error('offline') }
+      getNanokaUI: async name => {
+        assets.push(name)
+        if (!artwork) throw Error('offline')
+        return artwork
+      }
     }
   }
   function load(file) {
@@ -80,7 +88,7 @@ async function fixture() {
     await app[rule.fnc]()
     return app.output
   }
-  return { run, reads, panels, assets, ...load('model/nanoka/skill.js').namespace }
+  return { run, reads, panels, assets, requests, ...load('model/nanoka/skill.js').namespace }
 }
 
 const user = { getUid: game => game === 'zzz' ? '10000001' : null }
@@ -98,6 +106,22 @@ test('天赋按代理人 ID 取色，未绑定和缺色都能查询，只加载�
   assert.equal((await run('天赋', offline)).data.agent.theme, undefined)
   panels[1].vertical_painting_color = 'invalid'
   assert.equal((await run('技能', user)).data.agent.theme, undefined)
+})
+
+test('影画别名、主题色与满影图下载失败时的头像回退', async () => {
+  const { run, reads, assets } = await fixture()
+  const film = await run('意象影画', user)
+  assert.deepEqual(assets, [1091, 'Mindscape_1091_3.webp'])
+  assert.equal(film.data.agent.theme.base, '#05777a')
+  assert.equal(film.data.agent.artwork, null)
+  assert.equal(film.data.agent.avatar, 'avatar.webp')
+  assert.equal(film.data.talents.length, 6)
+  for (const alias of ['意象', '影画', '命座']) {
+    const result = await run(alias)
+    assert.equal(result.file, 'cinema/index.html')
+    assert.equal(result.data.agent.theme, undefined)
+  }
+  assert.deepEqual(reads, ['10000001'])
 })
 
 test('自定义技能等级顺序正确，合并同一段的伤害与失衡，核心技兼容 0 和字母', async () => {
@@ -138,6 +162,19 @@ test('复合招式按引用顺序合计，招架没有伤害列，额外消耗�
   assert.equal(moves[1].rows[0].stun, '407.7%')
 })
 
+test('挽昼的技能与影画术语显示中文，特殊技和终结技的专用按键复用对应图标', async () => {
+  const { skillMoves } = await fixture()
+  const desc = '消耗<Term:1000057></Term>触发<Term:1000062></Term>，积攒<Term:1000061></Term>。' +
+    '<Term:3000039></Term><Term:999>自带术语</Term>' +
+    '<IconMap:Icon_SpecialReady_Ep><IconMap:Icon_SpecialReady_Sunbringer><IconMap:Icon_Ult_Sunbringer>'
+  const [move] = skillMoves([{ name: '挽昼', desc }], 12)
+  const text = move.instructions[0]
+  assert.match(text, /愿火.*烬灭.*烬痕.*毁伤.*自带术语/)
+  assert.doesNotMatch(text, /Term:|IconMap:|_Sunbringer|_Ep/)
+  assert.equal(text.match(/skill-icon SpecialReady"/g)?.length, 2)
+  assert.match(text, /skill-icon UltimateReady"/)
+})
+
 test('技能正文和附加属性使用相同等级，保留同名条目与游戏按键，普通标签按文本显示', async () => {
   const { skillMoves } = await fixture()
   const bonus = '{CAL:0.08+AvatarSkillLevel(1)*0.01,100,2}%'
@@ -158,19 +195,70 @@ test('技能正文和附加属性使用相同等级，保留同名条目与游�
 const template = await import('art-template').then(m => m.default).catch(err => {
   if (err.code !== 'ERR_MODULE_NOT_FOUND') throw err
 })
-test('实际天赋模板包含单段倍率与动态主题变量', { skip: !template }, async () => {
-  const { run } = await fixture()
+
+async function html(command, artwork) {
+  const { run } = await fixture(artwork)
+  const { file, data } = await run(command, user)
   const resources = fileURLToPath(new URL('../resources/', import.meta.url))
-  async function html(command) {
-    const { file, data } = await run(command, user)
-    const templatePath = path.join(resources, path.dirname(file))
-    return template(path.join(resources, file), {
-      ...data, defaultLayout: path.join(resources, 'common/layout/index.html'),
-      sys: { resourcesPath: resources, currentPath: templatePath, templatePath }
-    })
-  }
+  const templatePath = path.join(resources, path.dirname(file))
+  return template(path.join(resources, file), {
+    ...data, defaultLayout: path.join(resources, 'common/layout/index.html'),
+    sys: { resourcesPath: resources, currentPath: templatePath, templatePath }
+  })
+}
+
+test('实际天赋模板包含单段倍率与动态主题变量', { skip: !template }, async () => {
   const skills = await html('技能')
   assert.ok(skills.includes('--panel-base: #05777a'))
+  assert.ok(!skills.includes('class="scene"'))
   assert.equal(skills.match(/class="damage">54\.4%/g)?.length, 5)
   assert.equal(skills.match(/class="stun">21\.2%/g)?.length, 5)
+})
+
+test('影画模板在缺少原图时仍展示头像与六阶进度', { skip: !template }, async () => {
+  const cinema = await html('影画')
+  assert.ok(!cinema.includes('class="scene"'))
+  assert.ok(cinema.includes('class="portrait"'))
+  const stops = Array.from(cinema.matchAll(/<div class="stops">([\s\S]*?)<\/div>/g), match => match[1].match(/class="on"/g)?.length)
+  assert.deepEqual(stops, [1, 2, 3, 4, 5, 6])
+})
+
+test('影画页根据透明区域贴齐宽图并按需渐隐，不移动原本贴边的爱芮', { skip: !template }, async () => {
+  const source = await html('影画', 'cinema.webp')
+  const script = source.match(/<script>(\s*window\.addEventListener[\s\S]*?)<\/script>/)?.[1]
+  assert.ok(script)
+  const fit = (naturalWidth, left) => {
+    const header = {
+      style: { setProperty() {} }, classList: new Set(), clientWidth: 1040, clientHeight: 250, offsetHeight: 255,
+      querySelector: () => ({ offsetLeft: 252, offsetWidth: 49 })
+    }
+    const image = { naturalWidth, naturalHeight: 1080, width: 645, height: 340, style: {}, parentElement: { classList: new Set() } }
+    const canvas = { getContext: () => ({
+      drawImage() {},
+      getImageData(x, y, w, h) {
+        const data = new Uint8Array(w * h * 4)
+        for (let row = 28; row < h - 30; row++) {
+          data.fill(255, (row * w + left) * 4, (row * w + w - left) * 4)
+        }
+        return { data }
+      }
+    }) }
+    vm.runInNewContext(script, {
+      window: { addEventListener: (event, callback) => callback() },
+      document: { querySelector: selector => selector === '.scene img' ? image : header, createElement: () => canvas }
+    })
+    return { header, image, canvas }
+  }
+  const narrow = fit(1720, 4)
+  assert.deepEqual(narrow.image.style, {})
+  assert.equal(narrow.header.classList.size, 0)
+  for (const left of [0, 70]) {
+    const { header, image, canvas } = fit(2580, left)
+    const scale = parseFloat(image.style.height) / canvas.height
+    const top = parseFloat(image.style.top)
+    assert.equal(header.classList.has('panorama'), true)
+    assert.equal(image.parentElement.classList.has('fits'), left > 0)
+    assert.ok(Math.abs(top + 28 * scale) <= 2.1)
+    assert.ok(Math.abs(top + (canvas.height - 30) * scale - (parseFloat(header.style.height) - 5)) <= 2.1)
+  }
 })

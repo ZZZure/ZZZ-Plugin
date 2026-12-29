@@ -1,7 +1,10 @@
 import type { Nanoka } from '#interface'
-import { parseRichText as parseSkillText } from './richText.js'
+import { parseRichText } from './richText.js'
 import { skillMoves, type SkillMove } from './skill.js'
 import { getNanokaUI, getSquareAvatar } from '../../lib/download.js'
+
+export const getCinemaImage = (id: number) =>
+  getNanokaUI(`Mindscape_${id}_3.webp`).catch(() => null)
 
 class Stats {
   Armor: number
@@ -143,22 +146,6 @@ class PartnerInfo {
   }
 }
 
-const parseRichText = (text: string) => {
-  return '<div class="line">' +
-    text
-      .replace(
-        /<IconMap:Icon_(\w+)>/g,
-        '<span class="skill-icon $1"></span>'
-      )
-      .replace(
-        /<color=#(\w+?)>(.+?)<\/color>/g,
-        '<span style="color:#$1"><strong>$2</strong></span>'
-      )
-      .split('\n')
-      .join('</div><div class="line">') +
-    '</div>'
-}
-
 class SkillDetail {
   Description: Nanoka.PartnerData['skill']['basic']['description']
   Material: { [key: string]: { [key: string]: number } }
@@ -236,7 +223,7 @@ class PassiveLevel {
     this.Id = data.id
     this.Name = data.name
     this.Desc = data.desc
-    this.description = data.desc.map(item => parseSkillText(item))
+    this.description = data.desc.map(item => parseRichText(item))
   }
 }
 
@@ -343,12 +330,11 @@ export class Character {
   }
 
   async get_assets(withCinema = true) {
-    this.square_icon = await getSquareAvatar(this.Id).catch(() => null)
-    if (withCinema) await this.get_cinema_assets()
-  }
-
-  async get_cinema_assets() {
-    const result = await getNanokaUI(`Mindscape_${this.Id}_3.webp`)
-    this.cinema_image = result
+    const [avatar, cinema] = await Promise.all([
+      getSquareAvatar(this.Id).catch(() => null),
+      withCinema ? getCinemaImage(this.Id) : null
+    ])
+    this.square_icon = avatar
+    this.cinema_image = cinema
   }
 }

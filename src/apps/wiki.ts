@@ -7,6 +7,7 @@ import { getMapData } from '../utils/file.js'
 import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
+import { readFile } from 'node:fs/promises'
 import _ from 'lodash'
 
 const displays = [
@@ -40,6 +41,7 @@ const displays = [
 const elements = getMapData('ElementData')
 const renderOptions = { scale: 0.65, quality: 89, waitUntil: 'load' } as const
 const skillsCommand = new RegExp(`${rulePrefix}(.*)(?:天赋|技能)(.*)$`)
+const cinemaCommand = new RegExp(`${rulePrefix}(.*?)(?:意象影画|意象|影画|命座)$`)
 type SkillSection = { name: string, icon: string, level: number, moves: SkillMove[] }
 
 export class Wiki extends ZZZPlugin {
@@ -55,7 +57,7 @@ export class Wiki extends ZZZPlugin {
           fnc: 'skills'
         },
         {
-          reg: `${rulePrefix}(.*)(意象影画|意象|影画|命座)$`,
+          reg: cinemaCommand.source,
           fnc: 'cinema'
         }
       ]
@@ -155,8 +157,7 @@ export class Wiki extends ZZZPlugin {
   }
 
   async cinema() {
-    const reg = new RegExp(`${rulePrefix}(.*)(意象影画|意象|影画|命座)$`)
-    const match = this.e.msg.match(reg)
+    const match = this.e.msg.match(cinemaCommand)
     const charname = match?.[4]?.trim()
     if (!charname) return false
     const charData = await getNanokaCharacterData(charname)
@@ -165,10 +166,14 @@ export class Wiki extends ZZZPlugin {
       return this.reply(`未找到${charname}的数据`)
     }
     await charData.get_assets()
-    const finalData = {
-      charData
-    }
-    await this.render('cinema/index.html', finalData)
+    // 内嵌本地 WebP 供页面测量透明边界，避免 file:// 图片导致画布无法读取。
+    const artwork = charData.cinema_image
+      ? await readFile(charData.cinema_image, 'base64').catch(() => null)
+      : null
+    await this.render('cinema/index.html', {
+      agent: { ...this.profile(charData), artwork: artwork ? 'data:image/webp;base64,' + artwork : null },
+      talents: cinemaData.map(({ Name: name, Level: level, description }) => ({ name, level, description }))
+    }, renderOptions)
   }
 
 }
