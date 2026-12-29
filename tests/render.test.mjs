@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import vm from 'node:vm'
+import _ from 'lodash'
+import ts from 'typescript'
+import YAML from 'yaml'
+
+// 在内存中读写 config.yaml，使用真实的配置合并、锅巴表单和渲染入口。
+async function fixture(render) {
+  const defaults = readFileSync(new URL('../defSet/config.yaml', import.meta.url), 'utf8')
+  let user = YAML.stringify({ render, recallMsg: 20 })
+  const fs = {
+    readdirSync: () => ['config.yaml'],
+    existsSync: () => true,
+    readFileSync: file => path.dirname(file) === 'defSet' ? defaults : user,
+    writeFileSync(file, contents) {
+      assert.equal(file, path.join('config', 'config.yaml'))
+      user = contents
+    }
+  }
+  const context = vm.createContext({ plugin: class {}, Bot: { gl: new Map() } })
+  const paths = { configPath: 'config', defPath: 'defSet', dataPath: 'data', pluginName: 'ZZZ-Plugin', resourcesPath: 'resources' }
+  async function load(file, deps) {
+    const code = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+    const { outputText } = ts.transpileModule(code, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
+    })
+    const mod = new vm.SourceTextModule(outputText, { context })
+    await mod.link(key => {
+      const values = deps[key]
+      assert.ok(values, 'Missing dependency ' + key)
+      return new vm.SyntheticModule(Object.keys(values), function () {
+        for (const [name, value] of Object.entries(values)) this.setExport(name, value)
+      }, { context })
+    })
+    await mod.evaluate()
+    return mod.namespace
+  }
+  const settings = await load('src/lib/settings.ts', {
+    './path.js': paths, fs: { default: fs }, path: { default: path }, yaml: { default: YAML },
+    chokidar: { default: { watch: () => ({ on() {} }) } }
+  })
+  const common = { lodash: { default: _ }, path: { default: path } }
+  const { supportGuoba } = await load('guoba.support.js', {
+    ...common, './dist/lib/path.js': paths, './dist/lib/settings.js': settings
+  })
+  const { ZZZPlugin } = await load('src/lib/plugin.ts', {
+    ...common, './path.js': paths, './settings.js': settings,
+    './common.js': { getCk: null, rulePrefix: '%' }, './playerAvatar.js': { optionalImage: null, playerAvatar: null },
+    '../../../genshin/model/mys/NoteUser.js': { default: null }, './version.js': { default: {} },
+    '../utils/request.js': { default: null }, './mysapi.js': { default: null }, 'node-fetch': { default: null }
+  })
+  const app = new ZZZPlugin()
+  app.e = { runtime: {
+    render: (_, file, data, opts) => opts.beforeRender({ data: { ...data, pluResPath: 'resources/' } })
+  } }
+  const guoba = supportGuoba().configInfo
+  return {
+    guoba,
+    config: () => YAML.parse(user),
+    save: fields => guoba.setConfigData(fields, { Result: { ok() {} } }),
+    setScale: scale => settings.default.setSingleConfig('config', 'render', { scale }),
+    wide: () => app.render('skills/index.html', {}, { scale: ZZZPlugin.widePageScale }),
+    standard: () => app.render('panel/card.html')
+  }
+}
+
+test('旧配置补齐 JPEG 质量，锅巴和精度指令分别修改时保留另一项', async () => {
+  const f = await fixture({ scale: 125 })
+  const field = f.guoba.schemas.find(item => item.field === 'config.render.quality')
+  assert.equal(field.component, 'InputNumber')
+  assert.equal(field.componentProps.min, 1)
+  assert.equal(field.componentProps.max, 100)
+  assert.equal(field.componentProps.precision, 0)
+  assert.deepEqual({ ...f.guoba.getConfigData().config.render }, { scale: 125, quality: 90 })
+  assert.deepEqual(f.config().render, { scale: 125 })
+  f.save({ 'config.render.quality': 93 })
+  assert.deepEqual(f.config().render, { scale: 125, quality: 93 })
+  f.save({ 'config.render.scale': 150 })
+  assert.deepEqual(f.config().render, { scale: 150, quality: 93 })
+  f.setScale(100)
+  assert.deepEqual(f.config().render, { scale: 100, quality: 93 })
+  assert.equal(f.config().recallMsg, 20)
+})
+
+test('宽版页面基础倍率为 150%，全局精度与 JPEG 质量独立作用于所有页面', async () => {
+  const f = await fixture()
+  assert.equal(f.guoba.getConfigData().config.render.scale, 120)
+  assert.equal(f.wide().sys.scale, "style='transform:scale(1.8)'")
+  assert.equal(f.standard().sys.scale, "style='transform:scale(2.4)'")
+  f.setScale(100)
+  assert.equal(f.wide().sys.scale, "style='transform:scale(1.5)'")
+  assert.equal(f.standard().sys.scale, "style='transform:scale(2)'")
+  assert.equal(f.wide().quality, 90)
+  f.setScale(150)
+  assert.equal(f.wide().sys.scale, "style='transform:scale(2.25)'")
+  assert.equal(f.standard().sys.scale, "style='transform:scale(3)'")
+  for (const value of [1, 81, 100, 0, 101, 80.5, 'bad', null]) {
+    f.save({ 'config.render.quality': value })
+    const expected = [1, 81, 100].includes(value) ? value : 90
+    assert.equal(f.wide().quality, expected)
+    assert.equal(f.standard().quality, expected)
+    assert.equal(f.wide().sys.scale, "style='transform:scale(2.25)'")
+  }
+})

@@ -36,13 +36,27 @@ export function supportGuoba() {
           field: 'config.render.scale',
           label: '渲染精度',
           bottomHelpMessage:
-            '设置插件的渲染精度，可选值50~200，建议100。设置高精度会提高图片的精细度，但因图片较大可能会影响渲染与发送速度，官方QQBot建议不要超过85，否则可能会因为文件过大发送失败',
+            '渲染精度范围 50～200，默认 120。精度越高，图片尺寸越大，渲染和发送耗时也会增加。官方 QQBot 建议不超过 85，以免文件过大发送失败。',
           component: 'InputNumber',
           required: true,
           componentProps: {
             min: 50,
             max: 200,
             placeholder: '请输入数字',
+          },
+        },
+        {
+          field: 'config.render.quality',
+          label: 'JPEG 质量',
+          bottomHelpMessage: '全局 JPEG 截图质量，取值 1～100，默认 90。数值越高，压缩损失越小，文件通常越大，图片尺寸保持不变。',
+          component: 'InputNumber',
+          required: true,
+          componentProps: {
+            min: 1,
+            max: 100,
+            step: 1,
+            precision: 0,
+            placeholder: '默认 90',
           },
         },
         {
@@ -532,11 +546,10 @@ export function supportGuoba() {
       },
       // 设置配置的方法（前端点确定后调用的方法）
       setConfigData(data, { Result }) {
-        let config = {}
+        const config = {}
         for (let [keyPath, value] of Object.entries(data)) {
           lodash.set(config, keyPath, value)
         }
-        config = lodash.merge({}, settings.merge, config)
         settings.analysis(config)
         return Result.ok({}, '保存成功~')
       },

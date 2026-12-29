@@ -14,6 +14,9 @@ import _ from 'lodash'
 
 export class ZZZPlugin extends plugin {
 
+  /** 宽版页面按 150% 渲染，沿用旧版页面的 200% 作为基准。 */
+  static readonly widePageScale = 1.5 / 2
+
   User: NoteUser
 
   /**
@@ -232,8 +235,6 @@ export class ZZZPlugin extends plugin {
        * @description 最终缩放比例为：该值 * (用户配置渲染精度 / 100 * 2)
        */
       scale?: number
-      /** 渲染质量，取值范围为1-100，默认90 */
-      quality?: number
       /** 纯本地页面可在 load 后截图，远程头像仍需等待加载或回退。 */
       waitUntil?: 'load' | 'networkidle0' | 'networkidle2'
       retType?: 'default' | 'base64' | 'msgId'
@@ -247,13 +248,10 @@ export class ZZZPlugin extends plugin {
       logger.error('未找到e.runtime，请升级至最新版Yunzai')
     }
 
-    // 获取渲染精度配置
-    const renderCfg = _.get(settings.getConfig('config'), 'render', {})
-    const scaleCfg = _.get(renderCfg, 'scale', 100)
-    // 计算配置缩放比例
-    const scaleCfgValue = Math.min(2, Math.max(0.5, scaleCfg / 100)) * 2
-    // 将函数参数中的缩放比例与配置缩放比例相乘
-    const scale = (cfg?.scale || 1) * scaleCfgValue
+    const renderCfg = settings.getConfig('config').render
+    const precision = Math.min(200, Math.max(50, renderCfg?.scale ?? 120))
+    const quality = renderCfg?.quality
+    const scale = (cfg?.scale || 1) * 2 * precision / 100
     // 将缩放比例转换为style属性
     const pct = `style='transform:scale(${scale})'`
     // 获取布局路径
@@ -313,7 +311,7 @@ export class ZZZPlugin extends plugin {
             // 版权信息（简化版）
             createdby: `Created By <div class="highlight"><span>${pluginName}</span><div class="version">${version.version}</div></div> & Powered By <div class="highlight">ZZZure</div>`,
           },
-          quality: cfg.quality || 90,
+          quality: Number.isInteger(quality) && quality >= 1 && quality <= 100 ? quality : 90,
         }
       },
     })

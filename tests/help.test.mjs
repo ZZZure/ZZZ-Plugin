@@ -9,7 +9,7 @@ import { rulePrefix } from './helpers/panel-fixture.mjs'
 // 实际加载指令和目录，隔离云崽、截图服务和时间，测试不访问玩家数据。
 async function fixture() {
   const renders = []
-  const state = { now: 0, scale: 100 }
+  const state = { now: 0, scale: 100, quality: 90 }
   const context = vm.createContext({ Date: { now: () => state.now } })
   class ZZZPlugin {
     constructor(config) { this.rule = config.rule }
@@ -24,7 +24,7 @@ async function fixture() {
   const deps = {
     '../lib/plugin.js': { ZZZPlugin },
     '../lib/common.js': { rulePrefix },
-    '../lib/settings.js': { default: { getConfig: () => ({ render: { scale: state.scale } }) } },
+    '../lib/settings.js': { default: { getConfig: () => ({ render: { scale: state.scale, quality: state.quality } }) } },
     lodash: { default: _ }
   }
   const source = file => {
@@ -109,7 +109,7 @@ test('主人和普通成员的目录、截图文件名和缓存互相隔离，�
   assert.equal(renders.length, 4)
 })
 
-test('同页并发和重复查询只渲染一次，精度变化或缓存过期后重绘', async () => {
+test('同页并发和重复查询只渲染一次，精度、JPEG 质量变化或缓存过期后重绘', async () => {
   const { send, renders, state } = await fixture()
   const [first, second] = await Promise.all([send('帮助1'), send('角色面板帮助', true)])
   assert.equal(first.file, second.file)
@@ -121,9 +121,13 @@ test('同页并发和重复查询只渲染一次，精度变化或缓存过期�
   state.scale = 150
   await send('帮助1')
   assert.equal(renders.length, 2)
+  state.quality = 95
+  await send('帮助1')
+  await send('帮助1')
+  assert.equal(renders.length, 3)
   state.now += 10 * 60 * 1000
   await send('面板帮助')
-  assert.equal(renders.length, 3)
+  assert.equal(renders.length, 4)
 })
 
 test('空图和截图异常不会留在帮助缓存中', async () => {

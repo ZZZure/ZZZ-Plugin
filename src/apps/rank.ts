@@ -158,7 +158,7 @@ export class Rank extends ZZZPlugin {
     if (!role) return this.reply('发送 %角色名排名 查看本群排名，例如 %星见雅排名。在本群发送 %更新面板 或 %更新展柜面板 即可参与。')
     const data = await getPanelRank(this.e, role.id, Number(query.page) || 1)
     if (!data) return this.reply(`本群暂无${name}排名，请在本群发送 %更新面板 或 %更新展柜面板 参与。`)
-    await this.render('rank/panel/index.html', { ...data, name: role.name }, { scale: 0.65, waitUntil: 'networkidle0' })
+    await this.render('rank/panel/index.html', { ...data, name: role.name }, { scale: ZZZPlugin.widePageScale, waitUntil: 'networkidle0' })
   }
 
   private rankClosed(name: string) {
@@ -169,7 +169,7 @@ export class Rank extends ZZZPlugin {
   private async renderActivity<T>(board: ActivityBoard<T>, records: ActivityRow<T>[], owners: Map<string, EventType['user_id']>) {
     const limit = settings.getConfig('rank').max_display ?? 15
     const data = await activityRankData(board, records, owners, this.e, limit)
-    await this.render('rank/activity/index.html', data, { scale: 0.65, quality: 86, waitUntil: 'networkidle0' })
+    await this.render('rank/activity/index.html', data, { scale: ZZZPlugin.widePageScale, waitUntil: 'networkidle0' })
   }
 
   async abyssRank() {

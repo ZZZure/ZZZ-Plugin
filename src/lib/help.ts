@@ -146,7 +146,7 @@ const sections: HelpSection[] = [
       { command: '设置检查更新时间0 0/10 * * * ?', description: '使用 cron 表达式设置检查频率，示例为每 10 分钟一次' },
       { command: '下载全部资源', description: '预先下载所需资源，减少首次查询等待' },
       { command: '删除全部资源', description: '清空资源缓存，下次查询将重新下载' },
-      { command: '设置渲染精度100', description: '范围 50 至 200，建议使用 100' },
+      { command: '设置渲染精度120', description: '范围 50 至 200，默认 120' },
       { command: '设置撤回时间10', description: '提示消息保留 0 至 120 秒，0 不撤回' },
       { command: '刷新抽卡间隔300', description: '抽卡记录刷新冷却，范围 0 至 1000 秒' },
       { command: '刷新面板间隔300', description: '面板刷新冷却，范围 0 至 1000 秒' },

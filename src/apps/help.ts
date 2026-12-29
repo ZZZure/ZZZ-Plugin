@@ -8,6 +8,7 @@ import _ from 'lodash'
 // 仅缓存不含用户数据的静态帮助图。目录按权限分开，详情按分类共享。
 const images = new Map<string, {
   scale: number
+  quality: number
   expires: number
   image: Promise<ImageElem | false>
 }>()
@@ -26,15 +27,16 @@ export class Help extends ZZZPlugin {
   async help() {
     const page = getHelpPage(this.parseMsgPrefix(), Boolean(this.e.isMaster))
     if (typeof page === 'string') return this.reply(page)
-    const scale = settings.getConfig('config')?.render?.scale ?? 100
+    const { scale = 120, quality = 90 } = settings.getConfig('config')?.render ?? {}
     const { saveId } = page
     let cached = images.get(saveId)
-    if (!cached || cached.scale !== scale || cached.expires <= Date.now()) {
+    if (!cached || cached.scale !== scale || cached.quality !== quality || cached.expires <= Date.now()) {
       cached = {
         scale,
+        quality,
         expires: Date.now() + 10 * 60 * 1000,
         image: this.render('help/index.html', page, {
-          scale: 0.625, quality: 85, waitUntil: 'load', retType: 'base64'
+          scale: ZZZPlugin.widePageScale, waitUntil: 'load', retType: 'base64'
         })
       }
       images.set(saveId, cached)

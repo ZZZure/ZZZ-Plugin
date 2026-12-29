@@ -53,6 +53,6 @@ export class Card extends ZZZPlugin {
       card,
       player: { ...player, region_name: card.stats.world_level_name || player.region_name },
       gameAvatar: card.cur_head_icon_url || card.avatar_list[0]?.square_icon
-    }, { scale: 0.675, quality: 87, waitUntil: 'networkidle0' })
+    }, { scale: ZZZPlugin.widePageScale, waitUntil: 'networkidle0' })
   }
 }

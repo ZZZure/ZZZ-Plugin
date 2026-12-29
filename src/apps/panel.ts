@@ -18,8 +18,8 @@ import settings from '../lib/settings.js'
 import { getCk } from '../lib/common.js'
 import _ from 'lodash'
 
-// 长图默认输出 1296px 宽，仍跟随全局渲染精度缩放。
-const rosterRender = { scale: 0.675, quality: 87 }
+// 长图在精度 100 下输出 1440px 宽，仍跟随全局渲染精度缩放。
+const rosterRender = { scale: ZZZPlugin.widePageScale }
 
 export class Panel extends ZZZPlugin {
   constructor() {

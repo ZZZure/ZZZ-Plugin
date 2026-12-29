@@ -28,8 +28,10 @@ export namespace Config {
 
   export interface config {
     render: {
-      /** 渲染精度 */
+      /** 渲染精度，50～200 */
       scale: number
+      /** JPEG 质量，1～100 */
+      quality: number
     }
     /** 提示类消息自动撤回时间（秒），取值0~120，0为不撤回 */
     recallMsg: number
