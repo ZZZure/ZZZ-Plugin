@@ -7,7 +7,7 @@ import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { char } from './convert.js'
 import { formatPanelData } from './avatar.js'
 import { panelTheme } from './panelTheme.js'
-import { isRankEnabled } from './rank.js'
+import { currentMembers, isRankEnabled } from './rank.js'
 import { getPanelData } from './db.js'
 import settings from './settings.js'
 
@@ -52,16 +52,16 @@ export async function registerPanelRank(e: EventType, uid: string, profile?: Ran
   return player.gameAvatar
 }
 
-/** 列表和练度页只复用同群同用户已登记的头像，不为查询额外请求米游社。 */
-export async function getRegisteredGameAvatar(e: EventType, uid: string) {
+/** 只复用同群、同 UID、同用户已登记的头像，查询时无需额外请求米游社。 */
+export async function getRegisteredGameAvatar(e: EventType, uid: string, user = e.user_id) {
   const group = e.group_id
-  if (!group || e.isPrivate || !e.user_id || !/^\d+$/.test(uid)) return
+  if (!group || e.isPrivate || !user || !/^\d+$/.test(uid)) return
   try {
     if (!await panelRankEnabled(group)) return
     const record = await redis.hGet(rosterKey(group), uid)
     if (!record) return
     const player: Player = JSON.parse(record)
-    if (String(player.user) === String(e.user_id)) return player.gameAvatar
+    if (String(player.user) === String(user)) return player.gameAvatar
   } catch (err) {
     logger.debug('[ZZZ-Plugin] 读取已登记的游戏头像失败', err)
   }
@@ -110,17 +110,6 @@ function rankTheme(rows: Entry[]) {
   for (const row of rows) {
     const theme = panelTheme(row.paintingColor)
     if (theme) return theme
-  }
-}
-
-async function currentMembers(e: EventType) {
-  try {
-    const members = await e.group?.getMemberMap?.()
-    // 保留适配器的原始 ID 类型，兼容数字 QQ 号和字符串 OpenID。
-    if (members?.size) return new Map(Array.from(members.keys(), id => [String(id), id]))
-  } catch (err) {
-    // 部分适配器不提供成员列表。仍只查本群登记，不能据此清空排名。
-    logger.debug('[ZZZ-Plugin] 无法获取群成员列表', err)
   }
 }
 

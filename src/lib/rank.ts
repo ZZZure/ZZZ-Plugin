@@ -1,4 +1,4 @@
-import type { EventType } from '#interface'
+import type { EventType, ZZZ } from '#interface'
 import settings from './settings.js'
 
 export const DEFAULT_RANK_ALLOWED = 1
@@ -48,6 +48,40 @@ export async function getUsersInGroupRank(rank_type: string, group_id: string | 
   return users
     .map((user: string) => user.split(':')[4])
     .filter((uid: string) => uid.match(/^[0-9]{8}$/))
+}
+
+export async function currentMembers(e: EventType) {
+  try {
+    const members = await e.group?.getMemberMap?.()
+    // 保留适配器的原始 ID 类型，兼容数字 QQ 号和字符串 OpenID。
+    if (members?.size) return new Map(Array.from(members.keys(), id => [String(id), id]))
+  } catch (err) {
+    // 部分适配器不提供成员列表。仍只查本群登记，不能据此清空排名。
+    logger.debug('[ZZZ-Plugin] 无法获取群成员列表', err)
+  }
+}
+
+export async function activityRecords<T extends { player: ZZZ.playerCard }>(
+  e: EventType, type: string, group: string | number, read: (uids: string[]) => T[]
+) {
+  const [registered, uid2qqs, members] = await Promise.all([
+    getUsersInGroupRank(type, group), getUid2QQsMapping(group), currentMembers(e)
+  ])
+  const owners = new Map<string, EventType['user_id']>()
+  for (const uid of registered) {
+    const users = (uid2qqs[uid] || []).filter(qq => !members || members.has(qq))
+    const user = users.find(qq => qq === String(e.user_id)) || users[0]
+    if (user) {
+      if (!await isUserRankAllowed(type, uid, group)) continue
+      const id = members?.get(user) ?? (user === String(e.user_id) ? e.user_id : user)
+      owners.set(uid, id as EventType['user_id'])
+    } else if (members) {
+      // 只有拿到群成员列表时，才能确认已离群并清理记录。
+      await removeUidAllRecord(group, uid)
+    }
+  }
+  const records = read([...owners.keys()]).filter(row => owners.has(String(row.player?.player?.game_uid)))
+  return { records, owners }
 }
 
 export async function removeGroupRank(rank_type: string, group_id: string | number) {

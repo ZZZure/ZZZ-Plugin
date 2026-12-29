@@ -793,6 +793,7 @@ export namespace Mys {
         selected: boolean
       }[]
     }
+    climbing_tower_s4?: ClimbingTower['climbing_tower_s3']
   }
 
   /** 首页数据 */
@@ -1099,6 +1100,7 @@ export namespace Mys {
       fitfh_layer_detail?: {
         layer_challenge_info_list: {
           layer_id: number
+          challenge_time?: Time | number
           rating: string
           buffer: {
             title: string

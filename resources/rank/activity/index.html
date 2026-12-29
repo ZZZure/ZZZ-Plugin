@@ -1,0 +1,107 @@
+{{extend defaultLayout}}
+
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+{{/block}}
+
+{{block 'main'}}
+<main class="board {{header.theme}}">
+  <header class="banner">
+    <div class="brand">
+      <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+      CHALLENGE RANKING <span>群内排名</span>
+    </div>
+    <h1>{{header.title}}<span>{{header.tag}}</span></h1>
+    <div class="rule">{{header.rule}}</div>
+    <div class="mine">
+      <strong class="{{if !mine}}none{{else if mine > 99}}wide{{/if}}">{{mine ? '#' + mine : '未上榜'}}</strong>
+      <span>我的名次</span>
+    </div>
+    <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/{{header.mascot}}.png" alt="">
+  </header>
+  <div class="overview">
+    <h2>参榜账号 <b>{{total}}</b></h2>
+    {{if total > scoredData.length}}<span>展示前 {{scoredData.length}} 名</span>{{/if}}
+    <div>在本群发送 <b>{{header.command}}</b> 参与排名</div>
+  </div>
+
+  {{each scoredData row}}
+  <section class="entry place-{{row.position}} {{if row.isMe}}self{{/if}}">
+    <div class="summary">
+      <div class="place">{{row.position < 10 ? '0' : ''}}{{row.position}}</div>
+      <div class="avatar">
+        {{row.initial}}
+        {{include sys.playerAvatar row}}
+      </div>
+      <div class="identity">
+        <div class="name">
+          <strong>{{row.player.nickname || '绳匠'}}</strong>
+          {{if row.isMe}}<em>我</em>{{/if}}
+          {{if row.player.level}}<span>Lv.{{row.player.level}}</span>{{/if}}
+        </div>
+        <div class="uid">UID {{row.player.game_uid}} {{if row.player.region_name}}<span>{{row.player.region_name}}</span>{{/if}}</div>
+      </div>
+      {{if row.medal}}<img class="medal" src="{{row.medal}}" alt="" onerror="this.remove()">{{/if}}
+      {{each row.metrics metric}}
+      <div class="metric">
+        <span>{{metric.label}}</span>
+        {{if metric.full}}
+        <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{metric.value}}.png" alt="{{metric.value}}" onerror="this.remove()">
+        {{/if}}
+        <b>{{metric.value.toLocaleString('zh-CN')}}</b>
+      </div>
+      {{/each}}
+    </div>
+
+    {{if row.teams.length}}
+    <div class="stages {{if row.teams.length === 1}}single{{/if}}" style="--cols: {{row.teams.length}}">
+      {{each row.teams team}}
+      <div class="stage">
+        <div class="stage-heading">
+          {{if team.icon}}<img src="{{team.icon}}" alt="" onerror="this.remove()">{{/if}}
+          <strong style="--letters: {{team.name.length}}">{{team.name}}</strong>
+        </div>
+        <div class="result">
+          {{if header.theme !== 'hard' || row.teams.length > 1}}
+          {{if team.full}}
+          <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{team.value}}.png" alt="{{team.value}}" onerror="this.remove()">
+          {{/if}}
+          <b>{{team.value.toLocaleString('zh-CN')}}</b>
+          {{/if}}
+          {{if team.rating}}
+          <span class="rating {{team.rating.replace('+','P')}}">{{team.rating}}</span>
+          {{else if team.maxStars}}
+          {{if team.clean}}<span class="clean">无伤</span>{{/if}}
+          <div class="stars">
+            <% for (let i = 0; i < team.maxStars; i++) { %>
+            <i class="{{if i < team.stars}}on{{/if}}"></i>
+            <% } %>
+          </div>
+          {{/if}}
+        </div>
+        <div class="lineup">
+          <% for (let i = 0; i < 3; i++) { %>
+          {{set agent = team.members[i]}}
+          <div class="unit {{if !agent}}blank{{/if}}">
+            {{if agent}}
+            {{if agent.icon}}<img src="{{agent.icon}}" alt="" onerror="this.remove()">{{/if}}
+            <div class="rank-icon {{agent.rarity}}"></div>
+            {{if agent.rank}}<span class="cinema r{{agent.rank}}">{{agent.rank}}</span>{{/if}}
+            {{/if}}
+          </div>
+          <% } %>
+          {{if team.pet}}
+          <div class="unit buddy">
+            {{if team.pet.icon}}<img src="{{team.pet.icon}}" alt="" onerror="this.remove()">{{/if}}
+            <div class="rank-icon {{team.pet.rarity}}"></div>
+          </div>
+          {{/if}}
+        </div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+  </section>
+  {{/each}}
+</main>
+{{/block}}

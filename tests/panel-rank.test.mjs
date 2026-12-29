@@ -16,12 +16,28 @@ async function ranking(options = {}) {
   const reads = []
   const rankQueries = []
   const config = { max_display: 4, panel_page_size: 15 }
+  const modes = {
+    ABYSS: 'abyss', DEADLY: 'deadly', HOLO_BOSS: 'holoBoss', VOID_FRONT_BATTLE: 'voidFrontBattle',
+    CLIMBING_TOWER_S1: 'tower', CLIMBING_TOWER_S2: 'tower', CLIMBING_TOWER_S3: 'tower', CLIMBING_TOWER_S4: 'tower'
+  }
+  for (const [type, name] of Object.entries(modes)) {
+    for (const [index, row] of (options[name] || []).entries()) {
+      const uid = row.player.player.game_uid
+      switches.set(`ZZZ:RANK:${type}:100:${uid}`, 1)
+      switches.set(`ZZZ:RANK:UID2QQS:100:${uid}:${row.user ?? index + 11}`, 1)
+    }
+  }
+  const read = name => uids => (options[name] || []).filter(row => uids.includes(row.player.player.game_uid))
   const context = vm.createContext({
     Bot: { gl: new Map() },
     setTimeout: options.setTimeout ?? setTimeout, clearTimeout,
     logger: { warn() {}, debug() {} },
     redis: {
-      keys: async pattern => { rankQueries.push(pattern); return [] },
+      keys: async pattern => {
+        rankQueries.push(pattern)
+        return [...switches.keys()].filter(key => key.startsWith(pattern.slice(0, -1)))
+      },
+      del: async keys => [keys].flat().forEach(key => switches.delete(key)),
       get: async key => switches.get(key),
       set: async (key, value) => switches.set(key, value),
       hSet: async (key, field, value) => {
@@ -109,16 +125,24 @@ async function ranking(options = {}) {
   const { Rank } = await load('apps/rank.ts', {
     '../lib/common.js': { rulePrefix },
     '../lib/settings.js': settings,
+    '../lib/activityRank.js': await load('lib/activityRank.ts', {
+      './panelRank.js': rank,
+      './playerAvatar.js': await load('lib/playerAvatar.ts', {}),
+      './download.js': {
+        getSquareAvatar: options.getSquareAvatar ?? (async () => null),
+        getSquareBangboo: options.getSquareBangboo ?? (async () => null)
+      }
+    }),
     '../lib/panelRank.js': rank,
     '../lib/avatar.js': { resolvePanelChar: name => ['星见雅', '雅'].includes(name) && { name: '雅', id: 1091 } },
     '../lib/plugin.js': plugin,
     '../lib/rank.js': activityRank,
     '../lib/db.js': {
-      getAbyssDataInGroupRank: () => options.abyss ?? [], getDeadlyDataInGroupRank: null, getVoidFrontBattleDataInGroupRank: null,
-      getClimbingTowerDataInGroupRank: null, getHoloBossDataInGroupRank: null
+      getAbyssDataInGroupRank: read('abyss'), getDeadlyDataInGroupRank: read('deadly'),
+      getVoidFrontBattleDataInGroupRank: read('voidFrontBattle'), getClimbingTowerDataInGroupRank: read('tower'),
+      getHoloBossDataInGroupRank: read('holoBoss')
     },
-    '../model/deadly.js': { Deadly: null },
-    '../model/holoBoss.js': { HoloBoss: null },
+    '../model/holoBoss.js': await load('model/holoBoss.ts', { '../utils/request.js': { default: null } }),
     lodash: { default: _ }
   })
   const event = { group_id: 100, user_id: 11 }
@@ -614,4 +638,155 @@ test('a sender-only adapter never supplies another player’s image, and hung lo
   const group = { pickMember: () => ({ getAvatarUrl: () => new Promise(() => {}) }) }
   const hung = await getPanelRank({ ...event, group }, 1091, 1)
   assert.deepEqual(Array.from(hung.list, row => [row.avatar, row.gameAvatar]), [[null, 'game-11'], [null, null]])
+})
+
+function activityRow(index, result, user = index + 11) {
+  return {
+    user, result,
+    player: { player: { game_uid: String(10000001 + index), nickname: '绳匠' + index }, avatar: '' }
+  }
+}
+
+const battleDate = (day = 1, year = 2025) => ({ year, month: 1, day, hour: 12, minute: 0, second: 0 })
+const period = { start_time: battleDate(1, 2020), end_time: battleDate(1, 2099) }
+const ids = data => Array.from(data.scoredData, row => row.player.game_uid)
+
+test('activity ranks honor group visibility, handle unavailable member lists and locate me beyond the cutoff', async () => {
+  const tower = [5, 8, 10, 13].map((floor, i) => activityRow(i, { climbing_tower_s1: { climbing_tower_layer: floor } }))
+  const { command, config, switches } = await ranking({ tower })
+  config.max_display = 2
+  switches.set('ZZZ:RANK:CLIMBING_TOWER_S1:100:10000004', 0)
+  for (const group of [{ getMemberMap: async () => new Map() }, { getMemberMap: async () => { throw Error('offline') } }]) {
+    const { data } = (await command('#zzz爬塔S1排名', { group })).replies[0]
+    assert.deepEqual(ids(data), ['10000003', '10000002'])
+    assert.equal(data.total, 3)
+    assert.equal(data.mine, 3)
+    assert.ok(!data.scoredData.some(row => row.isMe))
+    assert.equal(switches.get('ZZZ:RANK:CLIMBING_TOWER_S1:100:10000004'), 0)
+  }
+  assert.match((await command('#zzz爬塔S1排名', { group_id: 200 })).replies[0], /没有爬塔S1排名/)
+  const group = { getMemberMap: async () => new Map([[11, {}], [12, {}], [14, {}]]) }
+  const { data } = (await command('#zzz爬塔S1排名', { group })).replies[0]
+  assert.deepEqual(ids(data), ['10000002', '10000001'])
+  assert.equal(data.scoredData[1].isMe, true)
+  assert.equal(data.mine, 2)
+  assert.ok(!switches.has('ZZZ:RANK:CLIMBING_TOWER_S1:100:10000003'))
+})
+
+test('Shiyu compares score, rating and actual challenge dates, reusing visible portraits once', async () => {
+  const photos = []
+  const abyss = [4, 2, 1, 3].map((day, i) => activityRow(i, {
+    hadal_ver: 'v2', icon: 'fallback',
+    hadal_info_v2: {
+      begin_time: '0', end_time: '4102444800', brief: { score: i === 3 ? 150000 : 130000, rating: i === 2 ? 'S' : 'S+' },
+      fitfh_layer_detail: { layer_challenge_info_list: [{
+        challenge_time: battleDate(day), score: 50000, rating: 'S',
+        avatar_list: [{ id: i === 2 ? 1111 : 1091, rank: 0, role_square_url: 'remote' }],
+        buddy: { id: 54001, bangboo_rectangle_url: 'pet' }
+      }] }
+    }
+  }, 11))
+  const { command, config } = await ranking({
+    abyss,
+    getSquareAvatar: async id => { photos.push(id); return 'cached' },
+    getSquareBangboo: async id => { photos.push(id); throw Error('offline') }
+  })
+  config.max_display = 3
+  const group = {
+    getMemberMap: async () => new Map([[11, {}]]),
+    pickMember: id => { photos.push(id); return { getAvatarUrl: () => 'group' } }
+  }
+  const { data } = (await command('#zzz深渊排名', { group })).replies[0]
+  assert.deepEqual(ids(data), ['10000004', '10000002', '10000001'])
+  assert.equal(data.mine, 1)
+  assert.equal(data.total, 4)
+  assert.deepEqual(photos.sort(), [11, 1091, 54001].sort())
+  const first = data.scoredData[0]
+  assert.equal(first.avatar, 'group')
+  assert.equal(first.gameAvatar, 'fallback')
+  assert.equal(first.metrics.at(-1).full, true)
+  assert.equal(first.teams[0].full, true)
+  assert.equal(data.scoredData[1].metrics.at(-1).full, false)
+  assert.equal(first.teams[0].members[0].icon, 'cached')
+  assert.equal(first.teams[0].pet.icon, 'pet')
+})
+
+test('Deadly Assault prioritizes stars while its hard mode totals all hard stages', async () => {
+  const deadly = [8, 9].map((stars, i) => activityRow(i, {
+    ...period, has_data: true, has_hard: true, total_score: i ? 150000 : 165000, total_star: stars,
+    list: [{ score: 50000, challenge_time: battleDate(1) }],
+    hard_list: [{ score: 30000 }, { score: i ? 10000 : 20000 }]
+  }))
+  const { command } = await ranking({ deadly })
+  const normal = (await command('#zzz危局排名')).replies[0].data
+  assert.deepEqual(ids(normal), ['10000002', '10000001'])
+  assert.deepEqual(Array.from(normal.scoredData[0].metrics, m => m.value), [150000, 9])
+  const hard = (await command('#zzz绝境排名')).replies[0].data
+  assert.deepEqual(ids(hard), ['10000001', '10000002'])
+  assert.equal(hard.scoredData[0].metrics[0].value, 50000)
+  assert.equal(hard.scoredData[0].teams.length, 2)
+})
+
+test('full-score cards distinguish stage caps, totals and missing limits in both Deadly modes', async () => {
+  const deadly = [[65000, 65000, 65000], [65000, 50000, 0]].map((scores, i) => activityRow(i, {
+    ...period, has_data: true, has_hard: true, total_star: i ? 6 : 9,
+    room_max_score: 0, total_max_score: 0, total_score: scores.reduce((a, b) => a + b),
+    list: scores.map(score => ({ score })), hard_list: [{ score: scores[1] }]
+  }))
+  const { command } = await ranking({ deadly })
+  const normal = (await command('#zzz危局排名')).replies[0].data.scoredData
+  assert.deepEqual(Array.from(normal, row => row.metrics[0].full), [true, false])
+  assert.deepEqual(Array.from(normal[1].teams, team => team.full), [true, false, false])
+  const hard = (await command('#zzz绝境排名')).replies[0].data.scoredData
+  assert.deepEqual(Array.from(hard, row => row.metrics[0].full), [true, false])
+})
+
+test('Holo Boss shows elapsed time and clean wins in the same order used to break ties', async () => {
+  const holoBoss = [30, 25, 25, 10].map((second, i) => activityRow(i, {
+    ...period, unlock: true,
+    list: [{ star: i === 3 ? 3 : 4, challenge_time: { minute: 1, second }, boss: { medal: { is_no_injured: i === 2 } } }]
+  }))
+  const { command } = await ranking({ holoBoss })
+  const { data } = (await command('#zzz拟境排名')).replies[0]
+  assert.deepEqual(ids(data), ['10000003', '10000002', '10000001', '10000004'])
+  assert.deepEqual(Array.from(data.scoredData[0].metrics, m => m.value), [1, '01:25', 4])
+  assert.equal(data.scoredData[0].teams[0].clean, true)
+})
+
+test('void front accepts the explicit long season sentinel, rejects expired or incomplete results', async () => {
+  const voidFrontBattle = [0, 0, 100, 4102444800, 4102444800].map((end_ts, i) => activityRow(i, {
+    void_front_battle_abstract_info_brief: {
+      has_ending_record: i !== 4, end_ts, end_ts_over_42_days: i !== 1, total_score: 481000, max_score: 481000
+    },
+    boss_challenge_record: { boss_info: { name: '首领' }, main_challenge_record: { challenge_time: battleDate(i + 1), score: 182000 } },
+    main_challenge_record_list: [{ name: 'STAGE 02', score: 149500 }, { name: 'STAGE 01', score: 149500 }]
+  }))
+  const { command } = await ranking({ voidFrontBattle })
+  const { data } = (await command('#zzz临界排名')).replies[0]
+  assert.deepEqual(ids(data), ['10000001', '10000004'])
+  assert.equal(data.scoredData[0].metrics[0].full, true)
+  assert.equal(data.scoredData[0].teams.length, 3)
+  assert.match((await command('#zzz临界排名', { group_id: 200 })).replies[0], /临界推演.*%临界/)
+})
+
+test('the four tower seasons keep their own ranking keys, metrics and visibility settings', async () => {
+  const tower = [0, 1].map(i => activityRow(i, {
+    climbing_tower_s1: { climbing_tower_layer: 120 - i },
+    climbing_tower_s2: { climbing_tower_layer: 110, floor_mvp_num: 12 + i },
+    climbing_tower_s3: { layer_info: { total_score: 93000 - i, climbing_tower_layer: 100 + i }, mvp_info: { floor_mvp_num: 15 } },
+    climbing_tower_s4: { layer_info: { total_score: 80000, climbing_tower_layer: 101 }, mvp_info: { floor_mvp_num: 30 + i } }
+  }))
+  const { command } = await ranking({ tower })
+  for (const [index, values] of [[120], [13, 110], [15, 100, 93000], [31, 101, 80000]].entries()) {
+    const { data } = (await command('#zzz爬塔S' + (index + 1) + '排名')).replies[0]
+    assert.equal(data.header.tag, 'S' + (index + 1))
+    assert.deepEqual(Array.from(data.scoredData[0].metrics, m => m.value), values)
+  }
+  await command('#zzz隐藏爬塔S4排名')
+  assert.equal((await command('#zzz爬塔S4排名')).replies[0].data.total, 1)
+  await command('#zzz显示爬塔S4排名')
+  assert.equal((await command('#zzz爬塔S4排名')).replies[0].data.total, 2)
+  await command('#zzz取消显示爬塔 S4排名')
+  assert.equal((await command('#zzz爬塔S4排名')).replies[0].data.total, 1)
+  assert.equal((await command('#zzz爬塔S3排名')).replies[0].data.total, 2)
 })
