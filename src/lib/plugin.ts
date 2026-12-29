@@ -3,6 +3,7 @@ import type { EventType, Mys } from '#interface'
 import NoteUser from '../../../genshin/model/mys/NoteUser.js'
 import { pluginName, resourcesPath } from './path.js'
 import { getCk, rulePrefix } from './common.js'
+import { optionalImage, playerAvatar } from './playerAvatar.js'
 import request from '../utils/request.js'
 import settings from './settings.js'
 import MysZZZApi from './mysapi.js'
@@ -204,19 +205,8 @@ export class ZZZPlugin extends plugin {
       throw new Error('获取玩家信息失败')
     }
 
-    // 获取用户头像
-    let avatar = ''
-    if (this.e.group?.pickMember) {
-      // 适配getUID修改了e.user_id为e.at的情况
-      avatar = await this.e.group.pickMember(this.e.user_id).getAvatarUrl()
-    } else if (this.e.member?.getAvatarUrl) {
-      avatar = await this.e.member.getAvatarUrl()
-    } else if (this.e.friend?.getAvatarUrl) {
-      avatar = await this.e.friend.getAvatarUrl()
-    } else {
-      // @ts-ignore
-      avatar = this.e?.bot?.avatar
-    }
+    // 头像接口不可用时仍保留玩家信息，避免阻断面板更新及本群排名登记。
+    const avatar = await optionalImage(playerAvatar(this.e)) || ''
     // 写入数据
     this.e.playerCard = {
       avatar,
@@ -244,6 +234,8 @@ export class ZZZPlugin extends plugin {
       scale?: number
       /** 渲染质量，取值范围为1-100，默认90 */
       quality?: number
+      /** 需要等用户头像加载或回退完成后再截图。 */
+      waitUntil?: 'networkidle0' | 'networkidle2'
       retType?: 'default' | 'base64' | 'msgId'
       recallMsg?: number
       beforeRender?: (options: { data: any }) => any
@@ -272,6 +264,7 @@ export class ZZZPlugin extends plugin {
       // 合并传入的配置
       ...cfg,
       beforeRender({ data }: { data: any }) {
+        if (cfg.waitUntil) data.pageGotoParams = { ...data.pageGotoParams, waitUntil: cfg.waitUntil }
         // 资源路径
         const resPath = data.pluResPath
         // 布局路径
@@ -309,6 +302,7 @@ export class ZZZPlugin extends plugin {
              */
             // 玩家信息模块
             playerInfo: path.join(layoutPathFull, 'playerinfo.html'),
+            playerAvatar: path.join(layoutPathFull, 'avatar.html'),
             // 特殊标题模块
             specialTitle: path.join(layoutPathFull, 'specialtitle.html'),
             // 版权信息

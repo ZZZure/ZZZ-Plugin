@@ -17,6 +17,31 @@
       {{block 'main'}}{{/block}}
       <div class="copyright">{{@sys.createdby}}</div>
     </div>
+    <script>
+      // 部分头像地址会一直挂起。失败或超时后切换到游戏头像，最终露出底下的角色图。
+      for (const img of document.querySelectorAll('img[data-avatar]')) {
+        const sources = [img.dataset.avatar, img.dataset.game]
+        let timer
+        function next() {
+          clearTimeout(timer)
+          const src = sources.shift()
+          if (!src) {
+            img.onerror = null
+            img.removeAttribute('src')
+            img.remove()
+            return
+          }
+          img.src = src
+          timer = setTimeout(next, 2500)
+        }
+        img.onload = () => {
+          clearTimeout(timer)
+          img.classList.add('loaded')
+        }
+        img.onerror = next
+        next()
+      }
+    </script>
   </body>
 
 </html>
