@@ -2,7 +2,7 @@
 
 {{block 'css'}}
 <link rel="stylesheet" href="{{@sys.currentPath}}/damage.css">
-<% include(sys.templatePath + '/_theme.html') %>
+<% include(sys.templatePath + '/_theme.html', { theme: charData.panel_theme }) %>
 {{/block}}
 
 {{block 'main'}}

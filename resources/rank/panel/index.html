@@ -2,6 +2,7 @@
 
 {{block 'css'}}
 <link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+<% include(sys.templatePath + '/../../panel/_theme.html', { theme }) %>
 {{/block}}
 
 {{block 'main'}}

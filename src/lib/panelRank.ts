@@ -6,6 +6,7 @@ import { getSquareAvatar, getWeaponImage } from './download.js'
 import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { char } from './convert.js'
 import { formatPanelData } from './avatar.js'
+import { panelTheme } from './panelTheme.js'
 import { getPanelData } from './db.js'
 import settings from './settings.js'
 
@@ -75,6 +76,7 @@ function rankEntry(id: number, uid: string, player: Player) {
     level: panel.level,
     rank: panel.rank,
     element: panel.sub_element_str || panel.element_str,
+    paintingColor: panel.vertical_painting_color,
     weapon: weapon && { id: weapon.id, name: weapon.name, star: weapon.star, level: weapon.level },
     sets: panel.equip_sets,
     score, grade: panel.equip_comment,
@@ -83,6 +85,14 @@ function rankEntry(id: number, uid: string, player: Player) {
 }
 
 type Entry = NonNullable<ReturnType<typeof rankEntry>>
+
+/** 按全榜名次选取第一个有效立绘色，翻页时保持同一主题。 */
+function rankTheme(rows: Entry[]) {
+  for (const row of rows) {
+    const theme = panelTheme(row.paintingColor)
+    if (theme) return theme
+  }
+}
 
 async function currentMembers(e: EventType) {
   try {
@@ -153,6 +163,7 @@ export async function getPanelRank(e: EventType, id: number, page: number) {
   const faces = new Map(avatars)
   return {
     total: rows.length, mine, page, pages,
+    theme: rankTheme(rows),
     list: list.map(row => ({ ...row, avatar: faces.get(row.user) })),
     title: fullName && fullName.length <= 6 ? fullName : char.idToName(id, false) || fullName || String(id),
     portrait, element: best.element, icons: Object.fromEntries(icons),

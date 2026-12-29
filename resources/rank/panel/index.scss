@@ -1,9 +1,9 @@
 @charset "UTF-8";
 @use '../../panel/colors';
 
-$acid: #e3ff38;
+$accent: var(--panel-accent, #e3ff38);
 $muted: #afb1b8;
-$cyan: #60f3d6;
+$personal: var(--panel-light, #60f3d6);
 $ink: #101114;
 
 body {
@@ -14,7 +14,7 @@ body {
 .container {
   background: $ink;
   overflow: hidden;
-  border-bottom: 8px solid $acid;
+  border-bottom: 8px solid $accent;
   b { font-weight: normal; }
   .copyright {
     font-size: 15px;
@@ -50,7 +50,7 @@ body {
   inset: 0;
   background:
     radial-gradient(#13151a49 1.8px, transparent 2px) 0 0 / 9px 9px,
-    linear-gradient(125deg, #b2e000, $acid 55%, #fdff87);
+    linear-gradient(125deg, var(--panel-shade, #b2e000), var(--panel-base, $accent) 55%, var(--panel-light, #fdff87));
   clip-path: polygon(59% 0, 100% 0, 100% 100%, 48% 100%, 57% 68%, 51% 73%, 62% 27%, 54% 32%);
 }
 
@@ -92,10 +92,10 @@ body {
   letter-spacing: 0.03em;
   transform: skew(-9deg);
   img { height: 35px; }
-  span { color: $acid; }
+  span { color: $accent; }
   b {
     color: $ink;
-    background: $acid;
+    background: $accent;
     padding: 2px 11px;
     border-radius: 4px;
     font-size: 17px;
@@ -127,7 +127,7 @@ body {
     border: 2px solid #494a50;
     border-radius: 20px;
     font-size: 18px;
-    color: $acid;
+    color: $accent;
     padding: 4px 13px;
   }
 }
@@ -143,16 +143,16 @@ body {
 
 .summary {
   height: 54px;
-  background: $acid;
-  color: #24251c;
+  background: var(--panel-base, $accent);
+  color: var(--panel-ink, #24251c);
   padding: 0 40px;
   font-size: 19px;
   gap: 23px;
-  span + span { border-left: 2px solid #1214145c; padding-left: 23px; }
+  span + span { border-left: 2px solid var(--panel-divider, #1214145c); padding-left: 23px; }
   b {
     display: inline-block;
     margin: 0 4px;
-    color: #060608;
+    color: var(--panel-ink, #060608);
     font-size: 23px;
     transform: skew(-9deg);
   }
@@ -179,7 +179,7 @@ main {
   height: 51px;
   color: #babcc3;
   font-size: 18px;
-  span:last-child { color: $acid; }
+  span:last-child { color: $accent; }
   i {
     display: inline-block;
     border: 7px solid transparent;
@@ -200,17 +200,19 @@ main {
   &:last-child { margin-bottom: 0; }
 
   &.place-1 {
-    --accent: #{$acid};
-    --badge: #{$acid};
-    background: linear-gradient(110deg, #4a4d25 0%, #343532 31%, #242623);
-    box-shadow: inset 0 0 0 2px #e3ff3890, 0 3px #050506;
+    --accent: #{$accent};
+    --badge: #{$accent};
+    background: linear-gradient(110deg, var(--panel-glow, #4a4d25), var(--panel-glow-end, #343532) 31%,
+      var(--panel-summary-bg, #242623)) var(--panel-summary-bg, transparent);
+    box-shadow: inset 0 0 0 2px var(--panel-outline, #e3ff3890), 0 3px #050506;
   }
   &.place-2 { --badge: #dce4f5; }
   &.place-3 { --badge: #ffab72; }
   &.self {
-    background: linear-gradient(105deg, #23433f, #1b2c2e);
-    box-shadow: inset 0 0 0 2px $cyan, 0 3px #050506;
-    --accent: #{$cyan};
+    background: linear-gradient(105deg, var(--panel-glow, #23433f), var(--panel-glow-end, #1b2c2e))
+      var(--panel-summary-bg, transparent);
+    box-shadow: inset 0 0 0 2px $personal, 0 3px #050506;
+    --accent: #{$personal};
   }
 }
 
@@ -233,7 +235,7 @@ main {
     height: 15px;
     left: -3px;
     top: -12px;
-    background: $acid;
+    background: $accent;
     transform: rotate(-15deg);
     clip-path: polygon(0 10%, 30% 48%, 50% 0, 70% 48%, 100% 10%, 87% 100%, 13% 100%);
   }
@@ -297,7 +299,7 @@ small {
   flex: none;
   font-size: 15px;
   color: $ink;
-  background: $cyan;
+  background: $personal;
   margin-left: 5px;
   border-radius: 4px;
   padding: 1px 4px;
@@ -404,5 +406,5 @@ footer {
   font-size: 18px;
   padding: 21px 32px 15px;
   span:only-child { margin: auto; }
-  b { color: $acid; }
+  b { color: $accent; }
 }

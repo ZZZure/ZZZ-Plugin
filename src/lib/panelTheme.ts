@@ -15,7 +15,7 @@ function hex(rgb: number[]) {
   return '#' + rgb.map(c => Math.round(c).toString(16).padStart(2, '0')).join('')
 }
 
-/** 米游社立绘色仅用于面板和伤害详情。旧面板和展柜缺色时沿用样式表默认值。 */
+/** 角色面板、伤害详情和角色排名共用立绘色。缺色时沿用样式表默认值。 */
 export function panelTheme(color?: string | null) {
   if (typeof color !== 'string') return
   const base = color.trim()

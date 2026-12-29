@@ -69,6 +69,7 @@ async function ranking(options = {}) {
   })
   const rank = await load('lib/panelRank.ts', {
     'node:timers/promises': { setImmediate },
+    './panelTheme.js': await load('lib/panelTheme.ts', {}),
     './playerAvatar.js': await load('lib/playerAvatar.ts', {}),
     './settings.js': settings,
     './avatar.js': { formatPanelData: data => data },
@@ -194,6 +195,39 @@ test('ranking compares main expected damage first, keeps disk totals, filters fo
   assert.equal(b.list[0].position, 3)
   assert.equal(b.list[0].isMe, true)
   assert.equal(b.list[1].value, '—')
+})
+
+test('all pages share the first valid painting color in rank order, including colors beyond page one', async () => {
+  const { event, registerPanelRank, getPanelRank, panels, config } = await ranking()
+  config.panel_page_size = 2
+  for (const [user_id, damage, color] of [
+    [11, 100, '#ff3344'], [12, 200, '#05777A'], [13, 300, '#oops'], [14, 400, ''], [15, 500, '#ffffff']
+  ]) {
+    const uid = String(10000000 + user_id)
+    await registerPanelRank({ ...event, user_id }, uid)
+    panels.set(uid, [{ ...panel(user_id, [main(damage)]), vertical_painting_color: color }])
+  }
+  const group = { getMemberMap: async () => new Map([11, 12, 13, 14].map(id => [id, {}])) }
+  for (const page of [1, 2]) {
+    const data = await getPanelRank({ ...event, group }, 1091, page)
+    assert.equal(data.theme.base, '#05777A')
+    assert.equal(data.theme.ink, '#ffffff')
+    assert.equal(data.page, page)
+  }
+})
+
+test('a score ranking uses only the selected agent and falls back when no ranked panel has a color', async () => {
+  const { event, registerPanelRank, getPanelRank, panels } = await ranking()
+  await registerPanelRank(event, '10000001')
+  await registerPanelRank({ ...event, user_id: 12 }, '10000002')
+  panels.set('10000001', [{ ...panel(100), vertical_painting_color: '#ff3344' }])
+  panels.set('10000002', [{ ...panel(200), vertical_painting_color: ' #daef94 ' }])
+  const ranked = await getPanelRank(event, 1091, 1)
+  assert.equal(ranked.theme.base, '#daef94')
+  assert.equal(ranked.theme.ink, '#000000')
+  panels.set('10000001', [{ ...panel(100), vertical_painting_color: null }])
+  panels.set('10000002', [{ ...panel(300), id: 1011, vertical_painting_color: '#ffffff' }, panel(200)])
+  assert.equal((await getPanelRank(event, 1091, 1)).theme, undefined)
 })
 
 test('visible ultimate takes priority over hidden parts or higher attacks, then disk score when absent', async () => {
