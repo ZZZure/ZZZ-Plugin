@@ -48,7 +48,7 @@
         {{if metric.full}}
         <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{metric.value}}.png" alt="{{metric.value}}" onerror="this.remove()">
         {{/if}}
-        <b>{{metric.value.toLocaleString('zh-CN')}}</b>
+        <b>{{header.theme === 'tower' ? metric.value.toLocaleString('zh-CN') : metric.value}}</b>
       </div>
       {{/each}}
     </div>
@@ -66,7 +66,7 @@
           {{if team.full}}
           <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{team.value}}.png" alt="{{team.value}}" onerror="this.remove()">
           {{/if}}
-          <b>{{team.value.toLocaleString('zh-CN')}}</b>
+          <b>{{team.value}}</b>
           {{/if}}
           {{if team.rating}}
           <span class="rating {{team.rating.replace('+','P')}}">{{team.rating}}</span>
