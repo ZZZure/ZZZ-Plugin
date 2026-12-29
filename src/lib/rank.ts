@@ -3,29 +3,23 @@ import settings from './settings.js'
 
 export const DEFAULT_RANK_ALLOWED = 1
 
+/** 总开关不改写各群的角色榜开关和活动榜黑白名单。 */
+export function isRankEnabled(config = settings.getConfig('rank')) {
+  return config.enable ?? true
+}
+
 export function setGroupRankAllowed(allowed: boolean | number) {
   settings.setSingleConfig('rank', 'allow_group', !!allowed)
 }
 
-export function isGroupRankAllowed(): boolean {
-  const allowGroup = settings.getConfig('rank').allow_group ?? DEFAULT_RANK_ALLOWED
-  const whiteList = settings.getConfig('rank').white_list ?? []
-  const blackList = settings.getConfig('rank').black_list ?? []
-  // @ts-expect-error
-  const e = this.e as EventType
-  if (!e?.isPrivate) {
-    const currentGroup = e?.group_id
-    if (!currentGroup) {
-      return false
-    }
-    if (!allowGroup) {
-      return !(whiteList.length <= 0 || !whiteList?.includes(currentGroup))
-    } else {
-      return !(blackList.length > 0 && blackList?.includes(currentGroup))
-    }
-  } else {
-    return Boolean(allowGroup)
-  }
+export function isGroupRankAllowed(this: { e: EventType }): boolean {
+  const config = settings.getConfig('rank')
+  if (!isRankEnabled(config)) return false
+  const allowGroup = config.allow_group ?? true
+  if (this.e?.isPrivate) return allowGroup
+  const group = this.e?.group_id
+  if (!group) return false
+  return allowGroup ? !config.black_list?.includes(group) : (config.white_list ?? []).includes(group)
 }
 
 export async function setUserRankAllowed(rank_type: string, uid: string, group_id: string | number, allowed: number) {

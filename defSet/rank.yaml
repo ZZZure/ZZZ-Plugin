@@ -1,4 +1,5 @@
-allow_group: true # 是否允许群组使用群内排名功能
+enable: true # 群排名总开关，关闭后所有群均停用角色榜和活动榜
+allow_group: true # 活动榜默认开关，受下方黑白名单限制
 max_display: 15 # 活动排名显示上限（1～15）
 panel_page_size: 15 # 角色排名每页条数（1～30，所有群共用）
 white_list: # 白名单群组

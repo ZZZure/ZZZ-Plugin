@@ -48,7 +48,7 @@ export class ClimbingTower extends ZZZPlugin {
     const rank_types = ["CLIMBING_TOWER_S1", "CLIMBING_TOWER_S2", "CLIMBING_TOWER_S3", "CLIMBING_TOWER_S4"]
     const uid = await this.getUID()
     let userRankAllowed: boolean | null = null
-    if (uid) {
+    if (uid && this.isGroupRankAllowed()) {
       if (this.e?.group_id) {
         for (const rank_type of rank_types) {
           await addUserToGroupRank(rank_type, uid, this.e.group_id)
@@ -67,12 +67,10 @@ export class ClimbingTower extends ZZZPlugin {
         userRankAllowed = allAllowed
       }
 
-      if (this.isGroupRankAllowed()) {
-        saveClimbingTowerData(uid, {
-          player: this.e.playerCard!,
-          result: climbingTowerDetail,
-        })
-      }
+      saveClimbingTowerData(uid, {
+        player: this.e.playerCard!,
+        result: climbingTowerDetail,
+      })
     }
 
     const finalData = {

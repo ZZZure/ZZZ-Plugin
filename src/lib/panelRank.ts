@@ -7,6 +7,7 @@ import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { char } from './convert.js'
 import { formatPanelData } from './avatar.js'
 import { panelTheme } from './panelTheme.js'
+import { isRankEnabled } from './rank.js'
 import { getPanelData } from './db.js'
 import settings from './settings.js'
 
@@ -20,7 +21,7 @@ const switchKey = (group: GroupId) => `ZZZ:PANEL:RANK:ENABLED:${group}`
 const rosterKey = (group: GroupId) => `ZZZ:PANEL:RANK:GROUP:${group}`
 
 export async function panelRankEnabled(group: GroupId) {
-  return await redis.get(switchKey(group)) !== '0'
+  return isRankEnabled() && await redis.get(switchKey(group)) !== '0'
 }
 
 export async function setPanelRankEnabled(group: GroupId, enabled: boolean) {
@@ -107,7 +108,8 @@ async function currentMembers(e: EventType) {
 }
 
 export async function getPanelRank(e: EventType, id: number, page: number) {
-  if (!e.group_id || e.isPrivate) return
+  const config = settings.getConfig('rank')
+  if (!e.group_id || e.isPrivate || !isRankEnabled(config)) return
   const records: Record<string, string> = await redis.hGetAll(rosterKey(e.group_id))
   if (!Object.keys(records).length) return
   const members = await currentMembers(e)
@@ -136,7 +138,7 @@ export async function getPanelRank(e: EventType, id: number, page: number) {
   const best = rows[0]
   const fullName = char.idToName(id)
   const top = best.damage?.value ?? best.score
-  const limit = Math.floor(settings.getConfig('rank').panel_page_size ?? 15)
+  const limit = Math.floor(config.panel_page_size ?? 15)
   const size = Number.isFinite(limit) ? Math.max(1, Math.min(MAX_PANEL_RANK_PAGE_SIZE, limit)) : 15
   const pages = Math.ceil(rows.length / size)
   page = Math.max(1, Math.min(pages, page))

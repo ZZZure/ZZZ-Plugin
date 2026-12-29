@@ -209,6 +209,23 @@ export function supportGuoba() {
           },
         },
         {
+          field: 'panel.buttons',
+          label: 'QQBot 面板按钮',
+          bottomHelpMessage:
+            '是否在 QQBot（TRSS + QQBot-Plugin）环境下为角色面板、面板列表和更新结果附加操作按钮；默认关闭，仅对 QQ 群/C2C 本人查询生效',
+          component: 'Switch',
+        },
+        {
+          component: 'SOFT_GROUP_BEGIN',
+          label: '群排名设置',
+        },
+        {
+          field: 'rank.enable',
+          label: '群排名总开关',
+          bottomHelpMessage: '默认开启。关闭后所有群的角色榜和活动榜均停用，白名单群也不例外。重新开启后沿用原有群设置。',
+          component: 'Switch',
+        },
+        {
           field: 'rank.panel_page_size',
           label: '角色排名每页条数',
           bottomHelpMessage: '所有群共用，每页显示 1～30 个账号，默认 15 个。活动排名沿用原有设置。',
@@ -222,13 +239,6 @@ export function supportGuoba() {
             placeholder: '请输入 1～30 的整数',
             addonAfter: '条',
           },
-        },
-        {
-          field: 'panel.buttons',
-          label: 'QQBot 面板按钮',
-          bottomHelpMessage:
-            '是否在 QQBot（TRSS + QQBot-Plugin）环境下为角色面板、面板列表和更新结果附加操作按钮；默认关闭，仅对 QQ 群/C2C 本人查询生效',
-          component: 'Switch',
         },
         {
           component: 'SOFT_GROUP_BEGIN',

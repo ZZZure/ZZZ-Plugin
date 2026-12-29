@@ -42,9 +42,8 @@ export class deadly extends ZZZPlugin {
     const rank_type = 'DEADLY'
     const uid = await this.getUID()
     let userRankAllowed: boolean | null = null
-    if (uid) {
+    if (uid && this.isGroupRankAllowed()) {
       if (this.e?.group_id) {
-        // 无论如何在当前群里面都探测到了 uid
         await addUserToGroupRank(rank_type, uid, this.e.group_id)
         const qq = (this.e.at && !this.e.atBot) ? this.e.at : this.e.user_id
         await setUidAndQQ(this.e.group_id, uid, qq)
@@ -52,12 +51,10 @@ export class deadly extends ZZZPlugin {
       }
 
       // 存记录的时候先不管 userRankAllowed
-      if (this.isGroupRankAllowed()) {
-        saveDeadlyData(uid, {
-          player: this.e.playerCard!,
-          result: deadlyData
-        })
-      }
+      saveDeadlyData(uid, {
+        player: this.e.playerCard!,
+        result: deadlyData
+      })
     }
     const deadly = new Deadly(deadlyData)
     const timer = setTimeout(() => {

@@ -46,9 +46,8 @@ export class Abyss extends ZZZPlugin {
     const rank_type = 'ABYSS'
     const uid = await this.getUID()
     let userRankAllowed: boolean | null = null
-    if (uid) {
+    if (uid && this.isGroupRankAllowed()) {
       if (this.e?.group_id) {
-        // 无论如何在当前群里面都探测到了 uid
         await addUserToGroupRank(rank_type, uid, this.e.group_id)
         const qq = (this.e.at && !this.e.atBot) ? this.e.at : this.e.user_id
         await setUidAndQQ(this.e.group_id, uid, qq)
@@ -56,12 +55,10 @@ export class Abyss extends ZZZPlugin {
       }
 
       // 存记录的时候先不管 userRankAllowed
-      if (this.isGroupRankAllowed()) {
-        saveAbyssData(uid, {
-          player: this.e.playerCard!,
-          result: abyssData
-        })
-      }
+      saveAbyssData(uid, {
+        player: this.e.playerCard!,
+        result: abyssData
+      })
     }
     const abyss = processAbyssData(data)
     const finalData = {

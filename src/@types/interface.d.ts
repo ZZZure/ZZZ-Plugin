@@ -147,7 +147,9 @@ export namespace Config {
   }
 
   export interface rank {
-    /** 是否允许群组使用群内排名功能 */
+    /** 群排名总开关，优先于活动榜黑白名单和各群角色榜设置 */
+    enable: boolean
+    /** 活动榜默认开关 */
     allow_group: boolean
     /** 活动排名显示上限 */
     max_display: number

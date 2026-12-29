@@ -64,7 +64,7 @@ export class VoidFrontBattle extends ZZZPlugin {
     const rank_type = "VOID_FRONT_BATTLE"
     const uid = await this.getUID()
     let userRankAllowed: boolean | null = null
-    if (!isPeriod && uid) {
+    if (!isPeriod && uid && this.isGroupRankAllowed()) {
       if (this.e?.group_id) {
         await addUserToGroupRank(rank_type, uid, this.e.group_id)
         const qq = this.e.at && !this.e.atBot ? this.e.at : this.e.user_id
@@ -72,12 +72,10 @@ export class VoidFrontBattle extends ZZZPlugin {
         userRankAllowed = !!(await isUserRankAllowed(rank_type, uid, this.e.group_id))
       }
 
-      if (this.isGroupRankAllowed()) {
-        saveVoidFrontBattleData(uid, {
-          player: this.e.playerCard!,
-          result: voidFrontBattleDetail.void_front_battle_detail,
-        })
-      }
+      saveVoidFrontBattleData(uid, {
+        player: this.e.playerCard!,
+        result: voidFrontBattleDetail.void_front_battle_detail,
+      })
     }
     const voidFrontBattle = processVoidFrontBattleData(voidFrontBattleDetail.void_front_battle_detail)
     const finalData = {

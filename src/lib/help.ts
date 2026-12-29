@@ -156,11 +156,12 @@ const sections: HelpSection[] = [
   },
   {
     id: 10, title: '功能管理', aliases: ['管理'], icon: 'Fire', masterOnly: true,
-    tip: '仅主人可用。角色排名按群设置，活动榜和提醒使用全局设置。',
+    tip: '仅主人可用。总开关关闭时，所有群的角色榜和活动榜均停用。',
     items: [
-      { command: '关闭角色排名', description: '本群默认开启，关闭后不再响应角色排名', hint: '发送 %开启角色排名 恢复' },
+      { command: '关闭全局排名', description: '用 %开启全局排名 恢复原有群设置' },
+      { command: '关闭角色排名', description: '仅本群生效，%开启角色排名 恢复' },
       { command: '设置角色排名每页20条', description: '所有群共用，范围 1 至 30 条，默认 15 条' },
-      { command: '关闭群深渊排名', description: '关闭活动群排名的全局开关', hint: '发送 %开启群深渊排名 恢复' },
+      { command: '关闭群深渊排名', description: '活动榜限白名单，%开启群深渊排名 恢复' },
       { command: '重置深渊排名', description: '清空本群深渊排名，请谨慎操作' },
       { command: '开启全局挑战提醒', description: '全局开关，关闭用 %关闭全局挑战提醒' },
       { command: '设置全局提醒时间每日20时', description: '未单独设置个人时间时使用，也可改为每周六20时10分' },

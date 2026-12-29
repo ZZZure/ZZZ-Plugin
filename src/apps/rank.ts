@@ -1,5 +1,6 @@
 import {
   isUserRankAllowed,
+  isRankEnabled,
   isGroupRankAllowed,
   getUsersInGroupRank,
   setUserRankAllowed,
@@ -31,6 +32,10 @@ export class Rank extends ZZZPlugin {
       event: 'message',
       priority: _.get(settings.getConfig('priority'), 'rank', 70),
       rule: [
+        {
+          reg: `${rulePrefix}(开启|关闭|启用|禁用)(?:全局(?:群内?)?排名|所有群排名|群排名总开关)$`,
+          fnc: 'switchGlobalRank'
+        },
         {
           reg: `${rulePrefix}(式舆防卫战|式舆|深渊|防卫战|防卫)排名$`,
           fnc: 'abyssRank'
@@ -95,6 +100,17 @@ export class Rank extends ZZZPlugin {
     this.scale = 0.5
   }
 
+  async switchGlobalRank() {
+    if (!this.e.isMaster) return this.reply('仅限机器人主人设置群排名总开关')
+    const enabled = /^(开启|启用)/.test(this.parseMsgPrefix())
+    if (!settings.setSingleConfig('rank', 'enable', enabled)) {
+      return this.reply('群排名总开关保存失败')
+    }
+    return this.reply(enabled
+      ? '群排名总开关已开启，各群沿用原有排名设置'
+      : '群排名总开关已关闭，所有群的角色榜和活动榜均已停用')
+  }
+
   async setPanelRankPageSize() {
     if (!this.e.isMaster) return this.reply('仅限机器人主人设置角色排名每页条数')
     const input = this.e.msg.match(panelPageSizeCommand)?.groups?.size.trim() ?? ''
@@ -114,6 +130,7 @@ export class Rank extends ZZZPlugin {
     if (!isMaster) return this.reply('仅限机器人主人设置本群角色排名')
     const enabled = /^(开启|启用)/.test(this.parseMsgPrefix())
     await setPanelRankEnabled(group, enabled)
+    if (enabled && !isRankEnabled()) return this.reply('已保存本群设置，群排名总开关开启后生效')
     return this.reply(`本群角色排名已${enabled ? '开启' : '关闭'}`)
   }
 
@@ -132,6 +149,11 @@ export class Rank extends ZZZPlugin {
     await this.render('rank/panel/index.html', { ...data, name: role.name }, { scale: 0.65, waitUntil: 'networkidle0' })
   }
 
+  private rankClosed(name: string) {
+    if (!isRankEnabled()) return true
+    return this.reply(`当前群${name}排名功能已关闭！`)
+  }
+
   async abyssRank() {
     const rank_type = 'ABYSS'
 
@@ -139,9 +161,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      return this.reply('当前群深渊排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('深渊')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -242,9 +262,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群危局强袭战排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('危局强袭战')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -358,9 +376,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群危局强袭战排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('危局强袭战')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -459,9 +475,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群拟境湮灭战排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('拟境湮灭战')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     const memberMap = await this.e.group?.getMemberMap() || new Map<string, any>()
@@ -564,9 +578,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群临界推演排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('临界推演')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -658,6 +670,7 @@ export class Rank extends ZZZPlugin {
   }
 
   async climbingTowerHelp() {
+    if (!isRankEnabled()) return true
     const help_msg = [
       '当前可供查询的爬塔排名有：',
       '- %爬塔S1排名（%拟真鏖战试炼排名）',
@@ -678,9 +691,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群爬塔S1排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('爬塔S1')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -751,9 +762,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群爬塔S2排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('爬塔S2')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -830,9 +839,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群爬塔S3排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('爬塔S3')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -915,9 +922,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
-    if (!this.isGroupRankAllowed()) {
-      await this.reply('当前群爬塔S4排名功能已关闭！')
-    }
+    if (!this.isGroupRankAllowed()) return this.rankClosed('爬塔S4')
     // 先从当前群中筛选出已注册用户
     const uidInGroupRank = await getUsersInGroupRank(rank_type, this.e.group_id)
     // 加入是否在群里面的校验
@@ -994,6 +999,7 @@ export class Rank extends ZZZPlugin {
   }
 
   async switchRank() {
+    if (!isRankEnabled()) return true
     if (!(this.e?.group_id)) {
       return this.reply('请在群聊中使用该命令！')
     }

@@ -41,9 +41,8 @@ export class holoBoss extends ZZZPlugin {
     const rank_type = 'HOLO_BOSS'
     const uid = await this.getUID()
     let userRankAllowed: boolean | null = null
-    if (uid) {
+    if (uid && this.isGroupRankAllowed()) {
       if (this.e?.group_id) {
-        // 无论如何在当前群里面都探测到了 uid
         await addUserToGroupRank(rank_type, uid, this.e.group_id)
         const qq = (this.e.at && !this.e.atBot) ? this.e.at : this.e.user_id
         await setUidAndQQ(this.e.group_id, uid, qq)
@@ -51,53 +50,51 @@ export class holoBoss extends ZZZPlugin {
       }
 
       // 存记录的时候先不管 userRankAllowed
-      if (this.isGroupRankAllowed()) {
-        const oldData = getHoloBossData(uid)
-        let shouldSave = false
-        const nowSec = Math.floor(Date.now() / 1000)
+      const oldData = getHoloBossData(uid)
+      let shouldSave = false
+      const nowSec = Math.floor(Date.now() / 1000)
 
-        if (!oldData?.result) {
+      if (!oldData?.result) {
+        shouldSave = true
+      } else {
+        // 比较赛季
+        const oldStartTime = oldData.result.start_time
+        const newStartTime = holoBossData.start_time
+        const isSameSeason = oldStartTime && newStartTime &&
+          oldStartTime.year === newStartTime.year &&
+          oldStartTime.month === newStartTime.month &&
+          oldStartTime.day === newStartTime.day &&
+          oldStartTime.hour === newStartTime.hour
+
+        if (!isSameSeason) {
           shouldSave = true
         } else {
-          // 比较赛季
-          const oldStartTime = oldData.result.start_time
-          const newStartTime = holoBossData.start_time
-          const isSameSeason = oldStartTime && newStartTime &&
-            oldStartTime.year === newStartTime.year &&
-            oldStartTime.month === newStartTime.month &&
-            oldStartTime.day === newStartTime.day &&
-            oldStartTime.hour === newStartTime.hour
+          // 计算新旧战绩的星数和用时
+          const newStars = (holoBossData.list || []).reduce((sum, item) => sum + (item?.star || 0), 0)
+          const newTimeSec = (holoBossData.list || []).reduce((sum, item) => sum + (item?.challenge_time?.minute || 0) * 60 + (item?.challenge_time?.second || 0), 0)
+          const newNoInjured = (holoBossData.list || []).reduce((sum, item) => sum + (item?.boss?.medal?.is_no_injured ? 1 : 0), 0)
 
-          if (!isSameSeason) {
+          const oldStars = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.star || 0), 0)
+          const oldTimeSec = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.challenge_time?.minute || 0) * 60 + (item?.challenge_time?.second || 0), 0)
+          const oldNoInjured = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.boss?.medal?.is_no_injured ? 1 : 0), 0)
+
+          // 取最优成绩：一定要更优才有资格覆盖
+          if (newStars > oldStars) {
             shouldSave = true
-          } else {
-            // 计算新旧战绩的星数和用时
-            const newStars = (holoBossData.list || []).reduce((sum, item) => sum + (item?.star || 0), 0)
-            const newTimeSec = (holoBossData.list || []).reduce((sum, item) => sum + (item?.challenge_time?.minute || 0) * 60 + (item?.challenge_time?.second || 0), 0)
-            const newNoInjured = (holoBossData.list || []).reduce((sum, item) => sum + (item?.boss?.medal?.is_no_injured ? 1 : 0), 0)
-
-            const oldStars = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.star || 0), 0)
-            const oldTimeSec = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.challenge_time?.minute || 0) * 60 + (item?.challenge_time?.second || 0), 0)
-            const oldNoInjured = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.boss?.medal?.is_no_injured ? 1 : 0), 0)
-
-            // 取最优成绩：一定要更优才有资格覆盖
-            if (newStars > oldStars) {
-              shouldSave = true
-            } else if (newStars === oldStars && newTimeSec < oldTimeSec) {
-              shouldSave = true
-            } else if (newStars === oldStars && newTimeSec === oldTimeSec && newNoInjured > oldNoInjured) {
-              shouldSave = true
-            }
+          } else if (newStars === oldStars && newTimeSec < oldTimeSec) {
+            shouldSave = true
+          } else if (newStars === oldStars && newTimeSec === oldTimeSec && newNoInjured > oldNoInjured) {
+            shouldSave = true
           }
         }
+      }
 
-        if (shouldSave) {
-          saveHoloBossData(uid, {
-            player: this.e.playerCard!,
-            result: holoBossData,
-            updateTime: nowSec
-          })
-        }
+      if (shouldSave) {
+        saveHoloBossData(uid, {
+          player: this.e.playerCard!,
+          result: holoBossData,
+          updateTime: nowSec
+        })
       }
     }
     const holoBossObj = new HoloBoss(holoBossData, this.e.playerCard)

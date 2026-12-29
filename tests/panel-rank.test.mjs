@@ -14,19 +14,21 @@ async function ranking(options = {}) {
   const hashes = new Map()
   const switches = new Map()
   const reads = []
+  const rankQueries = []
   const config = { max_display: 4, panel_page_size: 15 }
   const context = vm.createContext({
     Bot: { gl: new Map() },
     setTimeout: options.setTimeout ?? setTimeout, clearTimeout,
     logger: { warn() {}, debug() {} },
     redis: {
+      keys: async pattern => { rankQueries.push(pattern); return [] },
       get: async key => switches.get(key),
       set: async (key, value) => switches.set(key, value),
       hSet: async (key, field, value) => {
         if (!hashes.has(key)) hashes.set(key, {})
         hashes.get(key)[field] = value
       },
-      hGetAll: async key => hashes.get(key) || {}
+      hGetAll: async key => { rankQueries.push(key); return hashes.get(key) || {} }
     }
   })
   async function load(file, deps) {
@@ -73,7 +75,9 @@ async function ranking(options = {}) {
     './avatar.js': { charData: {} },
     lodash: { default: _ }
   })
+  const activityRank = await load('lib/rank.ts', { './settings.js': settings })
   const rank = await load('lib/panelRank.ts', {
+    './rank.js': activityRank,
     'node:timers/promises': { setImmediate },
     './panelTheme.js': await load('lib/panelTheme.ts', {}),
     './playerAvatar.js': await load('lib/playerAvatar.ts', {}),
@@ -96,19 +100,18 @@ async function ranking(options = {}) {
       }
     }
   })
+  const plugin = { ZZZPlugin: class {
+    constructor(options) { this.rule = options.rule }
+    parseMsgPrefix() { return this.e.msg.replace(new RegExp(rulePrefix), '') }
+    async getUID() { return '10000001' }
+  } }
   const { Rank } = await load('apps/rank.ts', {
     '../lib/common.js': { rulePrefix },
     '../lib/settings.js': settings,
     '../lib/panelRank.js': rank,
     '../lib/avatar.js': { resolvePanelChar: name => ['星见雅', '雅'].includes(name) && { name: '雅', id: 1091 } },
-    '../lib/plugin.js': { ZZZPlugin: class {
-      constructor(options) { this.rule = options.rule }
-      parseMsgPrefix() { return this.e.msg.replace(new RegExp(rulePrefix), '') }
-    } },
-    '../lib/rank.js': {
-      isGroupRankAllowed: () => true, isUserRankAllowed: async () => true, getUsersInGroupRank: async () => [],
-      setUserRankAllowed: null, getUid2QQsMapping: async () => ({}), removeUidAllRecord: null
-    },
+    '../lib/plugin.js': plugin,
+    '../lib/rank.js': activityRank,
     '../lib/db.js': {
       getAbyssDataInGroupRank: () => options.abyss ?? [], getDeadlyDataInGroupRank: null, getVoidFrontBattleDataInGroupRank: null,
       getClimbingTowerDataInGroupRank: null, getHoloBossDataInGroupRank: null
@@ -123,10 +126,11 @@ async function ranking(options = {}) {
     app.e = { ...event, msg, ...extra }
     const replies = []
     app.reply = text => replies.push(text)
+    app.e.reply = app.reply
     app.render = (path, data) => replies.push({ path, data })
     const rule = app.rule.find(rule => new RegExp(rule.reg).test(msg))
     assert.ok(rule)
-    if (['switchPanelRank', 'setPanelRankPageSize', 'panelRank', 'abyssRank'].includes(rule.fnc)) await app[rule.fnc]()
+    await app[rule.fnc]()
     return { fnc: rule.fnc, replies }
   }
   const update = async options => {
@@ -138,7 +142,34 @@ async function ranking(options = {}) {
     await f.panel.handleRule()
     return f
   }
-  return { ...rank, event, command, update, reads, config, panels, hashes, guoba }
+  const activity = async (file, msg, result) => {
+    const saves = []
+    const save = uid => saves.push(uid)
+    class Model { async get_assets() {} }
+    const mod = await load('apps/' + file + '.ts', {
+      '../lib/common.js': { rulePrefix },
+      '../lib/plugin.js': plugin,
+      '../lib/settings.js': settings,
+      '../lib/rank.js': activityRank,
+      '../lib/db.js': {
+        saveAbyssData: save, saveDeadlyData: save, saveVoidFrontBattleData: save,
+        saveClimbingTowerData: save, saveHoloBossData: save, getHoloBossData: () => null
+      },
+      '../model/deadly.js': { Deadly: Model },
+      '../model/holoBoss.js': { HoloBoss: Model },
+      lodash: { default: _ }
+    })
+    const [App] = Object.values(mod)
+    const app = new App()
+    app.e = { ...event, msg: '#zzz' + msg }
+    app.getAPI = async () => ({ api: { getFinalData: async () => result } })
+    app.getPlayerInfo = async () => {}
+    const renders = []
+    app.render = (path, data) => renders.push({ path, data })
+    await app[app.rule[0].fnc]()
+    return { renders, saves }
+  }
+  return { ...rank, event, command, update, reads, config, panels, hashes, guoba, activity, rankQueries, switches }
 }
 
 const panel = (equip_score, skills) => ({ id: 1091, equip_score, skills, equip: [] })
@@ -180,6 +211,97 @@ test('a master can silence one group, without affecting activity boards or enrol
   assert.match((await command('#zzz雅排名')).replies[0], /暂无/)
   assert.equal((await command('#zzz深渊排名')).fnc, 'abyssRank')
   assert.equal((await command('#zzz关闭群排名')).fnc, 'switchRank')
+})
+
+const activityBoards = ['深渊', '危局', '绝境', '拟境', '临界', '爬塔S1', '爬塔S2', '爬塔S3', '爬塔S4']
+
+test('总开关默认开启，仅主人可设置，关闭后覆盖活动白名单和群开关，重开后保留原设置', async () => {
+  const { command, config, hashes, panels, update, guoba, switches, rankQueries } = await ranking()
+  const owner = { isMaster: true, group_id: undefined, isPrivate: true }
+  const form = await guoba()
+  assert.equal(form.schemas.find(item => item.field === 'rank.enable')?.component, 'Switch')
+  config.allow_group = false
+  config.white_list = [100]
+  panels.set('10000001', [panel(240)])
+  await update()
+  await command('#zzz关闭角色排名', { isMaster: true, group_id: 200 })
+  assert.match((await command('#zzz关闭全局排名')).replies[0], /主人/)
+  assert.equal((await command('#zzz雅排名')).replies[0].data.total, 1)
+  assert.match((await command('#绝区零关闭全局群排名', owner)).replies[0], /已关闭/)
+  assert.equal(form.getConfigData().rank.enable, false)
+  const previous = new Map(switches)
+  rankQueries.length = 0
+  for (const group_id of [100, 200, 300]) {
+    for (const msg of ['雅排名', '星见雅排行榜2', '面板排名', '爬塔排名', '显示深渊排名', ...activityBoards.map(name => name + '排名')]) {
+      assert.deepEqual((await command('#zzz' + msg, { group_id })).replies, [], msg)
+    }
+    await update({ groupId: group_id, uid: '10000002' })
+  }
+  assert.deepEqual(rankQueries, [])
+  assert.deepEqual(switches, previous)
+  assert.equal(hashes.size, 1)
+  assert.deepEqual(Object.keys([...hashes.values()][0]), ['10000001'])
+  assert.match((await command('#zzz开启全局排名')).replies[0], /主人/)
+  assert.equal(config.enable, false)
+  form.setConfigData({ 'rank.enable': true }, { Result: { ok() {} } })
+  assert.equal((await command('#zzz雅排名')).replies[0].data.total, 1)
+  assert.deepEqual((await command('#zzz雅排名', { group_id: 200 })).replies, [])
+  assert.match((await command('#zzz深渊排名')).replies[0], /没有/)
+  assert.equal(config.allow_group, false)
+  assert.deepEqual(config.white_list, [100])
+  form.setConfigData({ 'rank.enable': false }, { Result: { ok() {} } })
+  assert.deepEqual((await command('#zzz雅排名')).replies, [])
+  assert.match((await command('#zzz开启全局排名', owner)).replies[0], /已开启/)
+  assert.equal(form.getConfigData().rank.enable, true)
+})
+
+test('停用期间可调整群设置但不能绕过总开关，保存失败不报成功', async () => {
+  const { command, config } = await ranking()
+  const owner = { isMaster: true }
+  await command('#zzz关闭全局排名', owner)
+  assert.match((await command('#zzz开启角色排名', owner)).replies[0], /总开关/)
+  assert.deepEqual((await command('#zzz雅排名')).replies, [])
+  assert.equal(config.enable, false)
+  const failed = await ranking({ failSave: true })
+  assert.match((await failed.command('#zzz关闭全局排名', owner)).replies[0], /失败/)
+  assert.notEqual(failed.config.enable, false)
+})
+
+test('活动榜被黑名单禁用后立即中止，不继续读榜或影响角色榜', async () => {
+  const { command, config, rankQueries } = await ranking()
+  config.black_list = [100]
+  for (const name of activityBoards) {
+    const { replies } = await command('#zzz' + name + '排名')
+    assert.equal(replies.length, 1)
+    assert.match(replies[0], /已关闭/)
+  }
+  assert.deepEqual(rankQueries, [])
+  assert.match((await command('#zzz雅排名')).replies[0], /暂无/)
+})
+
+test('关闭总开关后五类个人战绩仍可查，不登记、保存或显示参榜提示', async () => {
+  const { activity, config, switches } = await ranking()
+  config.enable = false
+  const cases = [
+    ['abyss', '深渊', { hadal_ver: 'v2', hadal_info_v2: { first_layer_detail: {} } }],
+    ['deadly', '危局', { has_data: true }],
+    ['holoBoss', '拟境', { unlock: true, list: [{}] }],
+    ['voidFrontBattle', '临界', { void_front_battle_detail: { void_front_battle_abstract_info_brief: { rank_percent: 10 } } }],
+    ['climbingTower', '爬塔', {}]
+  ]
+  for (const args of cases) {
+    const { renders, saves } = await activity(...args)
+    assert.equal(renders.length, 1)
+    assert.equal(renders[0].data.userRankAllowed, null)
+    assert.deepEqual(saves, [])
+    assert.equal(switches.size, 0)
+  }
+  config.enable = true
+  for (const args of cases) {
+    const { renders, saves } = await activity(...args)
+    assert.equal(renders[0].data.userRankAllowed, true)
+    assert.deepEqual(saves, ['10000001'])
+  }
 })
 
 test('ranking compares main expected damage first, keeps disk totals, filters former members and paginates', async () => {
