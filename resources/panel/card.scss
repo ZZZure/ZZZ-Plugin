@@ -48,7 +48,7 @@
   background:
     linear-gradient(110deg, transparent 33%, #23242a 33.2%),
     $dots,
-    linear-gradient(115deg, #393b30, #26272b 35%);
+    linear-gradient(115deg, var(--panel-glow, #393b30), #26272b 35%) var(--panel-summary-bg, transparent);
   box-shadow: $shadow;
 }
 

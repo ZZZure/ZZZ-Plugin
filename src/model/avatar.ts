@@ -6,6 +6,7 @@ import {
   getSquareAvatar,
 } from '../lib/download.js'
 import { idToShortName2 } from '../lib/convert/property.js'
+import { panelTheme } from '../lib/panelTheme.js'
 import { imageResourcesPath } from '../lib/path.js'
 import { avatar_calc } from './damage/avatar.js'
 import { baseValueData } from '../lib/score.js'
@@ -168,6 +169,8 @@ export class ZZZAvatarInfo {
   sub_element_str: string
   /** 立绘链接 */
   role_vertical_painting_url: string
+  /** 米游社立绘主题色 */
+  vertical_painting_color?: string | null
   /** 插件更新面板标记 */
   isNew: boolean
   /** 时装ID */
@@ -227,6 +230,7 @@ export class ZZZAvatarInfo {
       rank,
       ranks,
       role_vertical_painting_url,
+      vertical_painting_color,
       isNew,
       skin_id,
     } = data
@@ -257,6 +261,7 @@ export class ZZZAvatarInfo {
     this.element_str = element.idToName(element_type)
     this.sub_element_str = element.idToName(element_type, sub_element_type)
     this.role_vertical_painting_url = role_vertical_painting_url
+    this.vertical_painting_color = vertical_painting_color
     this.isNew = isNew || false
     this.skin_id = +(skin_id || this.role_vertical_painting_url?.match?.(/role_vertical_painting_\d+_(\d+).png$/)?.[1] || 0)
     this.level_rank = Math.floor(this.level / 10)
@@ -266,6 +271,10 @@ export class ZZZAvatarInfo {
     for (const equip of this.equip) {
       equip.get_score(this.scoreWeight)
     }
+  }
+
+  get panel_theme() {
+    return panelTheme(this.vertical_painting_color)
   }
 
   getProperty(name: string) {

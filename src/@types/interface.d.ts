@@ -638,7 +638,7 @@ export namespace Mys {
     role_vertical_painting_url: string
     equip_plan_info: EquipPlanInfo | null
     us_full_name: string
-    vertical_painting_color: string
+    vertical_painting_color?: string | null
     sub_element_type: number
     skin_list: {
       skin_id: number

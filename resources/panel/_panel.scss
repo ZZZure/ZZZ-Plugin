@@ -2,8 +2,8 @@
 @use 'colors';
 
 $ink: #101114;
-$accent: #e3ff38;
-$cyan: #60f3d6;
+$accent: var(--panel-accent, #e3ff38);
+$value: var(--panel-light, #60f3d6);
 $muted: #afb1b8;
 $gold: #ffce60;
 $dots: radial-gradient(#ffffff12 1.4px, transparent 1.6px) 0 0 / 8px 8px;
@@ -60,7 +60,7 @@ body {
   overflow: hidden;
   background:
     radial-gradient(#13151a36 1.6px, transparent 1.8px) 0 0 / 9px 9px,
-    linear-gradient(135deg, #fcff92, $accent 50%, #a0d103);
+    linear-gradient(135deg, var(--panel-light, #fcff92), var(--panel-base, $accent) 50%, var(--panel-shade, #a0d103));
   clip-path: polygon(0 0, 100% 0, 78% 29%, 96% 23%, 68% 60%, 88% 54%, 55% 100%, 0 100%);
   font-size: 343px;
   color: #10111436;
@@ -260,8 +260,8 @@ section { padding: 0 22px 24px; }
   gap: 16px;
   padding: 0 28px;
   margin: 0 -22px 18px;
-  background: $accent;
-  color: $ink;
+  background: var(--panel-base, $accent);
+  color: var(--panel-ink, $ink);
   min-height: 56px;
   position: relative;
   &::after {
@@ -277,7 +277,7 @@ section { padding: 0 22px 24px; }
     flex: none;
     font-size: 21px;
     transform: skew(-9deg);
-    color: #101114a6;
+    color: var(--panel-ink, #101114a6);
   }
 }
 
@@ -315,13 +315,13 @@ section { padding: 0 22px 24px; }
   min-height: 43px;
   &:nth-child(even) { background: #ffffff09; }
   b { font-size: 23px; }
-  b:last-child { color: $cyan; }
+  b:last-child { color: $value; }
   &.labels {
     background: #32333b;
     font-size: 19px;
   }
   &.featured {
-    background: linear-gradient(90deg, #3c4324, #2b2d20);
+    background: linear-gradient(90deg, var(--panel-glow, #3c4324), var(--panel-glow-end, #2b2d20));
     box-shadow: inset 5px 0 0 $accent;
     b:last-child { color: $accent; }
   }

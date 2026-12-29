@@ -1,0 +1,15 @@
+{{set theme = charData.panel_theme}}
+{{if theme}}
+<style>
+  #container {
+    --panel-base: {{theme.base}};
+    --panel-ink: {{theme.ink}};
+    --panel-accent: {{theme.accent}};
+    --panel-light: {{theme.light}};
+    --panel-shade: {{theme.shade}};
+    --panel-glow: {{theme.accent}}24;
+    --panel-glow-end: {{theme.accent}}0d;
+    --panel-summary-bg: #26272b;
+  }
+</style>
+{{/if}}
