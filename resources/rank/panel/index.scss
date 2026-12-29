@@ -15,6 +15,7 @@ body {
   background: $ink;
   overflow: hidden;
   border-bottom: 8px solid $accent;
+  box-shadow: 0 2px $accent;
   b { font-weight: normal; }
   .copyright {
     font-size: 15px;

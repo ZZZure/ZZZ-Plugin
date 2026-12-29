@@ -18,6 +18,8 @@ body {
   overflow: hidden;
   background: $ink;
   border-bottom: 8px solid $accent;
+  // 截图高度可能向上取整，用同色阴影补齐最末一行像素。
+  box-shadow: 0 2px $accent;
   b, h1, h2, h3 { font-weight: normal; }
   .copyright {
     padding: 2px 0 18px;
