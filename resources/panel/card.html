@@ -64,7 +64,8 @@
         </div>
         <div class="disc-info">
           <div class="disc-name">
-            <span>{{equip.equip_suit?.name || equip.name}}</span>
+            {{set suitName = (equip.equip_suit?.name || equip.name || '').trim()}}
+            <span style="--letters: {{suitName.length || 1}}">{{suitName}}</span>
             <div class="rarity-icon {{equip.rarity}}"></div>
             <small>Lv.{{equip.level}}</small>
           </div>

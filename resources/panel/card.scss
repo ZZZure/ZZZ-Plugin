@@ -180,8 +180,13 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: 19px;
   line-height: 1.15;
+  > span {
+    font-size: clamp(12px, 108px / var(--letters), 19px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .rarity-icon { flex: 0 0 24px; margin-left: auto; }
   small { flex: none; font-size: 16px; color: #c6c8cf; }
 }
