@@ -149,8 +149,10 @@ export namespace Config {
   export interface rank {
     /** 是否允许群组使用群内排名功能 */
     allow_group: boolean
-    /** 排名显示最大数量 */
+    /** 活动排名显示上限 */
     max_display: number
+    /** 角色排名每页条数，所有群共用 */
+    panel_page_size: number
     /** 白名单群组 */
     white_list: number[]
     /** 黑名单群组 */

@@ -1,5 +1,6 @@
 allow_group: true # 是否允许群组使用群内排名功能
-max_display: 15 # 排名显示最大数量
+max_display: 15 # 活动排名显示上限（1～15）
+panel_page_size: 15 # 角色排名每页条数（1～30，所有群共用）
 white_list: # 白名单群组
   - 123456789
 black_list: # 黑名单群组

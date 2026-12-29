@@ -41,6 +41,7 @@ export async function fixture(options = {}) {
   const event = {
     user_id: Object.hasOwn(options, 'userId') ? options.userId : 'fixture-user',
     group_id: options.groupId,
+    isPrivate: options.isPrivate,
     isGuild: options.isGuild,
     at: options.at,
     msg: options.msg ?? '#zzz面板列表',
@@ -91,7 +92,8 @@ export async function fixture(options = {}) {
     }
     async getAPI() {
       if (options.apiFailure) throw new ContextError('fixture API failure')
-      return { api: { uid: options.uid ?? 'fixture-uid' }, deviceFp: 'fixture-device' }
+      const getFinalData = options.getFinalData ?? (async () => null)
+      return { api: { uid: options.uid ?? 'fixture-uid', getFinalData }, deviceFp: 'fixture-device' }
     }
     async getPlayerInfo() {}
     reply(msg) { return event.reply(msg) }
@@ -104,6 +106,7 @@ export async function fixture(options = {}) {
     }
   }
   const dependencies = {
+    '../lib/panelRank.js': { registerPanelRank: options.registerPanelRank ?? (async () => {}) },
     '../lib/avatar.js': {
       mergePanel: async () => characters,
       getPanelList: () => characters,
@@ -139,7 +142,7 @@ export async function fixture(options = {}) {
       parsePlayerInfo: data => data,
       refreshPanelFromEnka: async () => {
         if (options.enkaFailure) throw new ContextError('fixture Enka failure')
-        return { playerInfo: {}, panelList: characters }
+        return { playerInfo: {}, panelList: characters, profileId: options.profileId }
       }
     },
     '../lib/common.js': { rulePrefix, getCk: async () => options.hasCk ? {} : undefined },

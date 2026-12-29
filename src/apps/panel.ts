@@ -11,6 +11,7 @@ import {
 } from '../lib/avatar.js'
 import { parsePlayerInfo, refreshPanelFromEnka } from '../model/Enka/enkaApi.js'
 import { rulePrefix } from '../lib/common.js'
+import { registerPanelRank, type RankProfile } from '../lib/panelRank.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { PanelButtons, appendPanelButtons, type PanelButtonMessage } from '../lib/panelButtons.js'
 import settings from '../lib/settings.js'
@@ -81,6 +82,8 @@ export class Panel extends ZZZPlugin {
    */
   async refreshPanel(charNames?: string[]) {
     const buttons = new PanelButtons(this.e)
+    // getUID 可能将 user_id 改成被 @ 的人，只有本人更新才可报名。
+    const sender = this.e.user_id
     const uid = await this.getUID()
     let targets: { id: number; name: string }[] | undefined
     if (charNames?.length) {
@@ -115,6 +118,7 @@ export class Panel extends ZZZPlugin {
     const isEnka = this.e.msg.includes('展柜') || !hasCk
     const targetLabel = targets?.map(item => item.name).join('、')
     let result: any[] | null = null
+    let profile: RankProfile | undefined
     if (isEnka) {
       const data = await refreshPanelFromEnka(uid)
         .catch(err => err)
@@ -125,6 +129,7 @@ export class Panel extends ZZZPlugin {
       if (typeof data === 'object') {
         await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now())
         const { playerInfo, panelList } = data
+        profile = { profileId: data.profileId }
         if (!panelList.length) {
           return this.reply('面板列表为空，请确保已于游戏中展示角色')
         }
@@ -142,6 +147,7 @@ export class Panel extends ZZZPlugin {
       }
       try {
         const { api, deviceFp } = await this.getAPI()
+        profile = { api, deviceFp }
         await oriReply(targets?.length ? `正在更新${targetLabel}面板，请稍候...` : '正在更新面板列表，请稍候...')
         await this.getPlayerInfo()
         await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now())
@@ -160,7 +166,14 @@ export class Panel extends ZZZPlugin {
     }
     if (!result) return false
     const newChar = result.filter(item => item.isNew)
+    let gameAvatar
+    if (sender && String(sender) === String(this.e.user_id) && newChar.length) {
+      gameAvatar = await registerPanelRank(this.e, uid, profile).catch(err => {
+        logger.warn('[ZZZ-Plugin] 登记角色排名失败', err)
+      })
+    }
     const finalData = {
+      gameAvatar: gameAvatar || newChar[0]?.square_icon,
       newChar: newChar.length,
       list: result
     }

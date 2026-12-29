@@ -209,6 +209,21 @@ export function supportGuoba() {
           },
         },
         {
+          field: 'rank.panel_page_size',
+          label: '角色排名每页条数',
+          bottomHelpMessage: '所有群共用，每页显示 1～30 个账号，默认 15 个。活动排名沿用原有设置。',
+          component: 'InputNumber',
+          required: true,
+          componentProps: {
+            min: 1,
+            max: 30,
+            step: 1,
+            precision: 0,
+            placeholder: '请输入 1～30 的整数',
+            addonAfter: '条',
+          },
+        },
+        {
           field: 'panel.buttons',
           label: 'QQBot 面板按钮',
           bottomHelpMessage:

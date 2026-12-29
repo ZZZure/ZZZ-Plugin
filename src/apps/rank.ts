@@ -8,11 +8,15 @@ import {
 } from '../lib/rank.js'
 import { getAbyssDataInGroupRank, getDeadlyDataInGroupRank, getVoidFrontBattleDataInGroupRank, getClimbingTowerDataInGroupRank, getHoloBossDataInGroupRank } from '../lib/db.js'
 import { rulePrefix } from '../lib/common.js'
+import { getPanelRank, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
+import { resolvePanelChar } from '../lib/avatar.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { Deadly } from '../model/deadly.js'
 import { HoloBoss } from '../model/holoBoss.js'
 import settings from '../lib/settings.js'
 import _ from 'lodash'
+
+const panelRankQuery = new RegExp(`${rulePrefix}(?:群内?)?(?<name>.+?)(?:群内?)?(?:面板)?(?:排名|排行榜?)\\s*(?<page>\\d*)$`)
 
 export class Rank extends ZZZPlugin {
   isGroupRankAllowed: typeof isGroupRankAllowed
@@ -69,12 +73,45 @@ export class Rank extends ZZZPlugin {
         {
           reg: `${rulePrefix}(显示|展示|开启|打开|on|启用|启动|隐藏|取消显示|关闭|关掉|off|禁用|停止)(式舆防卫战|式舆|深渊|防卫战|防卫|危局强袭战|危局|强袭|强袭战|拟境湮灭战|拟境|湮灭|湮灭战|临界推演|临界|推演|爬塔S1|爬塔S2|爬塔S3|爬塔 s1|爬塔 s2|爬塔 s3|爬塔s1|爬塔s2|爬塔s3)?(群(内)?)?排名$`,
           fnc: 'switchRank'
+        },
+        {
+          reg: `${rulePrefix}(开启|关闭|启用|禁用)(?:群内?)?(?:角色|面板)(?:群内?)?排名$`,
+          fnc: 'switchPanelRank'
+        },
+        {
+          // 放在各活动指令之后，避免覆盖深渊、危局等已有排名。
+          reg: panelRankQuery,
+          fnc: 'panelRank'
         }
       ]
     })
     this.isGroupRankAllowed = isGroupRankAllowed
     this.quality = 60
     this.scale = 0.5
+  }
+
+  async switchPanelRank() {
+    const { group_id: group, isMaster, isPrivate } = this.e
+    if (!group || isPrivate) return this.reply('请在要设置的群聊中使用该命令！')
+    if (!isMaster) return this.reply('仅限机器人主人设置本群角色排名')
+    const enabled = /^(开启|启用)/.test(this.parseMsgPrefix())
+    await setPanelRankEnabled(group, enabled)
+    return this.reply(`本群角色排名已${enabled ? '开启' : '关闭'}`)
+  }
+
+  async panelRank() {
+    const query = this.e.msg.match(panelRankQuery)?.groups
+    if (!query) return false
+    const name = query.name.trim()
+    const role = resolvePanelChar(name)
+    if (!role && !['角色', '面板'].includes(name)) return false
+    const { group_id: group, isPrivate } = this.e
+    if (!group || isPrivate) return this.reply('请在群聊中查看角色排名！')
+    if (!await panelRankEnabled(group)) return true
+    if (!role) return this.reply('发送 %角色名排名 查看本群排名，例如 %星见雅排名。在本群发送 %更新面板 或 %更新展柜面板 即可参与。')
+    const data = await getPanelRank(this.e, role.id, Number(query.page) || 1)
+    if (!data) return this.reply(`本群暂无${name}排名，请在本群发送 %更新面板 或 %更新展柜面板 参与。`)
+    await this.render('rank/panel/index.html', { ...data, name: role.name }, { scale: 0.65, waitUntil: 'networkidle0' })
   }
 
   async abyssRank() {

@@ -272,6 +272,13 @@ const helpData: HelpData[] = [
     icon: 'Fire',
     items: [
       {
+        title: '查看角色群排名',
+        desc: '本人在群内更新面板后参与，优先按期望伤害，其次按驱动盘总分排名',
+        needCK: false,
+        needSK: false,
+        commands: ['角色名+排名', '星见雅排名', '星见雅排名2'],
+      },
+      {
         title: '查看式舆防卫战排名',
         desc: '查看式舆防卫战(深渊)群排名',
         needCK: false,
@@ -704,6 +711,13 @@ export class Help extends ZZZPlugin {
               needCK: false,
               needSK: false,
               commands: ['设置检查更新时间+cron表达式'],
+            },
+            {
+              title: '开启/关闭角色排名',
+              desc: '仅设置当前群的角色排名，默认开启',
+              needCK: false,
+              needSK: false,
+              commands: ['开启角色排名', '关闭角色排名'],
             },
             {
               title: '开启/关闭深渊群排名',

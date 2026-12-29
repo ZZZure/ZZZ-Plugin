@@ -1,0 +1,391 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import vm from 'node:vm'
+import { setImmediate } from 'node:timers/promises'
+import ts from 'typescript'
+import _ from 'lodash'
+import { fixture, character, rulePrefix } from './helpers/panel-fixture.mjs'
+
+// 与面板指令测试共用假事件，隔离 Redis、群成员、面板文件和资源下载。
+async function ranking(options = {}) {
+  const panels = new Map()
+  const hashes = new Map()
+  const switches = new Map()
+  const reads = []
+  const config = { max_display: 4, panel_page_size: 15 }
+  const context = vm.createContext({
+    Bot: { gl: new Map() },
+    setTimeout: options.setTimeout ?? setTimeout, clearTimeout,
+    logger: { warn() {}, debug() {} },
+    redis: {
+      get: async key => switches.get(key),
+      set: async (key, value) => switches.set(key, value),
+      hSet: async (key, field, value) => {
+        if (!hashes.has(key)) hashes.set(key, {})
+        hashes.get(key)[field] = value
+      },
+      hGetAll: async key => hashes.get(key) || {}
+    }
+  })
+  async function load(file, deps) {
+    const source = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
+    })
+    const mod = new vm.SourceTextModule(outputText, { context })
+    await mod.link(specifier => {
+      const values = deps[specifier]
+      if (!values) throw Error('Missing fixture for ' + specifier)
+      return new vm.SyntheticModule(Object.keys(values), function () {
+        for (const [key, value] of Object.entries(values)) this.setExport(key, value)
+      }, { context })
+    })
+    await mod.evaluate()
+    return mod.namespace
+  }
+  const settings = { default: {
+    getConfig: () => config,
+    merge: () => ({ rank: { ...config } }),
+    analysis: data => Object.assign(config, data.rank)
+  } }
+  const guoba = async () => {
+    const { supportGuoba } = await load('../guoba.support.js', {
+      './dist/lib/path.js': { resourcesPath: 'resources' },
+      './dist/lib/settings.js': settings,
+      lodash: { default: _ },
+      path: { default: path }
+    })
+    return supportGuoba().configInfo
+  }
+  const { Calculator } = await load('model/damage/Calculator.ts', {
+    './BuffManager.js': { runtime: {}, elementType2element: null, anomalyEnum: {} },
+    '../../utils/file.js': { getMapData: () => ({}) },
+    '../../lib/convert.js': { property: {} },
+    '../../lib/settings.js': settings,
+    './avatar.js': { charData: {} },
+    lodash: { default: _ }
+  })
+  const rank = await load('lib/panelRank.ts', {
+    'node:timers/promises': { setImmediate },
+    './playerAvatar.js': await load('lib/playerAvatar.ts', {}),
+    './settings.js': settings,
+    './avatar.js': { formatPanelData: data => data },
+    './db.js': { getPanelData: uid => { reads.push(uid); return panels.get(uid) ?? [] } },
+    './download.js': {
+      getSquareAvatar: options.getSquareAvatar ?? (async () => ''),
+      getWeaponImage: options.getWeaponImage ?? (async () => '')
+    },
+    './convert.js': { char: { idToName: () => '星见雅', idToSprite: id => id === '1491' ? '58' : null } },
+    '../model/damage/avatar.js': {
+      damageReady: Promise.resolve(),
+      avatar_calc: panel => {
+        if (!panel.skills) return
+        const calc = new Calculator({ avatar: panel })
+        calc.skills.push(...panel.skills)
+        calc.calc_skill = skill => ({ result: { expectDMG: skill.value, critDMG: 99999 } })
+        return calc
+      }
+    }
+  })
+  const { Rank } = await load('apps/rank.ts', {
+    '../lib/common.js': { rulePrefix },
+    '../lib/settings.js': settings,
+    '../lib/panelRank.js': rank,
+    '../lib/avatar.js': { resolvePanelChar: name => ['星见雅', '雅'].includes(name) && { name: '雅', id: 1091 } },
+    '../lib/plugin.js': { ZZZPlugin: class {
+      constructor(options) { this.rule = options.rule }
+      parseMsgPrefix() { return this.e.msg.replace(new RegExp(rulePrefix), '') }
+    } },
+    '../lib/rank.js': {
+      isGroupRankAllowed: () => true, isUserRankAllowed: async () => true, getUsersInGroupRank: async () => [],
+      setUserRankAllowed: null, getUid2QQsMapping: async () => ({}), removeUidAllRecord: null
+    },
+    '../lib/db.js': {
+      getAbyssDataInGroupRank: () => options.abyss ?? [], getDeadlyDataInGroupRank: null, getVoidFrontBattleDataInGroupRank: null,
+      getClimbingTowerDataInGroupRank: null, getHoloBossDataInGroupRank: null
+    },
+    '../model/deadly.js': { Deadly: null },
+    '../model/holoBoss.js': { HoloBoss: null },
+    lodash: { default: _ }
+  })
+  const event = { group_id: 100, user_id: 11 }
+  const command = async (msg, extra) => {
+    const app = new Rank()
+    app.e = { ...event, msg, ...extra }
+    const replies = []
+    app.reply = text => replies.push(text)
+    app.render = (path, data) => replies.push({ path, data })
+    const rule = app.rule.find(rule => new RegExp(rule.reg).test(msg))
+    assert.ok(rule)
+    if (['switchPanelRank', 'panelRank', 'abyssRank'].includes(rule.fnc)) await app[rule.fnc]()
+    return { fnc: rule.fnc, replies }
+  }
+  const update = async options => {
+    const f = await fixture({
+      groupId: 100, userId: 11, uid: '10000001', msg: '#zzz更新面板', hasCk: true,
+      characters: [character('安比', true, 1011), character('雅', false, 1091)],
+      registerPanelRank: rank.registerPanelRank, ...options
+    })
+    await f.panel.handleRule()
+    return f
+  }
+  return { ...rank, event, command, update, reads, config, panels, hashes, guoba }
+}
+
+const panel = (equip_score, skills) => ({ id: 1091, equip_score, skills, equip: [] })
+const main = value => ({ isMain: true, type: 'AX', name: '主技能', value })
+const ultimate = value => ({ type: 'RZ', name: '终结技：完整', value })
+
+test('only a successful group refresh by the owner qualifies that UID, including previously saved roles', async () => {
+  const { panels, update, hashes, command, reads } = await ranking()
+  panels.set('10000001', [panel(200)])
+  panels.set('10000002', [panel(300)])
+  for (const options of [
+    { msg: '#zzz雅面板' }, { msg: '#zzz面板列表' }, { cooldown: true }, { mysFailure: true },
+    { hasCk: false, enkaFailure: true }, { isPrivate: true }, { groupId: undefined }, { at: 22 },
+    { msg: '#zzz更新安比面板', missingOwnedChar: true }, { characters: [] }
+  ]) await update(options)
+  assert.equal(hashes.size, 0)
+  await update({ msg: '#zzz更新安比面板' })
+  await update({ msg: '#zzz更新展柜面板', groupId: 200, uid: '10000002', userId: 22 })
+  const a = await command('#zzz星见雅排名')
+  assert.equal(a.replies[0].path, 'rank/panel/index.html')
+  assert.equal(a.replies[0].data.list[0].uid, '10000001')
+  assert.deepEqual(reads, ['10000001'])
+  const b = await command('#绝区零雅排行榜', { group_id: 200 })
+  assert.equal(b.replies[0].data.list[0].uid, '10000002')
+  assert.match((await command('#zzz雅排名', { group_id: 300 })).replies[0], /暂无/)
+})
+
+test('a master can silence one group, without affecting activity boards or enrolling users while closed', async () => {
+  const { command, update, hashes } = await ranking()
+  assert.match((await command('#zzz关闭角色排名')).replies[0], /主人/)
+  assert.match((await command('#zzz关闭角色排名', { isMaster: true })).replies[0], /已关闭/)
+  await update()
+  assert.equal(hashes.size, 0)
+  for (const msg of ['#zzz星见雅排名', '#zzz雅群内排名2', '#zzz角色排名']) {
+    assert.deepEqual((await command(msg)).replies, [])
+  }
+  assert.match((await command('#zzz雅排名', { group_id: 200 })).replies[0], /暂无/)
+  assert.match((await command('#zzz开启面板排名', { isMaster: true })).replies[0], /已开启/)
+  assert.match((await command('#zzz雅排名')).replies[0], /暂无/)
+  assert.equal((await command('#zzz深渊排名')).fnc, 'abyssRank')
+  assert.equal((await command('#zzz关闭群排名')).fnc, 'switchRank')
+})
+
+test('ranking compares main expected damage first, keeps disk totals, filters former members and paginates', async () => {
+  const { event, registerPanelRank, getPanelRank, panels, config } = await ranking()
+  config.panel_page_size = 2
+  for (const [index, damage] of [800, 900, 800, 1200, NaN].entries()) {
+    const uid = String(1300000000 + index)
+    await registerPanelRank({ ...event, user_id: 11 + index }, uid)
+    panels.set(uid, [panel(200 + index, [ultimate(10000), main(damage)])])
+  }
+  const group = { getMemberMap: async () => new Map([[11, {}], ['12', {}], [13, {}], [15, {}]]) }
+  const a = await getPanelRank({ ...event, group }, 1091, 1)
+  assert.equal(a.total, 4)
+  assert.equal(a.mine, 3)
+  assert.equal(a.pages, 2)
+  assert.equal(a.skill, '主技能')
+  assert.deepEqual(Array.from(a.list, row => [row.value, row.score]), [['900', 201], ['800', 202]])
+  const b = await getPanelRank({ ...event, group }, 1091, 2)
+  assert.equal(b.list[0].position, 3)
+  assert.equal(b.list[0].isMe, true)
+  assert.equal(b.list[1].value, '—')
+})
+
+test('visible ultimate takes priority over hidden parts or higher attacks, then disk score when absent', async () => {
+  const { event, registerPanelRank, getPanelRank, panels } = await ranking()
+  await registerPanelRank(event, '12345678')
+  await registerPanelRank(event, '12345678')
+  const hidden = { type: 'RZ0', isHide: true, name: '终结技：分段', value: 4000 }
+  const attack = { type: 'A', name: '普攻', value: 5000 }
+  for (const type of ['RZ', 'RZP', 'RQ']) {
+    panels.set('12345678', [panel(219.987, [hidden, attack, { ...ultimate(1234), type }])])
+    const result = await getPanelRank(event, 1091, 1)
+    assert.equal(result.total, 1)
+    assert.equal(result.skill, '终结技：完整')
+    assert.equal(result.list[0].value, '1,234')
+  }
+  await registerPanelRank({ ...event, user_id: 12 }, '12345679')
+  panels.set('12345678', [panel(0, [hidden, attack])])
+  panels.set('12345679', [panel(198.123)])
+  const scores = await getPanelRank(event, 1091, 1)
+  assert.equal(scores.skill, undefined)
+  assert.deepEqual(Array.from(scores.list, row => row.value), ['198.12', '0.00'])
+})
+
+test('missing images, unavailable member lists and malformed records do not suppress valid updated panels', async () => {
+  let weapons = 0
+  const { event, registerPanelRank, command, panels, hashes } = await ranking({
+    getSquareAvatar: async () => { throw Error('offline') },
+    getWeaponImage: async () => { weapons++; throw Error('offline') }
+  })
+  for (let i = 0; i < 17; i++) {
+    const uid = String(10000000 + i)
+    await registerPanelRank({ ...event, user_id: i + 11 }, uid)
+    panels.set(uid, [{ ...panel(i), weapon: { id: 12000 } }])
+  }
+  const records = hashes.values().next().value
+  records['11000000'] = '{'
+  records['12000000'] = JSON.stringify({ user: '999', nickname: '无面板' })
+  const group = { getMemberMap: async () => { throw Error('unsupported') } }
+  const data = (await command('#ZZZ群内雅排名2', { group })).replies[0].data
+  assert.equal(data.mine, 17)
+  assert.equal(data.total, 17)
+  assert.equal(data.list.length, 2)
+  assert.equal(data.list[1].position, 17)
+  assert.equal(data.portrait, null)
+  assert.equal(data.icons[12000], null)
+  assert.equal(weapons, 1)
+  panels.set('10000000', [panel(299)])
+  const latest = (await command('#zzz雅排名')).replies[0].data
+  assert.equal(latest.mine, 1)
+  assert.equal(latest.list[0].value, '299.00')
+})
+
+test('a ranking storage failure does not break the successful refresh reply', async () => {
+  const { update } = await ranking()
+  let attempted = false
+  const { renders } = await update({
+    registerPanelRank: async () => { attempted = true; throw Error('redis unavailable') }
+  })
+  assert.equal(attempted, true)
+  assert.equal(renders[0].path, 'panel/refresh.html')
+})
+
+test('panel_page_size defaults to 15 for legacy configs and clamps each page to 1–30 entries', async () => {
+  const { registerPanelRank, panels, config, event, command } = await ranking()
+  for (let i = 0; i < 32; i++) {
+    const uid = String(10000001 + i)
+    await registerPanelRank({ ...event, user_id: 11 + i }, uid)
+    panels.set(uid, [panel(210 - i)])
+  }
+  for (const [setting, size] of [[undefined, 15], [null, 15], ['bad', 15], [50, 30], [30, 30], [20, 20], [10.5, 10], [0, 1]]) {
+    config.panel_page_size = setting
+    const first = (await command('#zzz星见雅排名')).replies[0].data
+    const second = (await command('#zzz星见雅排名2')).replies[0].data
+    assert.equal(first.list.length, size)
+    assert.equal(first.total, 32)
+    assert.equal(first.pages, Math.ceil(32 / size))
+    assert.equal(second.list[0].position, size + 1)
+    assert.equal(second.list.length, Math.min(32 - size, size))
+  }
+})
+
+test('Guoba changes all groups’ panel pages without changing the activity rank limit', async () => {
+  const abyss = Array.from({ length: 20 }, (_, i) => ({
+    player: { player: { game_uid: String(10000001 + i) } },
+    result: { hadal_ver: 'v2', hadal_info_v2: { begin_time: 0, end_time: 4102444800, brief: { score: i } } }
+  }))
+  const { registerPanelRank, panels, config, event, command, guoba } = await ranking({ abyss })
+  const form = await guoba()
+  const field = form.schemas.find(item => item.field === 'rank.panel_page_size')
+  assert.equal(field.component, 'InputNumber')
+  assert.equal(field.componentProps.min, 1)
+  assert.equal(field.componentProps.max, 30)
+  assert.equal(field.componentProps.precision, 0)
+  assert.equal(form.getConfigData().rank.panel_page_size, 15)
+  for (let i = 0; i < 20; i++) {
+    const uid = String(10000001 + i)
+    panels.set(uid, [panel(210 - i)])
+    for (const group_id of [100, 200]) await registerPanelRank({ ...event, group_id }, uid)
+  }
+  form.setConfigData({ 'rank.panel_page_size': 18 }, { Result: { ok() {} } })
+  assert.equal(form.getConfigData().rank.panel_page_size, 18)
+  assert.equal(config.max_display, 4)
+  for (const group_id of [100, 200]) {
+    assert.equal((await command('#zzz雅排名', { group_id })).replies[0].data.list.length, 18)
+  }
+  assert.equal((await command('#zzz深渊排名')).replies[0].data.scoredData.length, 4)
+  config.max_display = 30
+  assert.equal((await command('#zzz深渊排名')).replies[0].data.scoredData.length, 15)
+  assert.equal((await command('#zzz雅排名2')).replies[0].data.list.length, 2)
+})
+
+test('member photos are looked up at query time, once per visible user, with the original adapter ID', async () => {
+  const { registerPanelRank, panels, config, event, getPanelRank } = await ranking()
+  config.panel_page_size = 3
+  const ids = [11, 11, 'user-a', '12']
+  for (const [i, user_id] of ids.entries()) {
+    const uid = String(10000001 + i)
+    await registerPanelRank({ ...event, user_id, playerCard: { avatar: 'stale' } }, uid)
+    panels.set(uid, [panel(210 - i)])
+  }
+  const requested = []
+  const group = {
+    getMemberMap: async () => new Map([[11, {}], ['user-a', {}], [12, {}]]),
+    pickMember(id) {
+      requested.push(id)
+      return { getAvatarUrl: async () => 'https://avatar.example/' + id }
+    }
+  }
+  const first = await getPanelRank({ ...event, group }, 1091, 1)
+  assert.deepEqual(requested, [11, 'user-a'])
+  assert.deepEqual(Array.from(first.list, row => row.avatar), [
+    'https://avatar.example/11', 'https://avatar.example/11', 'https://avatar.example/user-a'
+  ])
+  const second = await getPanelRank({ ...event, group }, 1091, 2)
+  assert.deepEqual(requested, [11, 'user-a', 12])
+  assert.equal(second.list[0].avatar, 'https://avatar.example/12')
+})
+
+test('missing or failing group photos leave the registered game avatar and local portrait available', async () => {
+  const { update, panels, event, getPanelRank, command } = await ranking({
+    getSquareAvatar: async id => 'role-' + id
+  })
+  const calls = []
+  const getFinalData = async (type, params) => {
+    calls.push([type, params.deviceFp])
+    return { cur_head_icon_url: 'https://game.example/head.png' }
+  }
+  panels.set('10000001', [panel(211)])
+  panels.set('10000002', [panel(200)])
+  await update({ getFinalData, isPrivate: true })
+  await update({ getFinalData, at: 22 })
+  await update({ getFinalData, mysFailure: true })
+  await command('#zzz关闭角色排名', { isMaster: true })
+  await update({ getFinalData })
+  assert.equal(calls.length, 0)
+  await command('#zzz开启角色排名', { isMaster: true })
+  const mys = await update({ getFinalData })
+  const enka = await update({ msg: '#zzz更新展柜面板', profileId: 3231491, uid: '10000002', userId: 12 })
+  assert.equal(mys.renders[0].data.gameAvatar, 'https://game.example/head.png')
+  assert.equal(enka.renders[0].data.gameAvatar, 'role-1491')
+  for (const group of [
+    undefined, {}, { pickMember: () => null }, { pickMember() { throw Error('unsupported') } },
+    { pickMember: () => ({ getAvatarUrl: () => ' ' }) },
+    { pickMember: () => ({ getAvatarUrl: async () => { throw Error('offline') } }) }
+  ]) {
+    const result = await getPanelRank({ ...event, group }, 1091, 1)
+    assert.equal(result.portrait, 'role-1091')
+    assert.deepEqual(Array.from(result.list, row => [row.avatar, row.gameAvatar]), [
+      [null, 'https://game.example/head.png'], [null, 'role-1491']
+    ])
+  }
+  assert.deepEqual(calls, [['zzzIndex', 'fixture-device']])
+  await update({ getFinalData: async () => { throw Error('offline') } })
+  await update({ msg: '#zzz更新展柜面板', profileId: 3239999, uid: '10000002', userId: 12 })
+  const result = await getPanelRank(event, 1091, 1)
+  assert.equal(result.total, 2)
+  assert.ok(result.list.every(row => !row.gameAvatar))
+  assert.equal(result.portrait, 'role-1091')
+})
+
+test('a sender-only adapter never supplies another player’s image, and hung lookups time out', async () => {
+  const { event, update, panels, getPanelRank } = await ranking({
+    setTimeout: callback => setTimeout(callback, 5)
+  })
+  await update({ getFinalData: async () => ({ cur_head_icon_url: 'game-11' }) })
+  await update({ uid: '10000002', userId: 12, getFinalData: () => new Promise(() => {}) })
+  panels.set('10000001', [panel(211)])
+  panels.set('10000002', [panel(200)])
+  const member = { getAvatarUrl: () => 'member-11' }
+  const senderOnly = await getPanelRank({ ...event, member, bot: { avatar: 'bot' } }, 1091, 1)
+  assert.deepEqual(Array.from(senderOnly.list, row => row.avatar), ['member-11', null])
+  const group = { pickMember: () => ({ getAvatarUrl: () => new Promise(() => {}) }) }
+  const hung = await getPanelRank({ ...event, group }, 1091, 1)
+  assert.deepEqual(Array.from(hung.list, row => [row.avatar, row.gameAvatar]), [[null, 'game-11'], [null, null]])
+})

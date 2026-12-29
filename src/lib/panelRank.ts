@@ -1,0 +1,166 @@
+import type { EventType, ZZZAvatarInfo } from '#interface'
+import type MysZZZApi from './mysapi.js'
+import { setImmediate } from 'node:timers/promises'
+import { avatar_calc, damageReady } from '../model/damage/avatar.js'
+import { getSquareAvatar, getWeaponImage } from './download.js'
+import { optionalImage, playerAvatar } from './playerAvatar.js'
+import { char } from './convert.js'
+import { formatPanelData } from './avatar.js'
+import { getPanelData } from './db.js'
+import settings from './settings.js'
+
+type GroupId = string | number
+type Player = { user: EventType['user_id'], nickname: string, gameAvatar?: string | null }
+type MainDamage = { name: string, value: number }
+export type RankProfile = { api: MysZZZApi, deviceFp: string } | { profileId?: number }
+
+const switchKey = (group: GroupId) => `ZZZ:PANEL:RANK:ENABLED:${group}`
+const rosterKey = (group: GroupId) => `ZZZ:PANEL:RANK:GROUP:${group}`
+
+export async function panelRankEnabled(group: GroupId) {
+  return await redis.get(switchKey(group)) !== '0'
+}
+
+export async function setPanelRankEnabled(group: GroupId, enabled: boolean) {
+  await redis.set(switchKey(group), enabled ? '1' : '0')
+}
+
+/** 仅在本人更新成功时取游戏头像，查榜时不再请求其他玩家的米游社数据。 */
+async function gameAvatar(profile: RankProfile) {
+  if ('api' in profile) {
+    const index = await profile.api.getFinalData('zzzIndex', { deviceFp: profile.deviceFp })
+    return index?.cur_head_icon_url || null
+  }
+  // 展柜只返回头像编号。角色头像（如 3231491）可复用本地代理人图标。
+  const role = /^323(\d{4})$/.exec(String(profile.profileId))?.[1]
+  return role && char.idToSprite(role) ? getSquareAvatar(role) : null
+}
+
+/** 本人更新任意角色后，整个 UID 在该群获得资格。活动榜的 UID 映射不能当作报名记录。 */
+export async function registerPanelRank(e: EventType, uid: string, profile?: RankProfile) {
+  const group = e.group_id
+  if (!group || e.isPrivate || !e.user_id || !/^\d+$/.test(uid) || !await panelRankEnabled(group)) return
+  const player: Player = {
+    user: e.user_id,
+    nickname: e.playerCard?.player?.nickname || e.sender?.card || e.sender?.nickname || '绳匠',
+    gameAvatar: profile && await optionalImage(gameAvatar(profile))
+  }
+  await redis.hSet(rosterKey(group), String(uid), JSON.stringify(player))
+  return player.gameAvatar
+}
+
+/** 只计算排名所需的技能，保留面板的增益、复合技能及自定义规则。 */
+function mainDamage(panel: ZZZAvatarInfo): MainDamage | undefined {
+  try {
+    const calc = avatar_calc(panel)
+    const skill = calc?.find_main_skill()
+    if (!calc || !skill) return
+    const value = calc.calc_skill(skill)?.result?.expectDMG
+    if (Number.isFinite(value) && value >= 0) return { name: skill.name, value }
+  } catch (err) {
+    logger.warn(`[ZZZ-Plugin] ${panel.name_mi18n}主技能伤害计算失败`, err)
+  }
+}
+
+function rankEntry(id: number, uid: string, player: Player) {
+  const raw = getPanelData(uid).find(item => item.id === id)
+  if (!raw) return
+  const panel = formatPanelData(raw)
+  const score = panel.equip_score
+  if (!Number.isFinite(score)) return
+  const { weapon } = panel
+  const sets = new Map<string, number>()
+  for (const item of panel.equip || []) {
+    const name = item.equip_suit?.name
+    if (name) sets.set(name, (sets.get(name) || 0) + 1)
+  }
+  return {
+    ...player, uid,
+    initial: Array.from(player.nickname)[0],
+    level: panel.level,
+    rank: panel.rank,
+    element: panel.sub_element_str || panel.element_str,
+    weapon: weapon && { id: weapon.id, name: weapon.name, star: weapon.star, level: weapon.level },
+    sets: [...sets].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]),
+    score, grade: panel.equip_comment,
+    damage: mainDamage(panel)
+  }
+}
+
+type Entry = NonNullable<ReturnType<typeof rankEntry>>
+
+async function currentMembers(e: EventType) {
+  try {
+    const members = await e.group?.getMemberMap?.()
+    // 保留适配器的原始 ID 类型，兼容数字 QQ 号和字符串 OpenID。
+    if (members?.size) return new Map(Array.from(members.keys(), id => [String(id), id]))
+  } catch (err) {
+    // 部分适配器不提供成员列表。仍只查本群登记，不能据此清空排名。
+    logger.debug('[ZZZ-Plugin] 无法获取群成员列表', err)
+  }
+}
+
+export async function getPanelRank(e: EventType, id: number, page: number) {
+  if (!e.group_id || e.isPrivate) return
+  const records: Record<string, string> = await redis.hGetAll(rosterKey(e.group_id))
+  if (!Object.keys(records).length) return
+  const members = await currentMembers(e)
+  await damageReady
+  const rows: Entry[] = []
+  let readCount = 0
+  for (const [uid, record] of Object.entries(records)) {
+    if (!/^\d+$/.test(uid)) continue
+    try {
+      const player: Player = JSON.parse(record)
+      if (!player.user || !player.nickname || (members && !members.has(String(player.user)))) continue
+      player.user = members?.get(String(player.user)) ?? player.user
+      // 面板按 UID 整文件同步读取，大群分批让出事件循环。
+      if (++readCount % 8 === 0) await setImmediate()
+      const entry = rankEntry(id, uid, player)
+      if (entry) rows.push(entry)
+    } catch (err) {
+      logger.warn('[ZZZ-Plugin] 跳过异常的角色排名数据', err)
+    }
+  }
+  if (!rows.length) return
+
+  // 全榜只使用一种主指标。个别主技能不可用时排在有伤害的记录之后，绝不将盘分与伤害直接比较。
+  rows.sort((a, b) => (b.damage?.value ?? -1) - (a.damage?.value ?? -1)
+    || b.score - a.score || a.uid.localeCompare(b.uid))
+  const best = rows[0]
+  const fullName = char.idToName(id)
+  const top = best.damage?.value ?? best.score
+  const limit = Math.floor(settings.getConfig('rank').panel_page_size ?? 15)
+  const size = Number.isFinite(limit) ? Math.max(1, Math.min(30, limit)) : 15
+  const pages = Math.ceil(rows.length / size)
+  page = Math.max(1, Math.min(pages, page))
+  const start = (page - 1) * size
+  const isMe = (row: Entry) => String(row.user) === String(e.user_id)
+  const mine = rows.findIndex(isMe) + 1
+  const list = rows.slice(start, start + size).map((row, i) => {
+    const value = best.damage ? row.damage?.value : row.score
+    return {
+      ...row,
+      position: start + i + 1,
+      isMe: isMe(row),
+      percentage: top && value ? (value / top * 100).toFixed(2) : '0',
+      value: best.damage ? value?.toLocaleString('en-US', { maximumFractionDigits: 0 }) ?? '—' : row.score.toFixed(2),
+    }
+  })
+  const weaponIds = new Set(list.map(row => row.weapon?.id).filter(id => id !== undefined))
+  // 只查当前页的群头像。同一群成员有多个 UID 时共用一次查询。
+  const users = new Set(list.map(row => row.user))
+  const [portrait, icons, avatars] = await Promise.all([
+    optionalImage(getSquareAvatar(id)),
+    Promise.all([...weaponIds].map(async id => [id, await optionalImage(getWeaponImage(id))] as const)),
+    Promise.all([...users].map(async user => [user, await optionalImage(playerAvatar(e, user))] as const))
+  ])
+  const faces = new Map(avatars)
+  return {
+    total: rows.length, mine, page, pages,
+    list: list.map(row => ({ ...row, avatar: faces.get(row.user) })),
+    title: fullName && fullName.length <= 6 ? fullName : char.idToName(id, false) || fullName || String(id),
+    portrait, element: best.element, icons: Object.fromEntries(icons),
+    skill: best.damage?.name
+  }
+}
