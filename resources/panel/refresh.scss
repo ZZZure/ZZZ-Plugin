@@ -1,3 +1,5 @@
+@use 'colors';
+
 .container {
   background-image: url('./images/bg1.jpg');
   background-size: cover;
@@ -107,27 +109,9 @@
           justify-content: center;
           align-items: center;
           padding: 0.05em;
-          background-color: rgb(117, 117, 117);
+          @include colors.cinema;
           span {
             font-size: 0.7em;
-          }
-          &.r1 {
-            background-color: rgb(58, 116, 43);
-          }
-          &.r2 {
-            background-color: rgb(61, 132, 214);
-          }
-          &.r3 {
-            background-color: rgb(223, 118, 118);
-          }
-          &.r4 {
-            background-color: rgb(51, 54, 161);
-          }
-          &.r5 {
-            background-color: rgb(102, 127, 19);
-          }
-          &.r6 {
-            background-color: rgb(218, 48, 32);
           }
         }
       }
