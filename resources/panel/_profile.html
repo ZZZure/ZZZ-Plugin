@@ -54,14 +54,20 @@
     {{set detailed = attributes.some(attr => attr && props[attr.key]?.base)}}
     <div class="attributes">
       <div class="attribute labels">
-        <span>角色属性</span><span>{{if detailed}}基础{{/if}}</span><span>{{if detailed}}加成{{/if}}</span><span>合计</span>
+        <span>角色属性</span>
+        <span class="weight">权重%</span>
+        <span>{{if detailed}}基础{{/if}}</span>
+        <span>{{if detailed}}加成{{/if}}</span>
+        <span>合计</span>
       </div>
       {{each attributes attr}}
       {{if attr}}
       {{set prop = props[attr.key]}}
+      {{set weight = charData.scoreWeight?.[attr.id]}}
+      {{set color = attr.color || charData.get_label(attr.id)}}
       {{set withBonus = prop?.base && prop.add && +prop.add.replace('%', '')}}
       <div class="attribute">
-        <div class="label {{attr.color || charData.get_label(attr.id)}}">
+        <div class="label {{color}}" style="--letters: {{attr.name.length}}">
           {{if attr.key === 'dmgbonus'}}
           <div class="element-icon {{charData.element_str}}"></div>
           {{else}}
@@ -69,6 +75,9 @@
           {{/if}}
           {{attr.name}}
         </div>
+        <span class="weight">
+          {{if weight > 0}}<span class="{{color}}">{{(weight * 100).toFixed(0)}}</span>{{/if}}
+        </span>
         <span class="base">{{if withBonus}}{{prop.base}}{{/if}}</span>
         <span class="bonus">{{if withBonus}}+{{prop.add}}{{/if}}</span>
         <b>{{prop ? prop.final : 0}}</b>

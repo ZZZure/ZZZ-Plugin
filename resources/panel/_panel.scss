@@ -168,21 +168,36 @@ body {
 
 .attribute {
   display: grid;
-  grid-template-columns: 1fr 66px 76px 92px;
-  padding: 0 14px;
+  grid-template-columns: 1fr 52px 52px 78px 88px;
+  padding: 0 10px;
   align-items: center;
   min-height: 35px;
   text-align: right;
   &:nth-child(even) { background: #ffffff09; }
   > :first-child { text-align: left; }
-  .label {
-    font-size: 19px;
+  .label, .weight span {
     color: #bfc1c9;
-    gap: 7px;
     &.white { color: white; }
     &.blue { color: #71baff; }
     &.yellow { color: $gold; }
+  }
+  .label {
+    font-size: clamp(15px, 119px / var(--letters), 19px);
+    gap: 6px;
     .prop-icon, .element-icon { flex: 0 0 22px; }
+  }
+  .weight {
+    text-align: center;
+    white-space: nowrap;
+    span {
+      display: block;
+      margin: auto;
+      width: 42px;
+      border-radius: 5px;
+      background: #090a0d;
+      font-size: 16px;
+      line-height: 22px;
+    }
   }
   .base, .bonus { font-size: 16px; }
   .base { color: $muted; }
