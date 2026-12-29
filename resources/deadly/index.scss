@@ -41,8 +41,6 @@
         align-items: center;
         gap: 1em;
         .max-score-icon.score195000 {
-          filter: drop-shadow(0 0 0.1em rgba(197, 251, 255, 0.6))
-            brightness(1.1);
           width: 6.5em;
           height: 2.1em;
         }
@@ -110,6 +108,7 @@
     gap: 1.2em;
 
     &.hard {
+      isolation: isolate;
       &::after {
         content: '';
         position: absolute;
@@ -119,12 +118,7 @@
         background-size: 100% 100%;
         background-repeat: no-repeat;
         pointer-events: none;
-        z-index: 1;
-      }
-
-      > * {
-        position: relative;
-        z-index: 2;
+        z-index: -1;
       }
 
       .value {

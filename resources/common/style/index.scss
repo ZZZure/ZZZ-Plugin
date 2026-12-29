@@ -153,6 +153,9 @@
 }
 
 .max-score-icon {
+  // 素材自带黑色投影，滤色后只保留彩色数字。
+  mix-blend-mode: screen;
+  filter: brightness(1.1) saturate(1.35);
   aspect-ratio: 1;
   background-repeat: no-repeat;
   background-position: center;

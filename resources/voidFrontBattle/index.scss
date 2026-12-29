@@ -46,14 +46,14 @@
       align-items: center;
       isolation: isolate;
 
-      // 背景填充使用结局图
+      // 结局图和蒙版放在内容下方，让满分卡片可以直接与背景滤色。
       .frame-bg {
         position: absolute;
         inset: 0.3em 0.4em;
         background: var(--ending-bg) center 35% / cover no-repeat;
         scale: 0.75;
         border-radius: 0.6em;
-        z-index: 1;
+        z-index: -2;
       }
 
       // 框体PNG蒙版
@@ -61,7 +61,7 @@
         position: absolute;
         inset: 0;
         background: url("./images/m-deduce-detail-block-mask.png") center/contain no-repeat;
-        z-index: 3;
+        z-index: -1;
         pointer-events: none;
       }
 
@@ -72,7 +72,6 @@
         justify-content: center;
         align-items: center;
         gap: 1em;
-        z-index: 4;
 
         .total-score-section {
           display: flex;
@@ -87,7 +86,6 @@
           }
 
           .max-score-icon {
-            filter: drop-shadow(0 0 0.1em rgba(197, 251, 255, 0.6)) brightness(1.1);
             width: 12em;
             height: 4em;
           }
@@ -147,7 +145,6 @@
       display: flex;
       gap: 1em;
       position: relative;
-      z-index: 1;
     }
 
     .boss-info-left {
@@ -249,7 +246,6 @@
         .max-score-icon.score182000 {
           width: 7.6em;
           height: 2.7em;
-          filter: drop-shadow(0 0 0.1em rgba(197, 251, 255, 0.6)) brightness(1.1);
         }
       }
 
@@ -414,7 +410,6 @@
       display: flex;
       gap: 1em;
       position: relative;
-      z-index: 1;
     }
 
     .boss-info-left {
@@ -484,7 +479,6 @@
         .max-score-icon.score182000 {
           width: 7.6em;
           height: 2.7em;
-          filter: drop-shadow(0 0 0.1em rgba(197, 251, 255, 0.6)) brightness(1.1);
         }
       }
 
