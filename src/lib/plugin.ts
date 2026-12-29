@@ -11,6 +11,12 @@ import fetch from 'node-fetch'
 import path from 'path'
 import _ from 'lodash'
 
+// 部分频道适配器只提供 avatar 字段，没有 getAvatarUrl 方法
+async function getAvatar(source?: { getAvatarUrl?(): string | Promise<string>, avatar?: string }) {
+  if (typeof source?.getAvatarUrl === 'function') return source.getAvatarUrl()
+  return typeof source?.avatar === 'string' ? source.avatar : ''
+}
+
 export class ZZZPlugin extends plugin {
 
   User: NoteUser
@@ -204,18 +210,15 @@ export class ZZZPlugin extends plugin {
       throw new Error('获取玩家信息失败')
     }
 
-    // 获取用户头像
-    let avatar = ''
-    if (this.e.group?.pickMember) {
-      // 适配getUID修改了e.user_id为e.at的情况
-      avatar = await this.e.group.pickMember(this.e.user_id).getAvatarUrl()
-    } else if (this.e.member?.getAvatarUrl) {
-      avatar = await this.e.member.getAvatarUrl()
-    } else if (this.e.friend?.getAvatarUrl) {
-      avatar = await this.e.friend.getAvatarUrl()
-    } else {
+    // getUID 可能已将 user_id 改为被 @ 的用户，此时不能回退到发送者的头像
+    const member = this.e.group?.pickMember?.(this.e.user_id)
+    let avatar = await getAvatar(member)
+    if (!avatar && this.e.user_id !== this.e.at) {
+      avatar = await getAvatar(this.e.member) || await getAvatar(this.e.friend)
+    }
+    if (!avatar) {
       // @ts-ignore
-      avatar = this.e?.bot?.avatar
+      avatar = this.e.bot?.avatar || ''
     }
     // 写入数据
     this.e.playerCard = {
