@@ -1,61 +1,88 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="card">
-  {{include sys.playerInfo}}
-  <div class="status">
-    <div class="item">
-      <div class="value">{{card.stats.active_days}}</div>
-      <div class="label">活跃天数</div>
-    </div>
-    <div class="item">
-      <div class="value">{{card.stats.avatar_num}}</div>
-      <div class="label">获得代理人</div>
-    </div>
-    <div class="item">
-      <div class="value">{{card.stats.buddy_num}}</div>
-      <div class="label">获得邦布</div>
-    </div>
-    <div class="item">
-      <div class="value">{{card.stats.cur_period_zone_layer_count}}</div>
-      <div class="label">式舆防卫战</div>
-    </div>
-  </div>
-  <% include(sys.specialTitle, {en: 'AGENT' , cn: '代理人信息' }) %>
-    <div class="list">
-      {{each card.avatar_list char i}}
-      <div class="item rank{{char.rarity}}">
-        <div class="rank rank-icon {{char.rarity}}"></div>
-        <div class="element-icon {{char.sub_element_str}}"></div>
-        <div class="image">
-          <img src="{{char.square_icon}}" alt="">
+{{set days = card.stats.active_days ?? '—'}}
+<div class="profile" style="--digits: {{('' + days).length}}">
+  <% include(sys.templatePath + '/../panel/_roster-head.html', {
+    sys, player, avatar, gameAvatar, title: '绳匠', accent: '卡片',
+    caption: 'PROXY PROFILE', total: days, label: '活跃天数', mascot: 15
+  }) %>
+
+  <main class="collection">
+    <section class="overview">
+      {{each card.overview item}}
+      <div>
+        <div class="value">
+          {{if item.full}}
+          <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{item.value}}.png" alt="{{item.value}}" onerror="this.remove()">
+          {{/if}}
+          <strong>{{item.value ?? '—'}}</strong>
+          {{if item.rating}}
+          <% include(sys.battleRating, { sys, rating: item.rating }) %>
+          {{/if}}
+          {{if item.stars}}<span class="stars">{{item.stars}}</span>{{/if}}
         </div>
-        <div class="c-info">
-          <div class="ranks r{{char.rank}}">{{char.rank}}影</div>
-          <div class="level">等级{{char.level}}</div>
-        </div>
+        <span>{{item.label}}</span>
       </div>
       {{/each}}
-    </div>
+    </section>
 
-    <% include(sys.specialTitle, {en: 'BANGBOO' , cn: '邦布信息' }) %>
-      <div class="list">
-        {{each card.buddy_list bangboo i}}
-        <div class="item rank{{bangboo.rarity}}">
-          <div class="rank rank-icon {{bangboo.rarity}}"></div>
-          <div class="image">
-            <img src="{{bangboo.square_icon}}" alt="">
-          </div>
-          <div class="c-info">
-            <div class="ranks r{{bangboo.star}}">{{bangboo.star}}命</div>
-            <div class="level">等级{{bangboo.level}}</div>
-          </div>
+    {{set groups = [
+      { title: '代理人', items: card.avatar_list, total: card.stats.avatar_num, agents: true },
+      { title: '邦布', items: card.buddy_list, total: card.stats.buddy_num, agents: false }
+    ]}}
+    {{set tiers = ['S', 'A', 'B']}}
+    {{each groups group}}
+    <section class="agent-group {{if !group.agents}}buddies{{/if}}">
+      <div class="section-heading">
+        <h2>{{group.title}} <b>{{group.total ?? group.items.length}}</b></h2>
+        {{each tiers tier}}
+        {{set amount = group.items.filter(item => item.rarity === tier).length}}
+        {{if amount}}<div class="rank-icon {{tier}}"></div><b>{{amount}}</b>{{/if}}
+        {{/each}}
+        {{if group.items.length}}
+        <div class="hint">
+          满级 <b>{{group.items.filter(item => item.level >= 60).length}}</b>
+          {{if group.agents}}6 影 <b>{{group.items.filter(item => item.rank === 6).length}}</b>
+          {{else}}5 星 <b>{{group.items.filter(item => item.star === 5).length}}</b>{{/if}}
         </div>
+        {{/if}}
+      </div>
+
+      {{if group.items.length}}
+      <div class="agent-grid">
+        {{each group.items item}}
+        {{set name = item.name_mi18n || item.name || item.full_name_mi18n || group.title}}
+        {{set element = item.sub_element_str || item.element_str}}
+        <section class="agent-card rarity-{{item.rarity}} {{element}}">
+          <div class="portrait">
+            {{if item.square_icon}}<img src="{{item.square_icon}}" alt="" onerror="this.remove()">{{/if}}
+            {{if element}}<div class="element-icon {{element}}"></div>{{/if}}
+          </div>
+          <div class="badges">
+            <span>Lv.{{item.level}}</span>
+            {{if group.agents}}
+            <b class="cinema r{{item.rank}}">{{item.rank}}影</b>
+            {{else if item.star >= 1 && item.star <= 5}}
+            <img class="buddy-stars" src="{{@sys.currentPath}}images/role-star-{{item.star}}.png" alt="{{item.star}}星" onerror="this.replaceWith(this.alt)">
+            {{/if}}
+          </div>
+          <div class="agent-name">
+            <div class="rank-icon {{item.rarity}}"></div>
+            <span class="{{if name.length > 6}}long{{/if}}" style="--letters: {{name.length}}">{{name}}</span>
+          </div>
+        </section>
         {{/each}}
       </div>
+      {{else}}
+      <div class="empty">暂无{{group.title}}信息</div>
+      {{/if}}
+    </section>
+    {{/each}}
+  </main>
 </div>
 {{/block}}

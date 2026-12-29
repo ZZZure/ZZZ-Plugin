@@ -1,9 +1,10 @@
 import type { Mys } from '#interface'
 import { ZZZAvatarBasic } from './avatar.js'
 import { Buddy } from './bangboo.js'
+import { battleRating } from '../lib/battleRating.js'
 
 export class ZZZIndexResp {
-  stats: { active_days: number; avatar_num: number; world_level_name: string; cur_period_zone_layer_count: number; buddy_num: number; commemorative_coins_list: { num: number; name: string; sort: number; url: string; wiki_url: string }[]; achievement_count: number; climbing_tower_layer: number; next_hundred_layer: string; memory_battlefield: { rank_percent: number; total_score: number; total_star: number; zone_id: number }; stable_zone_layer_count: number; all_change_zone_layer_count: number; climbing_tower_s2: { climbing_tower_layer: number; floor_mvp_num: number }; temple_data: { level: number; sell_days: number; total_sell_temple_coin: string }; climbing_tower_s3: { layer_info: { climbing_tower_layer: number; total_score: number; icon: string }; mvp_info: { floor_mvp_num: number; rank_percent: number; display_rank: boolean } }; void_front_brief: { void_front_id: number; has_ending_record: boolean; ending_record_name: string; total_score: number; rank_percent: number }; challenge_full_s_times: number; memory_battlefield_full_stars_times: number; hadal_brief: { hadal_ver: string; hadal_brief_v2: { cur_period_zone_layer_count: number; score: number; rank_percent: number; battle_time: number; rating: string; max_score: number } } }
+  stats: Mys.Index['stats']
   avatar_list: ZZZAvatarBasic[]
   cur_head_icon_url: string
   buddy_list: Buddy[]
@@ -16,13 +17,36 @@ export class ZZZIndexResp {
     this.buddy_list = buddy_list.map(item => new Buddy(item))
   }
 
-  async get_assets() {
-    for (const avatar of this.avatar_list) {
-      await avatar.get_assets()
-    }
-    for (const buddy of this.buddy_list) {
-      await buddy.get_assets()
-    }
+  /** 新版式舆战绩在独立摘要中，旧版只返回当前层数。 */
+  get overview() {
+    const { achievement_count, hadal_brief, cur_period_zone_layer_count, memory_battlefield, void_front_brief } = this.stats
+    const shiyu = hadal_brief?.hadal_ver === 'v1' ? undefined : hadal_brief?.hadal_brief_v2
+    const score = shiyu?.score
+    const layer = shiyu?.cur_period_zone_layer_count ?? cur_period_zone_layer_count
+    return [
+      { label: '达成成就', value: achievement_count },
+      {
+        label: '式舆防卫战',
+        value: score ?? (layer == null ? undefined : `${layer} 层`),
+        rating: shiyu?.rating ? battleRating(shiyu.rating) : undefined,
+        full: score === (shiyu?.max_score || 150000)
+      },
+      {
+        label: '危局强袭战',
+        value: memory_battlefield?.total_score,
+        stars: memory_battlefield?.total_star,
+        full: memory_battlefield?.total_score === 195000
+      },
+      { label: '临界推演', value: void_front_brief?.has_ending_record ? void_front_brief.total_score : undefined }
+    ]
   }
 
+  async get_assets() {
+    // 限制首次下载的并发数。单张图片缺失时仍展示其余卡片。
+    const roster = [...this.avatar_list, ...this.buddy_list]
+    const batchSize = 8
+    for (let i = 0; i < roster.length; i += batchSize) {
+      await Promise.allSettled(roster.slice(i, i + batchSize).map(item => item.get_assets()))
+    }
+  }
 }

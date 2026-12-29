@@ -1,138 +1,142 @@
-.card {
-  margin: 0 1em;
-  .user-info {
-    margin: 0 1em;
-  }
-  .status {
+@use '../panel/roster' as r;
+@use '../panel/refresh';
+
+.profile .roster-total strong {
+  font-size: clamp(48px, calc(247px / var(--digits)), 93px);
+  line-height: 105px;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: .8fr 1.1fr 1.1fr 1fr;
+  align-items: center;
+  padding: 14px 0;
+  margin: 17px 0 4px;
+  border-radius: 15px;
+  background: linear-gradient(110deg, #292c33, #1d2026);
+  text-align: center;
+  font-size: 18px;
+  color: #c8cbd3;
+
+  > div + div { border-left: 2px solid #ffffff18; }
+
+  .value {
     display: flex;
     align-items: center;
-    background: url('./images/status.png') no-repeat center center;
-    background-size: 110% 160%;
-    aspect-ratio: 2.4;
-    overflow: hidden;
-    margin: 0 1em;
-    margin-bottom: 1.5em;
-    padding-top: 4em;
-    padding-left: 3em;
-    padding-right: 3em;
-    padding-bottom: 3.5em;
-    justify-content: space-around;
-    .item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      .value {
-        font-size: 1.8em;
-      }
-      .label {
-        font-size: 0.95em;
-        color: #e2e2e2;
-      }
+    justify-content: center;
+    gap: 10px;
+    height: 43px;
+    margin-bottom: 3px;
+    color: white;
+    font-size: 33px;
+  }
+
+  > div:first-child strong { color: r.$lime; }
+  .max-score-icon {
+    height: 43px;
+    aspect-ratio: auto;
+    & + strong { display: none; }
+  }
+
+  .battle-rating { font-size: 24px; }
+
+  .stars { font-size: 21px; color: #ffdc73; }
+}
+
+.stars {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  &::before {
+    content: '';
+    width: .84em;
+    aspect-ratio: 1;
+    background: #ffda61;
+    clip-path: polygon(50% 0, 65% 33%, 100% 37%, 74% 62%, 81% 98%, 50% 81%, 19% 98%, 26% 62%, 0 37%, 35% 33%);
+  }
+}
+
+.section-heading {
+  h2 b { color: r.$lime; margin-left: 4px; }
+  .hint {
+    font-size: 19px;
+    b:not(:last-child) { padding-right: 14px; margin-right: 9px; border-right: 2px solid #ffffff20; }
+  }
+}
+
+.agent-grid {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 11px 9px;
+}
+
+.agent-card {
+  --tone: #495060;
+  border-radius: 11px;
+  &.Electric { --tone: #4263a4; }
+  &.Ether, &.AuricInk { --tone: #8d5098; }
+  &.Ice, &.Frost { --tone: #35879b; }
+  &.Fire { --tone: #af503b; }
+  &.Physical, &.HonedEdge { --tone: #8c863d; }
+  &.Wind { --tone: #3d957e; }
+}
+
+.portrait {
+  height: 102px;
+  .element-icon { width: 24px; left: 4px; top: 4px; }
+}
+
+.badges {
+  padding: 14px 5px 5px;
+  font-size: 15px;
+  .cinema { font-size: 15px; padding: 1px 5px; }
+}
+
+.agent-name {
+  height: 33px;
+  gap: 3px;
+  .rank-icon { flex-basis: 19px; }
+  span { font-size: clamp(10px, calc(var(--name-width, 75px) / var(--letters)), 18px); }
+  .long { letter-spacing: -.06em; }
+}
+
+.buddies {
+  --name-width: 63px;
+  margin-top: 7px;
+  .agent-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .rarity-S { --tone: #9b672c; }
+  .rarity-A { --tone: #634386; }
+  .portrait {
+    height: 94px;
+    img {
+      display: block;
+      object-fit: contain;
+      height: 80%;
+      transform: translate(5px, 6px);
     }
   }
-  .list {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1em;
-    padding: 0.5em 3em;
-    margin-bottom: 1.5em;
-    .item {
-      width: 100%;
-      position: relative;
-      > * {
-        position: inherit;
-        z-index: 1;
-      }
-      &::after {
-        content: '';
-        display: block;
-        position: absolute;
-        top: 0.2em;
-        left: -0.2em;
-        width: 100%;
-        height: 100%;
-        background: rgb(138, 51, 183);
-        z-index: 0;
-      }
-      .rank {
-        position: absolute;
-        top: 0.2em;
-        left: 0.1em;
-        width: 1.5em;
-        color: white;
-        z-index: 2;
-      }
-      &.rankS {
-        &::after {
-          background: rgb(230, 119, 51);
-        }
-      }
-      &.rankB {
-        &::after {
-          background: rgb(93, 183, 249);
-        }
-      }
-      .image {
-        width: 100%;
-        aspect-ratio: 0.8;
-        background-color: #e2e2e2;
-        img {
-          width: 100%;
-          object-fit: contain;
-          display: block;
-        }
-      }
-      .c-info {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        background: rgb(0, 0, 0);
-        color: white;
-        display: flex;
-        text-align: center;
-        .ranks {
-          background: rgb(117, 117, 117);
-          padding: 0 0.2em;
-          &.r1 {
-            background: rgb(58, 116, 43);
-          }
-          &.r2 {
-            background: rgb(61, 132, 214);
-          }
-          &.r3 {
-            background: rgb(223, 118, 118);
-          }
-          &.r4 {
-            background: rgb(51, 54, 161);
-          }
-          &.r5 {
-            background: rgb(102, 127, 19);
-          }
-          &.r6 {
-            background: rgb(218, 48, 32);
-          }
-        }
-        .level {
-          flex-grow: 1;
-          flex-shrink: 1;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          text-align: center;
-        }
-      }
-      .element-icon {
-        position: absolute;
-        top: 0.2em;
-        right: 0.1em;
-        width: 1.6em;
-        background-color: #000;
-        border-radius: 50%;
-        border: solid 0.1em #000;
-        color: white;
-        z-index: 2;
-      }
+
+  .badges {
+    align-self: stretch;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 0 2px;
+    background: linear-gradient(transparent 65%, #111217ee);
+
+    span {
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding: 3px 5px 2px 4px;
+      border-bottom-right-radius: 8px;
+      background: #111319c9;
+      font-size: 12px;
+      line-height: 1.1;
     }
+  }
+
+  .buddy-stars {
+    width: 64px;
+    height: 23px;
+    object-fit: contain;
   }
 }
