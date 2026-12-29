@@ -234,8 +234,8 @@ export class ZZZPlugin extends plugin {
       scale?: number
       /** 渲染质量，取值范围为1-100，默认90 */
       quality?: number
-      /** 需要等用户头像加载或回退完成后再截图。 */
-      waitUntil?: 'networkidle0' | 'networkidle2'
+      /** 纯本地页面可在 load 后截图，远程头像仍需等待加载或回退。 */
+      waitUntil?: 'load' | 'networkidle0' | 'networkidle2'
       retType?: 'default' | 'base64' | 'msgId'
       recallMsg?: number
       beforeRender?: (options: { data: any }) => any

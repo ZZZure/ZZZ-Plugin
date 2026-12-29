@@ -37,14 +37,16 @@ git clone --depth=1 https://gitee.com/bietiaop/ZZZ-Plugin.git ./plugins/ZZZ-Plug
 
 # 功能
 
-以下所有功能前缀为：`#zzz`、`%`、`#ZZZ`、`#绝区零` 任选其一
+发送 `%帮助` 或 `%help` 查看常用指令。发送分类编号或分类名查看详细用法，例如 `%帮助1` 或 `%面板帮助`。指令前缀可换成 `#zzz`、`#ZZZ` 或 `#绝区零`。
 
-<details>
-<summary> 点击展开帮助图 </summary>
-<p align="center">
-  <img width="800" src="https://s2.loli.net/2025/06/03/8jfKHbOkMXgxVu7.jpg" title="帮助图片">
-</p>
-</details>
+| 分类 | 详细用法 | 分类 | 详细用法 |
+| --- | --- | --- | --- |
+| 角色面板 | `%帮助1` | 日常查询 | `%帮助2` |
+| 抽卡与卡池 | `%帮助3` | 挑战战绩 | `%帮助4` |
+| 群内排名 | `%帮助5` | 角色攻略 | `%帮助6` |
+| 挑战提醒 | `%帮助7` | 实用工具 | `%帮助8` |
+
+机器人主人还可发送 `%帮助9` 查看插件设置，或发送 `%帮助10` 查看排名、提醒、攻略和角色图管理指令。
 
 ## 自定义评分权重、伤害计算
 
@@ -71,7 +73,7 @@ git clone --depth=1 https://gitee.com/bietiaop/ZZZ-Plugin.git ./plugins/ZZZ-Plug
 
 **角色名称** 可以是 [米游社绳网情报站](https://baike.mihoyo.com/zzz/wiki/channel/map/2/43) 中显示的代理人 `简称` 或 `全称`，也可以是 [插件数据 PartnerId2Data](resources/map/PartnerId2Data.json) 中的 `name` 或 `full_name`。四个路径依序检测，取第一个存在的路径中的面板图
 
-若要查看或者批量删除自定义面板图，请发送指令 `%帮助` 进行查看如何使用相关指令。
+发送 `%查看雅面板图` 浏览图片，角色名可替换。机器人主人可通过 `%帮助10` 查看上传和批量删除方法。增删图片后编号会变化，请重新查看列表再操作。
 
 ## 验证码
 

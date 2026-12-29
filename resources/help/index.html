@@ -1,33 +1,79 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="card">
-  <% include(sys.specialTitle, {en: 'HELP' , cn: '绝区零帮助' }) %>
-    {{each helpData help i}}
-    <div class="part">
-      <div class="title">
-        <div class="element-icon {{help.icon}}"></div>
-        <div class="content">{{help.title}}</div>
-      </div>
-      <div class="list">
-        {{each help.items item j}}
-        <div class="item">
-          <div class="name {{item?.needSK ? 'sk' : item?.needCK ? 'ck' : ''}}">{{item.title}}</div>
-          <div class="commands">
-            {{each item.commands command k}}
-            <span class="command">{{command}}</span>
-            {{/each}}
-          </div>
-          <div class="desc">{{item.desc}}</div>
-        </div>
-        {{/each}}
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>COMMAND GUIDE</span>
+  </div>
+  {{if section}}
+  <h1>{{section.title}}</h1>
+  <div class="subtitle">
+    <b>%帮助{{section.id}}</b> 发送 <b>%帮助</b> 返回目录
+  </div>
+  {{else}}
+  <h1>绝区零<span>帮助</span></h1>
+  <div class="subtitle">
+    指令前缀 <b>%</b> <b>#zzz</b> <b>#绝区零</b>
+  </div>
+  {{/if}}
+  <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/11.png" alt="">
+</header>
+
+{{if section}}
+<main class="details">
+  <div class="tip">
+    <div class="element-icon {{section.icon}}"></div>
+    <span>{{section.tip}}</span>
+  </div>
+  <div class="commands">
+    {{each section.items item}}
+    <div class="entry">
+      <div class="command"><span>%</span>{{item.command}}</div>
+      <div class="usage">
+        {{item.description}}
+        {{if item.hint}}<div class="hint">{{item.hint}}</div>{{/if}}
       </div>
     </div>
     {{/each}}
-
-</div>
+  </div>
+</main>
+{{else}}
+<main class="directory">
+  <div class="guide">
+    <h2>常用指令</h2>
+    <div>查看详情可发 <b>%帮助1</b> 或 <b>%面板帮助</b></div>
+  </div>
+  <div class="categories">
+    {{each categories category}}
+    <section>
+      <div class="category-title">
+        <div class="element-icon {{category.icon}}"></div>
+        <h3>{{category.title}}</h3>
+        <div class="shortcut">%帮助{{category.id}}</div>
+      </div>
+      {{each category.items item}}
+      <div class="quick">
+        <div class="command"><span>%</span>{{item.command}}</div>
+        <div class="label">{{item.label}}</div>
+      </div>
+      {{/each}}
+    </section>
+    {{/each}}
+  </div>
+  {{if management.length}}
+  <div class="management">
+    <h3>主人专用</h3>
+    {{each management category}}
+    <div><span class="shortcut">%帮助{{category.id}}</span>{{category.title}}</div>
+    {{/each}}
+  </div>
+  {{/if}}
+  <div class="note">示例中的「雅」可换成其他角色名或别名</div>
+</main>
+{{/if}}
 {{/block}}
