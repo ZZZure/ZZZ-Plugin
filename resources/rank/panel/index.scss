@@ -323,7 +323,7 @@ small {
   gap: 8px;
   padding-left: 14px;
   small b { color: #fff; margin-right: 5px; }
-  strong { font-size: 20px; }
+  strong { font-size: clamp(14px, calc(126px / var(--letters)), 20px); }
   > small { margin: auto; }
 }
 

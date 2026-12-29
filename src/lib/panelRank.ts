@@ -96,7 +96,9 @@ function rankEntry(id: number, uid: string, player: Player) {
     paintingColor: panel.vertical_painting_color,
     weapon: weapon && { id: weapon.id, name: weapon.name, star: weapon.star, level: weapon.level },
     sets: panel.equip_sets,
-    score, grade: panel.equip_comment,
+    score,
+    equipped: !!panel.equip?.length,
+    grade: panel.equip?.some(disc => typeof disc.score === 'number') ? panel.equip_comment : undefined,
     damage: mainDamage(panel)
   }
 }

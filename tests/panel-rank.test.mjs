@@ -587,6 +587,19 @@ test('missing or failing group photos leave the registered game avatar and local
   assert.equal(result.portrait, 'role-1091')
 })
 
+test('unequipped drives keep the numeric score without implying a C grade', async () => {
+  const { panels, event, registerPanelRank, getPanelRank } = await ranking()
+  await registerPanelRank(event, '10000001')
+  const role = { ...panel(0), equip_comment: 'C' }
+  panels.set('10000001', [role])
+  const row = async () => (await getPanelRank(event, 1091, 1)).list[0]
+  assert.equal((await row()).equipped, false)
+  assert.equal((await row()).grade, undefined)
+  role.equip.push({ score: 0 })
+  assert.equal((await row()).grade, 'C')
+  assert.equal((await row()).score, 0)
+})
+
 test('a sender-only adapter never supplies another player’s image, and hung lookups time out', async () => {
   const { event, update, panels, getPanelRank } = await ranking({
     setTimeout: callback => setTimeout(callback, 5)

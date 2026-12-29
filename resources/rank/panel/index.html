@@ -70,7 +70,7 @@
         {{if icons[row.weapon.id]}}<img src="{{icons[row.weapon.id]}}" alt="">{{/if}}
       </div>
       <div class="weapon-info">
-        <strong>{{row.weapon.name}}</strong>
+        <strong style="--letters: {{row.weapon.name?.length || 1}}">{{row.weapon.name}}</strong>
         <small><b>{{row.weapon.star}}阶</b> Lv.{{row.weapon.level}}</small>
       </div>
       {{else}}
@@ -79,16 +79,23 @@
     </div>
     <div class="equipment">
       {{if skill}}
-      <div class="score"><span class="grade {{row.grade}}"><span class="comment">{{row.grade}}</span></span>{{row.score.toFixed(2)}}</div>
+      <div class="score">
+        {{if row.grade}}<span class="grade {{row.grade}}"><span class="comment">{{row.grade}}</span></span>{{/if}}
+        {{row.score.toFixed(2)}}
+      </div>
       {{/if}}
       <div class="sets {{skill ? 'compact' : ''}}">
+        {{if !row.equipped}}未装配
+        {{else if !row.grade}}暂无评分
+        {{else if !row.sets.length}}无套装效果
+        {{else}}
         {{each row.sets suit}}<div>{{suit[0]}} <b>×{{suit[1]}}</b></div>{{/each}}
-        {{if !row.sets.length}}无套装效果{{/if}}
+        {{/if}}
       </div>
     </div>
     <div class="result">
       <div class="value {{row.value.length > 9 ? 'wide' : ''}}">
-        {{if !skill}}<span class="grade {{row.grade}}"><span class="comment">{{row.grade}}</span></span>{{/if}}
+        {{if !skill && row.grade}}<span class="grade {{row.grade}}"><span class="comment">{{row.grade}}</span></span>{{/if}}
         {{row.value}}
       </div>
       <div class="track"><i style="width: {{row.percentage}}%"></i></div>
