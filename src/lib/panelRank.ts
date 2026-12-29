@@ -69,11 +69,6 @@ function rankEntry(id: number, uid: string, player: Player) {
   const score = panel.equip_score
   if (!Number.isFinite(score)) return
   const { weapon } = panel
-  const sets = new Map<string, number>()
-  for (const item of panel.equip || []) {
-    const name = item.equip_suit?.name
-    if (name) sets.set(name, (sets.get(name) || 0) + 1)
-  }
   return {
     ...player, uid,
     initial: Array.from(player.nickname)[0],
@@ -81,7 +76,7 @@ function rankEntry(id: number, uid: string, player: Player) {
     rank: panel.rank,
     element: panel.sub_element_str || panel.element_str,
     weapon: weapon && { id: weapon.id, name: weapon.name, star: weapon.star, level: weapon.level },
-    sets: [...sets].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]),
+    sets: panel.equip_sets,
     score, grade: panel.equip_comment,
     damage: mainDamage(panel)
   }

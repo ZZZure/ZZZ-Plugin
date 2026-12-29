@@ -1,0 +1,104 @@
+{{set name = charData.full_name_mi18n || charData.name_mi18n}}
+<header class="profile">
+  <div class="portrait">
+    <div class="splash">ZZZ</div>
+    {{if charData.role_icon}}<img src="{{charData.role_icon}}" alt="" onerror="this.remove()">{{/if}}
+    <div class="skills">
+      {{set skillSlots = [
+        {id: 0, icon: 'basic'}, {id: 2, icon: 'dodge'}, {id: 5, icon: 'assist'},
+        {id: 1, icon: 'special'}, {id: 3, icon: 'chain'}, {id: 4, icon: 'core'}
+      ]}}
+      {{each skillSlots slot}}
+      <div class="skill">
+        <div class="skill-icon {{slot.icon}}"></div>
+        <b>{{charData.skills[slot.id].level}}</b>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+
+  <div class="details">
+    <div class="brand">
+      <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+      {{title}}
+      <span>UID {{uid}}</span>
+    </div>
+    <div class="agent">
+      <h1 style="--letters: {{name.length}}">{{name}}</h1>
+      <div class="rank-icon {{charData.rarity}}"></div>
+      <div class="element-icon {{charData.sub_element_str || charData.element_str}}"></div>
+    </div>
+    <div class="identity">
+      <b>Lv.{{charData.level}}</b>
+      <span class="cinema r{{charData.rank}}">{{charData.rank}}影</span>
+      <span class="faction">{{charData.camp_name_mi18n}}</span>
+    </div>
+
+    {{set props = charData.basic_properties}}
+    {{set profession = charData.avatar_profession}}
+    {{set attributes = [
+      {key: 'hpmax', name: '生命值', id: 11102},
+      profession === 7 ? {key: 'laceration', name: '锐暴伤害', color: 'yellow'} : {key: 'attack', name: '攻击力', id: 12102},
+      {key: 'def', name: '防御力', id: 13102},
+      {key: 'breakstun', name: '冲击力', id: 12202},
+      {key: 'crit', name: '暴击率', id: 20103},
+      {key: 'critdam', name: '暴击伤害', id: 21103},
+      {key: 'elementabnormalpower', name: '异常掌控', id: 31402},
+      {key: 'elementmystery', name: '异常精通', id: 31203},
+      profession === 6 ? {key: 'sheerforce', name: '贯穿力', color: 'yellow'} : {key: 'penratio', name: '穿透率', id: 23103},
+      profession === 6 ? {key: 'adrenalineaccumulate', name: '闪能自动累积', color: 'white'}
+        : profession === 7 ? {key: 'sharpnessaccumulate', name: '锐能自动累积', color: 'white'}
+        : {key: 'sprecover', name: '能量自动回复', id: 30502},
+      props.dmgbonus && {key: 'dmgbonus', name: props.dmgbonus.property_name, id: props.dmgbonus.property_id + '03'}
+    ]}}
+    {{set detailed = attributes.some(attr => attr && props[attr.key]?.base)}}
+    <div class="attributes">
+      <div class="attribute labels">
+        <span>角色属性</span><span>{{if detailed}}基础{{/if}}</span><span>{{if detailed}}加成{{/if}}</span><span>合计</span>
+      </div>
+      {{each attributes attr}}
+      {{if attr}}
+      {{set prop = props[attr.key]}}
+      {{set withBonus = prop?.base && prop.add && +prop.add.replace('%', '')}}
+      <div class="attribute">
+        <div class="label {{attr.color || charData.get_label(attr.id)}}">
+          {{if attr.key === 'dmgbonus'}}
+          <div class="element-icon {{charData.element_str}}"></div>
+          {{else}}
+          <div class="prop-icon {{attr.key}}"></div>
+          {{/if}}
+          {{attr.name}}
+        </div>
+        <span class="base">{{if withBonus}}{{prop.base}}{{/if}}</span>
+        <span class="bonus">{{if withBonus}}+{{prop.add}}{{/if}}</span>
+        <b>{{prop ? prop.final : 0}}</b>
+      </div>
+      {{/if}}
+      {{/each}}
+    </div>
+
+    {{set weapon = charData.weapon}}
+    {{if weapon}}
+    <div class="engine">
+      {{if weapon.square_icon}}<img src="{{weapon.square_icon}}" alt="" onerror="this.remove()">{{/if}}
+      <div class="engine-info">
+        <div class="engine-name">
+          <div class="rarity-icon {{weapon.rarity}}"></div>
+          <span>{{weapon.name}}</span>
+        </div>
+        <div class="engine-level">
+          Lv.{{weapon.level}}
+          <div class="stars star{{weapon.star}}"></div>
+        </div>
+        <div class="engine-props">
+          {{each weapon.main_properties.concat(weapon.properties) prop}}
+          <span>{{prop.property_name}} <b>{{prop.base}}</b></span>
+          {{/each}}
+        </div>
+      </div>
+    </div>
+    {{else}}
+    <div class="engine empty">未装备音擎</div>
+    {{/if}}
+  </div>
+</header>

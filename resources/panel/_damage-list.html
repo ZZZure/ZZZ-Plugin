@@ -1,0 +1,18 @@
+<div class="records damage-list">
+  <div class="record labels">
+    <span>#</span><span>技能类型</span><span>暴击伤害</span><span>期望伤害</span>
+  </div>
+  {{each damages entry index}}
+  {{set active = selected === index}}
+  <div class="record {{if active}}featured{{/if}}">
+    <span class="index">{{index < 9 ? '0' : ''}}{{index + 1}}</span>
+    <span class="skill-name">{{entry.skill.name}}{{if active}}<small>{{badge}}</small>{{/if}}</span>
+    <b>{{entry.result.critDMG ? entry.result.critDMG.toLocaleString('en-US', {maximumFractionDigits: 0}) : '—'}}</b>
+    <b>{{entry.result.expectDMG.toLocaleString('en-US', {maximumFractionDigits: 0})}}</b>
+  </div>
+  {{/each}}
+</div>
+<div class="notes no-zzz-font">
+  <div>按敌人等级 {{charData.level}}、1 级基础防御力 50、有对应弱点计算，不计失衡易伤。</div>
+  <div>发送 <b>%{{charData.name_mi18n}}伤害 + 序号</b> {{action}}，例如 <b>%{{charData.name_mi18n}}伤害1</b></div>
+</div>

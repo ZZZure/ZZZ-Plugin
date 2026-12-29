@@ -295,6 +295,8 @@ export class ZZZPlugin extends plugin {
             resourcesPath: resPath,
             // 当前渲染的路径
             currentPath: renderPathFull,
+            // 云崽按字符串编译模板，include 需要模板所在目录的本地绝对路径。
+            templatePath: path.resolve(resourcesPath, renderPathDir),
             /**
              * 下面两个模块的作用在于，你可以在你的布局文件中使用这两个模块，就可以显示用户信息和特殊标题，使用方法如下：
              * 1. 展示玩家信息：首先你要在查询的时候调用`this.getPlayerInfo()`，这样，玩家数据就会保存在`e.playerCard`中，然后你就可以在布局文件中使用`{{include sys.playerInfo}}`来展示玩家信息。

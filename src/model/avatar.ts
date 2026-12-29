@@ -344,6 +344,11 @@ export class ZZZAvatarInfo {
     return this._damages = avatar_calc(this)?.calc()
   }
 
+  /** 面板标记与角色排名、伤害详情共用同一主技能。 */
+  get main_skill() {
+    return avatar_calc(this)?.find_main_skill()
+  }
+
   get showInPanelBuffs() {
     return avatar_calc(this)?.calc_showInPanel_buffs()
   }
@@ -424,6 +429,16 @@ export class ZZZAvatarInfo {
       }
     })
     return result
+  }
+
+  /** 面板和群排名共用，按实际装备件数展示已生效的套装。 */
+  get equip_sets() {
+    const sets = new Map<string, number>()
+    for (const item of this.equip || []) {
+      const name = item.equip_suit?.name
+      if (name) sets.set(name, (sets.get(name) || 0) + 1)
+    }
+    return [...sets].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
   }
 
   /** 词条统计 */

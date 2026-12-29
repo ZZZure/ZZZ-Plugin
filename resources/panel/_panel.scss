@@ -1,0 +1,355 @@
+@charset "UTF-8";
+@use 'colors';
+
+$ink: #101114;
+$accent: #e3ff38;
+$cyan: #60f3d6;
+$muted: #afb1b8;
+$gold: #ffce60;
+$dots: radial-gradient(#ffffff12 1.4px, transparent 1.6px) 0 0 / 8px 8px;
+$shadow: inset 0 0 0 1px #ffffff13, 0 4px 0 #070709;
+
+body {
+  width: 960px;
+  font-size: 21px;
+}
+
+.container {
+  overflow: hidden;
+  background: $ink;
+  border-bottom: 8px solid $accent;
+  b, h1, h2, h3 { font-weight: normal; }
+  .copyright {
+    padding: 2px 0 18px;
+    font-size: 16px;
+    color: #8a8b94;
+  }
+}
+
+// 代理人立绘与技能
+.profile {
+  display: grid;
+  grid-template-columns: 50% 50%;
+  background: $dots, linear-gradient(125deg, #373843, #17181e 65%, #282931);
+}
+
+.portrait {
+  position: relative;
+  background: repeating-linear-gradient(114deg, transparent 0 13px, #0b0c10 13px 23px);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 74%, #101114dd 92%, $ink);
+  }
+
+  img {
+    position: absolute;
+    inset: 12px 0 0;
+    width: 100%;
+    height: calc(100% - 12px);
+    object-fit: cover;
+    object-position: center top;
+    filter: drop-shadow(-6px 0 #0a0a0e) drop-shadow(-4px 0 white);
+  }
+}
+
+.splash {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(#13151a36 1.6px, transparent 1.8px) 0 0 / 9px 9px,
+    linear-gradient(135deg, #fcff92, $accent 50%, #a0d103);
+  clip-path: polygon(0 0, 100% 0, 78% 29%, 96% 23%, 68% 60%, 88% 54%, 55% 100%, 0 100%);
+  font-size: 343px;
+  color: #10111436;
+  letter-spacing: -45px;
+  text-indent: -62px;
+}
+
+.skills {
+  position: absolute;
+  inset: auto 22px 19px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 1;
+}
+
+.skill {
+  display: grid;
+  justify-items: center;
+  background: #101114;
+  border-radius: 40px;
+  width: 60px;
+  padding: 2px 0 5px;
+  box-shadow: inset 0 0 0 2px #ffffff40, 0 3px 0 #0009;
+  .skill-icon { width: 51px; }
+  b {
+    font-size: 24px;
+    line-height: 1;
+    color: white;
+  }
+}
+
+// 角色信息
+.details {
+  min-width: 0;
+  position: relative;
+  padding: 23px 24px 20px 18px;
+  background: linear-gradient(90deg, #18191e, transparent 48%);
+}
+
+.brand, .agent, .identity, .label, .engine, .engine-name, .engine-level, .engine-props {
+  display: flex;
+  align-items: center;
+}
+
+.brand {
+  font-size: 19px;
+  color: $accent;
+  transform: skew(-8deg);
+  letter-spacing: .03em;
+  img { height: 31px; margin-right: 10px; }
+  span {
+    margin-left: auto;
+    font-size: 17px;
+    color: #cdced4;
+  }
+}
+
+.agent {
+  gap: 12px;
+  margin: 9px 0;
+  min-height: 70px;
+  h1 {
+    font-size: clamp(24px, 314px / var(--letters), 57px);
+    line-height: 1.15;
+    transform: skew(-9deg);
+    text-shadow: 4px 5px #000;
+    overflow-wrap: anywhere;
+    margin-right: 9px;
+  }
+  .rank-icon, .element-icon { flex: 0 0 42px; }
+  .element-icon { flex-basis: 37px; }
+}
+
+.identity {
+  gap: 11px;
+  transform: skew(-7deg);
+  .cinema, b {
+    border-radius: 5px;
+    padding: 1px 11px;
+    font-size: 20px;
+  }
+  .cinema {
+    @include colors.cinema;
+    text-shadow: 0 1px 2px #0006;
+  }
+  b {
+    background: $accent;
+    color: $ink;
+  }
+  .faction {
+    font-size: 19px;
+    color: #dcdde2;
+    margin-left: 4px;
+  }
+}
+
+// 角色属性和音擎
+.attributes {
+  margin: 17px 0 14px;
+  background: #15161beb;
+  border-radius: 13px;
+  box-shadow: $shadow;
+  overflow: hidden;
+}
+
+.attribute {
+  display: grid;
+  grid-template-columns: 1fr 66px 76px 92px;
+  padding: 0 14px;
+  align-items: center;
+  min-height: 35px;
+  text-align: right;
+  &:nth-child(even) { background: #ffffff09; }
+  > :first-child { text-align: left; }
+  .label {
+    font-size: 19px;
+    color: #bfc1c9;
+    gap: 7px;
+    &.white { color: white; }
+    &.blue { color: #71baff; }
+    &.yellow { color: $gold; }
+    .prop-icon, .element-icon { flex: 0 0 22px; }
+  }
+  .base, .bonus { font-size: 16px; }
+  .base { color: $muted; }
+  .bonus { color: rgb(96, 201, 124); }
+  b { font-size: 22px; }
+}
+
+.labels {
+  font-size: 17px;
+  color: #b8bbc6;
+  background: #08090c;
+}
+
+.engine {
+  background:
+    linear-gradient(111deg, #ffffff0c 25%, transparent 25.2%),
+    linear-gradient(105deg, #40414b, #24252c 70%);
+  box-shadow: $shadow;
+  border-radius: 14px;
+  padding: 7px 12px 7px 5px;
+  min-height: 119px;
+  gap: 8px;
+  img {
+    width: 113px;
+    filter: drop-shadow(0 4px 3px #0007);
+  }
+}
+
+.engine-info { flex: 1; }
+
+.engine-name {
+  font-size: 24px;
+  gap: 7px;
+  line-height: 1.16;
+  .rarity-icon { flex: 0 0 33px; }
+}
+
+.engine-level {
+  gap: 11px;
+  font-size: 18px;
+  color: white;
+  margin: 3px 0 8px;
+  .stars {
+    width: 86px;
+    height: 23px;
+    background: center / contain no-repeat;
+    @for $i from 0 through 5 {
+      &.star#{$i} { background-image: url('./images/star/#{$i}.png'); }
+    }
+  }
+}
+
+.engine-props {
+  flex-wrap: wrap;
+  column-gap: 14px;
+  color: #c4c6ce;
+  font-size: 17px;
+  b { color: white; font-size: 20px; }
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #91939e;
+  background: repeating-linear-gradient(120deg, #191a1f 0 10px, #1e1f25 10px 20px);
+}
+
+// 驱动盘与伤害区共用分区标题
+section { padding: 0 22px 24px; }
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 28px;
+  margin: 0 -22px 18px;
+  background: $accent;
+  color: $ink;
+  min-height: 56px;
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 auto;
+    width: 115px;
+    height: 9px;
+    background: repeating-linear-gradient(115deg, transparent 0 10px, $ink 10px 20px);
+  }
+  h2 { flex: none; font-size: 33px; transform: skew(-9deg); }
+  > span {
+    flex: none;
+    font-size: 21px;
+    transform: skew(-9deg);
+    color: #101114a6;
+  }
+}
+
+.rule, .context {
+  margin-left: auto;
+  font-size: 18px;
+  text-align: right;
+  padding-right: 24px;
+  b {
+    display: inline-block;
+    background: $ink;
+    color: white;
+    border-radius: 5px;
+    padding: 2px 10px;
+    margin-left: 5px;
+    transform: skew(-7deg);
+  }
+}
+
+// 伤害明细
+.records {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1b1c22;
+  box-shadow: $shadow;
+  & + .records { margin-top: 16px; }
+}
+
+.record {
+  display: grid;
+  align-items: center;
+  text-align: right;
+  gap: 14px;
+  padding: 7px 24px;
+  min-height: 43px;
+  &:nth-child(even) { background: #ffffff09; }
+  b { font-size: 23px; }
+  b:last-child { color: $cyan; }
+  &.labels {
+    background: #32333b;
+    font-size: 19px;
+  }
+  &.featured {
+    background: linear-gradient(90deg, #3c4324, #2b2d20);
+    box-shadow: inset 5px 0 0 $accent;
+    b:last-child { color: $accent; }
+  }
+}
+
+.damage-list .record {
+  grid-template-columns: 46px 1fr 22% 22%;
+  > :first-child { text-align: center; }
+  > :nth-child(2) { text-align: left; }
+  .index { color: #9295a0; transform: skew(-7deg); }
+  .skill-name { color: #edeef2; }
+  small {
+    display: inline-block;
+    background: $accent;
+    color: $ink;
+    font-size: 15px;
+    padding: 1px 7px;
+    margin-left: 12px;
+    border-radius: 4px;
+    transform: skew(-7deg);
+  }
+}
+
+.notes {
+  text-align: center;
+  margin-top: 22px;
+  line-height: 1.65;
+  font-size: 18px;
+  color: #b3b5c0;
+  b { color: $accent; }
+}
