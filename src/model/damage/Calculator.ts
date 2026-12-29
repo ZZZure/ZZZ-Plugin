@@ -266,6 +266,13 @@ export class Calculator {
     return this.skills.find(skill => skill[key] === value)
   }
 
+  /** 角色排名和伤害详情共用。RZ0 等隐藏分段不能代替完整终结技。 */
+  find_main_skill() {
+    return this.find_skill('isMain', true)
+      || this.skills.find(s => !s.isHide && s.type === 'RZ')
+      || this.skills.find(s => !s.isHide && (s.type.startsWith('RZ') || s.name.startsWith('终结技')))
+  }
+
   /**
    * 计算已注册的技能伤害
    * @param type 技能类型名
@@ -654,7 +661,7 @@ export class Calculator {
     skill?: skill['type'] | skill
   ): { add: B, del: B, damage: damage, difference: number }[][] {
     if (!skill) {
-      skill = this.find_skill('isMain', true) // 主技能
+      skill = this.find_main_skill()
         || this.calc().sort((a, b) => b.result.expectDMG - a.result.expectDMG)[0]?.skill // 伤害最高技能
     } else if (typeof skill === 'string') {
       const MySkill = this.find_skill('type', skill)

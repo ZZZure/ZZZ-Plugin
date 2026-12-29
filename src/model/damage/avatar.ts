@@ -188,7 +188,8 @@ async function importFile(type: 'weapon' | 'set', name: string, isWatch = false)
   }
 }
 
-init()
+// 首次查询群排名时，确保伤害和自定义评分规则都已加载。
+export const damageReady = init()
 
 const weakMapCalc = new WeakMap<ZZZAvatarInfo, Calculator>()
 
