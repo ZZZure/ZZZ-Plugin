@@ -101,6 +101,7 @@ const sections: HelpSection[] = [
       { command: '雅攻略', label: '养成攻略', description: '查询默认来源的攻略', hint: '%雅攻略2 指定来源，范围 1 至 ' + guides.guideMaxNum },
       { command: '雅天赋', label: '技能倍率', description: '查看满级天赋，也可用 %雅技能' },
       { command: '雅影画', label: '意象影画', description: '查看各阶影画效果', hint: '%雅命座  %雅意象  %雅意象影画' },
+      { command: '雅影画图', description: '单独发送该角色的满影原图' },
       { command: '雅攻略0', description: '查看攻略合集，也可用 %雅攻略all' },
       { command: '攻略帮助', description: '查看各攻略来源及编号' },
       { command: '更新雅攻略', description: '重新获取攻略，适用于内容过期或有误' },

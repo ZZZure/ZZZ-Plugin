@@ -29,7 +29,7 @@ const sample = {
 }
 
 async function fixture(artwork) {
-  const context = vm.createContext({})
+  const context = vm.createContext({ segment: { image: file => ({ type: 'image', file }) } })
   const files = new Map()
   const reads = [], assets = [], requests = []
   const panels = [{ id: 1011, vertical_painting_color: '#c8e16c' }, { id: 1091, vertical_painting_color: '#05777a' }]
@@ -48,7 +48,10 @@ async function fixture(artwork) {
       reply(msg) { this.output = msg }
     } },
     'lib/db.js': { getPanelData: uid => { reads.push(uid); return panels } },
-    'lib/convert.js': { char: { aliasToName: v => v, nameToId: v => v === '雅' ? sample.id : null } },
+    'lib/convert.js': { char: {
+      aliasToName: v => v, nameToId: v => v === '雅' ? sample.id : null,
+      aliasToId: v => ['雅', '星见雅'].includes(v) ? sample.id : null
+    } },
     'lib/download.js': {
       getNanokaCharacter: async id => { requests.push(id); return sample },
       getSquareAvatar: async id => { assets.push(id); return 'avatar.webp' },
@@ -80,9 +83,9 @@ async function fixture(artwork) {
   const root = load('apps/wiki.js')
   await root.link((key, ref) => load(key.startsWith('.') ? path.posix.join(path.posix.dirname(ref.identifier), key) : key))
   await root.evaluate()
-  const run = async (name, user) => {
+  const run = async (name, user, alias = '雅') => {
     const app = new root.namespace.Wiki()
-    app.e = { msg: '#zzz雅' + name, user }
+    app.e = { msg: '#zzz' + alias + name, user }
     const rule = app.rule.find(r => new RegExp(r.reg).test(app.e.msg))
     assert.ok(rule)
     await app[rule.fnc]()
@@ -122,6 +125,24 @@ test('影画别名、主题色与满影图下载失败时的头像回退', async
     assert.equal(result.data.agent.theme, undefined)
   }
   assert.deepEqual(reads, ['10000001'])
+})
+
+test('影画图仅发送本地满影原图，不请求角色详情、面板、头像或二次渲染', async () => {
+  const raw = 'Mindscape_1091_3.webp'
+  const { run, reads, assets, requests } = await fixture(raw)
+  for (const [alias, cmd] of [['雅', '影画图'], ['星见雅', '影画图'], ['雅', '意象影画图']]) {
+    assert.deepEqual(await run(cmd, user, alias), { type: 'image', file: raw })
+  }
+  assert.match(await run('影画图', user, '无此角色'), /未找到/)
+  assert.deepEqual(assets, [raw, raw, raw])
+  assert.deepEqual(requests, [])
+  assert.deepEqual(reads, [])
+  assert.match(await (await fixture()).run('影画图'), /无法获取雅的影画图/)
+
+  const detail = await run('影画', user)
+  assert.equal(detail.file, 'cinema/index.html')
+  assert.equal(detail.data.agent.artwork, 'data:image/webp;base64,V0VCUA==')
+  assert.deepEqual(requests, [1091, [raw, 'base64']])
 })
 
 test('自定义技能等级顺序正确，合并同一段的伤害与失衡，核心技兼容 0 和字母', async () => {

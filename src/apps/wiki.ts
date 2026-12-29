@@ -1,6 +1,7 @@
 import { getNanokaCharacterData, isSkillLevelLegal } from '../lib/nanoka.js'
-import type { Character } from '../model/nanoka/character.js'
+import { type Character, getCinemaImage } from '../model/nanoka/character.js'
 import type { SkillMove } from '../model/nanoka/skill.js'
+import { char } from '../lib/convert.js'
 import { getPanelData } from '../lib/db.js'
 import { panelTheme } from '../lib/panelTheme.js'
 import { getMapData } from '../utils/file.js'
@@ -42,6 +43,7 @@ const elements = getMapData('ElementData')
 const renderOptions = { scale: 0.65, quality: 89, waitUntil: 'load' } as const
 const skillsCommand = new RegExp(`${rulePrefix}(.*)(?:天赋|技能)(.*)$`)
 const cinemaCommand = new RegExp(`${rulePrefix}(.*?)(?:意象影画|意象|影画|命座)$`)
+const cinemaImageCommand = new RegExp(`${rulePrefix}(.+?)(?:意象)?影画图$`)
 type SkillSection = { name: string, icon: string, level: number, moves: SkillMove[] }
 
 export class Wiki extends ZZZPlugin {
@@ -52,6 +54,10 @@ export class Wiki extends ZZZPlugin {
       event: 'message',
       priority: _.get(settings.getConfig('priority'), 'wiki', 70),
       rule: [
+        {
+          reg: cinemaImageCommand.source,
+          fnc: 'cinemaImage'
+        },
         {
           reg: skillsCommand.source,
           fnc: 'skills'
@@ -154,6 +160,16 @@ export class Wiki extends ZZZPlugin {
       })
     }
     await this.render('skills/index.html', { agent: this.profile(charData), sections }, renderOptions)
+  }
+
+  async cinemaImage() {
+    const name = this.e.msg.match(cinemaImageCommand)?.[4]?.trim()
+    if (!name) return false
+    const id = char.aliasToId(name)
+    if (!id) return this.reply(`未找到${name}的数据`)
+    const image = await getCinemaImage(id)
+    if (!image) return this.reply(`暂时无法获取${name}的影画图`)
+    return this.reply(segment.image(image))
   }
 
   async cinema() {
