@@ -1,0 +1,185 @@
+$ink: #101114;
+$muted: #b7bbc6;
+$accent: var(--panel-accent, #e3ff38);
+$light: var(--panel-light, #60f3d6);
+$base: var(--panel-base, $accent);
+$dots: radial-gradient(#ffffff10 1.4px, transparent 1.6px) 0 0 / 8px 8px;
+$surface: linear-gradient(110deg, #272930, #1e2026 85%);
+$shadow: inset 0 1px #ffffff12, 0 3px #08090b;
+$body: system-ui, 'Microsoft YaHei', sans-serif;
+
+html, .container { background: $ink; }
+body { width: 1040px; font-size: 21px; }
+.container {
+  overflow: hidden;
+  color: #f6f7fa;
+  b, h1, h2, h3 { font-weight: normal; }
+}
+
+.agent-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: 208px;
+  padding: 0 36px;
+  overflow: hidden;
+  background: linear-gradient(115deg, #1b1d24, transparent 70%), $dots, #25272f;
+  border-bottom: 5px solid $accent;
+}
+
+.art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 50%;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(#14151f35 1.5px, transparent 1.8px) 0 0 / 9px 9px,
+      linear-gradient(125deg, var(--panel-light, #f7ff9c), $base 60%, var(--panel-shade, #a6d208));
+    clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    height: 100%;
+    width: 37px;
+    left: 2%;
+    transform: skewX(-29deg);
+    background: linear-gradient(90deg, $accent 6px, transparent 6px 14px, $accent 14px 32px, transparent 32px);
+  }
+  .mark {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+    font: 250px/.85 'zzz', sans-serif;
+    color: #11131c32;
+    letter-spacing: -.09em;
+    text-indent: .06em;
+  }
+  img {
+    position: absolute;
+    z-index: 1;
+    filter: drop-shadow(-5px 0 #11131b) drop-shadow(-3px 0 white);
+    object-fit: contain;
+  }
+  .portrait {
+    width: 312px;
+    height: 312px;
+    top: -37px;
+    right: 70px;
+    mask-image: linear-gradient(90deg, transparent, black 10%, black 88%, transparent);
+  }
+}
+
+.brand, .identity, .traits, .traits b {
+  display: flex;
+  align-items: center;
+}
+
+.agent-info {
+  width: 496px;
+  .brand {
+    width: fit-content;
+    font-size: 20px;
+    letter-spacing: 1px;
+    gap: 12px;
+    color: $accent;
+    img { width: 36px; }
+    span {
+      color: $ink;
+      padding: 3px 12px;
+      line-height: 1.1;
+      font-size: 18px;
+      letter-spacing: 0;
+      border-radius: 5px;
+      background: $accent;
+    }
+  }
+  .brand, h1 { transform: skewX(-8deg); }
+  .identity { gap: 16px; height: 94px; }
+  h1 {
+    font-size: clamp(29px, calc(415px / var(--letters)), 66px);
+    letter-spacing: .01em;
+    text-shadow: 3px 5px #090a0d;
+    white-space: nowrap;
+  }
+  .rank-icon { width: 49px; flex-shrink: 0; }
+  .traits {
+    gap: 11px;
+    color: #d9dbe1;
+    font-size: 19px;
+    b {
+      color: white;
+      gap: 5px;
+      background: #ffffff14;
+      border-radius: 6px;
+      padding: 4px 9px;
+      line-height: 1.1;
+    }
+    .element-icon { width: 23px; }
+    span { margin-left: 3px; }
+  }
+}
+
+.description {
+  font: 500 20px/1.53 $body;
+  color: #d8dae2;
+  overflow-wrap: anywhere;
+  line-break: strict;
+  strong {
+    font-weight: 700;
+    color: var(--tone);
+    word-break: keep-all;
+  }
+  strong[style="--tone:#2BAD00"] { color: #8cde6c; }
+  strong[style="--tone:#FF5521"] { color: #ff8b60; }
+  strong[style="--tone:#FE437E"] { color: #ff76a6; }
+  b {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: $light;
+    white-space: nowrap;
+  }
+  strong b { color: inherit; }
+  .skill-icon {
+    display: inline-block;
+    width: 1.22em;
+    vertical-align: -.24em;
+    border-radius: 50%;
+    background-color: $ink;
+  }
+}
+
+.impressions {
+  margin: 18px 29px 0;
+  border-top: 2px solid #ffffff17;
+  padding-top: 15px;
+  font: 500 18px/1.5 $body;
+  color: $muted;
+  div { display: flex; gap: 12px; align-items: baseline; }
+  div + div { margin-top: 7px; }
+  b {
+    flex: none;
+    color: $accent;
+    background: #ffffff0e;
+    font: 17px/25px 'zzz', sans-serif;
+    border-radius: 6px;
+    text-align: center;
+    width: 30px;
+  }
+}
+
+.source, .container .copyright {
+  display: inline-flex;
+  align-items: center;
+  margin: 22px 30px;
+  padding: 0;
+  color: #9fa3b0;
+  font-size: 16px;
+  b { color: #e8e9ed; margin-left: 7px; }
+}
+.container .copyright { float: right; }

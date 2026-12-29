@@ -1,4 +1,6 @@
 import type { Nanoka } from '#interface'
+import { parseRichText as parseSkillText } from './richText.js'
+import { skillMoves, type SkillMove } from './skill.js'
 import { getNanokaUI, getSquareAvatar } from '../../lib/download.js'
 
 class Stats {
@@ -157,194 +159,21 @@ const parseRichText = (text: string) => {
     '</div>'
 }
 
-const toNumber = (value: unknown): number => {
-  if (typeof value === 'number') return value
-  if (typeof value === 'string') {
-    const num = Number(value)
-    return Number.isFinite(num) ? num : 0
-  }
-  return 0
-}
-
-const pickByKeys = <T>(source: Record<string, unknown>, keys: string[], fallback: T): T => {
-  for (const key of keys) {
-    if (key in source) {
-      return source[key] as T
-    }
-  }
-  return fallback
-}
-
-class SkillValue {
-  Main: number
-  Growth: number
-  Format: string
-  AttackData: unknown[]
-  AttributeInfliction: number
-  DamagePercentage: number
-  DamagePercentageGrowth: number
-  FeverRecovery: number
-  FeverRecoveryGrowth: number
-  SpConsume: number
-  SpRecovery: number
-  SpRecoveryGrowth: number
-  StunRatio: number
-  StunRatioGrowth: number
-
-  constructor(data: Record<string, unknown>) {
-    this.Main = toNumber(pickByKeys(data, ['main', 'Main'], 0))
-    this.Growth = toNumber(pickByKeys(data, ['growth', 'Growth'], 0))
-    this.Format = String(pickByKeys(data, ['format', 'Format'], ''))
-    this.AttackData = pickByKeys<unknown[]>(data, ['attack_data', 'AttackData'], [])
-    this.AttributeInfliction = toNumber(pickByKeys(data, ['attribute_infliction', 'AttributeInfliction'], 0))
-    this.DamagePercentage = toNumber(pickByKeys(data, ['damage_percentage', 'DamagePercentage'], 0))
-    this.DamagePercentageGrowth = toNumber(pickByKeys(data, ['damage_percentage_growth', 'DamagePercentageGrowth'], 0))
-    this.FeverRecovery = toNumber(pickByKeys(data, ['fever_recovery', 'FeverRecovery'], 0))
-    this.FeverRecoveryGrowth = toNumber(pickByKeys(data, ['fever_recovery_growth', 'FeverRecoveryGrowth'], 0))
-    this.SpConsume = toNumber(pickByKeys(data, ['sp_consume', 'SpConsume'], 0))
-    this.SpRecovery = toNumber(pickByKeys(data, ['sp_recovery', 'SpRecovery'], 0))
-    this.SpRecoveryGrowth = toNumber(pickByKeys(data, ['sp_recovery_growth', 'SpRecoveryGrowth'], 0))
-    this.StunRatio = toNumber(pickByKeys(data, ['stun_ratio', 'StunRatio'], 0))
-    this.StunRatioGrowth = toNumber(pickByKeys(data, ['stun_ratio_growth', 'StunRatioGrowth'], 0))
-  }
-}
-
-interface RawSkillParam {
-  name: string
-  desc: string
-  param?: Record<string, Record<string, unknown>>
-}
-
-class SkillParam {
-  Name: string
-  Desc: string
-  Param?: {
-    [key: string]: SkillValue
-  }
-
-  constructor(data: RawSkillParam) {
-    this.Name = data.name
-    this.Desc = data.desc
-    if (data.param) {
-      this.Param = {}
-      for (const [key, value] of Object.entries(data.param)) {
-        this.Param[key] = new SkillValue(value)
-      }
-    }
-  }
-}
-
-interface RawSkillDesc {
-  name: string
-  desc?: string
-  param?: RawSkillParam[]
-}
-
-class SkillDescription {
-  Name: string
-  Desc: string
-  description: string
-
-  constructor(data: RawSkillDesc) {
-    this.Name = data.name
-    this.Desc = data.desc || ''
-    this.description = parseRichText(this.Desc)
-  }
-}
-
-class SkillDescription2 {
-  Name: string
-  Param: SkillParam[]
-
-  constructor(data: RawSkillDesc) {
-    this.Name = data.name
-    this.Param = (data.param || []).map(param => new SkillParam(param))
-  }
-}
-
-interface SkillItemData {
-  rate: {
-    label: string
-    value: string | number
-  }[]
-  details: {
-    A: number
-    B: number
-    C: number
-    D: number
-    E: number
-    F: number
-    G: number
-  }[]
-}
-
 class SkillDetail {
-  Description: (SkillDescription | SkillDescription2)[]
+  Description: Nanoka.PartnerData['skill']['basic']['description']
   Material: { [key: string]: { [key: string]: number } }
   level: number
-  rate: {
-    name: string
-    data: SkillItemData
-  }[]
+  moves: SkillMove[] = []
 
   constructor(data: Nanoka.PartnerData['skill']['basic']) {
-    this.Description = data.description.map(desc =>
-      desc.param ? new SkillDescription2(desc) : new SkillDescription(desc)
-    )
+    this.Description = data.description
     this.Material = data.material
   }
 
   getDetailData(level = 12) {
     this.level = level
-    const rate: {
-      name: string
-      data: SkillItemData
-    }[] = []
-
-    for (const desc of this.Description) {
-      if (desc instanceof SkillDescription2) {
-        const itemData: SkillItemData = {
-          rate: [],
-          details: [],
-        }
-
-        for (const param of desc.Param) {
-          if (param.Param && Object.keys(param.Param).length > 0) {
-            const value = Object.values(param.Param)[0]
-            let final: string | number = value.Main + value.Growth * (level - 1)
-            if (value.Format === '%') {
-              final = `${final / 100}%`
-            }
-            itemData.rate.push({
-              label: param.Name,
-              value: final,
-            })
-            itemData.details.push({
-              A: (value.Main + value.Growth * (level - 1)) / 100,
-              B: (value.StunRatio + value.StunRatioGrowth * (level - 1)) / 100,
-              C: (value.SpRecovery + value.SpRecoveryGrowth * (level - 1)) / 10000,
-              D: (value.FeverRecovery + value.FeverRecoveryGrowth * (level - 1)) / 10000,
-              E: value.AttributeInfliction / 100,
-              F: 0,
-              G: 0,
-            })
-          } else {
-            itemData.rate.push({
-              label: param.Name,
-              value: param.Desc,
-            })
-          }
-        }
-
-        rate.push({
-          name: desc.Name,
-          data: itemData,
-        })
-      }
-    }
-
-    this.rate = rate
-    return rate
+    this.moves = skillMoves(this.Description, level)
+    return this.moves
   }
 }
 
@@ -407,7 +236,7 @@ class PassiveLevel {
     this.Id = data.id
     this.Name = data.name
     this.Desc = data.desc
-    this.description = data.desc.map(item => parseRichText(item))
+    this.description = data.desc.map(item => parseSkillText(item))
   }
 }
 
@@ -464,6 +293,7 @@ export class Character {
   Rarity: number
   WeaponType: { [profession_id: string]: string }
   ElementType: { [element_id: string]: string }
+  SpecialElement?: string
   HitType: { [hit_id: string]: string }
   Camp: { [id: string]: string }
   Gender: number
@@ -485,6 +315,7 @@ export class Character {
     this.Rarity = data.rarity
     this.WeaponType = data.weapon_type
     this.ElementType = data.element_type
+    this.SpecialElement = data.special_element_type?.name
     this.HitType = data.hit_type
     this.Camp = data.camp
     this.Gender = data.gender
@@ -511,10 +342,9 @@ export class Character {
     }
   }
 
-  async get_assets() {
-    const result = await getSquareAvatar(this.Id)
-    this.square_icon = result
-    await this.get_cinema_assets()
+  async get_assets(withCinema = true) {
+    this.square_icon = await getSquareAvatar(this.Id).catch(() => null)
+    if (withCinema) await this.get_cinema_assets()
   }
 
   async get_cinema_assets() {

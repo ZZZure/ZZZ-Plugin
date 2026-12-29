@@ -1,4 +1,9 @@
 import { getNanokaCharacterData, isSkillLevelLegal } from '../lib/nanoka.js'
+import type { Character } from '../model/nanoka/character.js'
+import type { SkillMove } from '../model/nanoka/skill.js'
+import { getPanelData } from '../lib/db.js'
+import { panelTheme } from '../lib/panelTheme.js'
+import { getMapData } from '../utils/file.js'
 import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
@@ -30,7 +35,12 @@ const displays = [
     name: '连携技',
     icon: 'chain'
   }
-]
+] as const
+
+const elements = getMapData('ElementData')
+const renderOptions = { scale: 0.65, quality: 89, waitUntil: 'load' } as const
+const skillsCommand = new RegExp(`${rulePrefix}(.*)(?:天赋|技能)(.*)$`)
+type SkillSection = { name: string, icon: string, level: number, moves: SkillMove[] }
 
 export class Wiki extends ZZZPlugin {
   constructor() {
@@ -41,7 +51,7 @@ export class Wiki extends ZZZPlugin {
       priority: _.get(settings.getConfig('priority'), 'wiki', 70),
       rule: [
         {
-          reg: `${rulePrefix}(.*)(天赋|技能)(.*)$`,
+          reg: skillsCommand.source,
           fnc: 'skills'
         },
         {
@@ -52,9 +62,38 @@ export class Wiki extends ZZZPlugin {
     })
   }
 
+  private theme(id: number) {
+    // 图鉴对未绑定用户也开放。仅使用云崽已加载的 UID 和本地面板，不调用要求绑定的 getUID。
+    try {
+      const uid = this.e.user?.getUid?.('zzz')
+      if (!uid) return
+      const panel = getPanelData(String(uid)).find(item => item?.id === id)
+      return panelTheme(panel?.vertical_painting_color)
+    } catch {
+      // 可选的账号或面板数据异常时沿用默认配色。
+      return undefined
+    }
+  }
+
+  private profile(agent: Character) {
+    const elementId = Number(Object.keys(agent.ElementType)[0])
+    const element = elements.find(item => item.element_type === elementId &&
+      (agent.SpecialElement ? item.zh_sub === agent.SpecialElement : item.sub_element_type === 0))
+    return {
+      theme: this.theme(agent.Id),
+      name: agent.PartnerInfo.FullName || agent.PartnerInfo.Name || agent.Name,
+      rarity: agent.Rarity === 4 ? 'S' : 'A',
+      camp: Object.values(agent.Camp)[0],
+      profession: Object.values(agent.WeaponType)[0],
+      element: agent.SpecialElement || Object.values(agent.ElementType)[0],
+      elementIcon: element?.en_sub,
+      avatar: agent.square_icon,
+      impressions: [agent.PartnerInfo.ImpressionF, agent.PartnerInfo.ImpressionM]
+    }
+  }
+
   async skills() {
-    const reg = new RegExp(`${rulePrefix}(.*)(?:天赋|技能)(.*)$`)
-    const match = this.e.msg.match(reg)
+    const match = this.e.msg.match(skillsCommand)
     const charname = match?.[4]?.trim()
     if (!charname) return false
     const levelsChar = match?.[5]?.trim()
@@ -98,12 +137,21 @@ export class Wiki extends ZZZPlugin {
       ChainLevel
     })
     charData.Passive.getPassiveData(CoreLevel)
-    await charData.get_assets()
-    const finalData = {
-      charData,
-      displays
+    await charData.get_assets(false)
+    const sections: SkillSection[] = displays.map(({ key, name, icon }) => {
+      const { level, moves } = charData.Skill[key]
+      return { name, icon, level, moves }
+    })
+    const core = charData.Passive.currentLevel
+    if (core) {
+      sections.push({
+        name: '核心技', icon: 'core', level: CoreLevel,
+        moves: core.description.map((description, i) => ({
+          name: core.Name[i], instructions: [description], rows: [], extras: []
+        }))
+      })
     }
-    await this.render('skills/index.html', finalData)
+    await this.render('skills/index.html', { agent: this.profile(charData), sections }, renderOptions)
   }
 
   async cinema() {
