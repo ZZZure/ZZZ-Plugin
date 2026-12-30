@@ -136,7 +136,7 @@ export function supportGuoba() {
           field: 'gacha.interval',
           label: '冷却时间',
           bottomHelpMessage:
-            '设置刷新抽卡记录的冷却时间，单位为秒，取值范围为0～1000',
+            '同一 UID 更新抽卡记录和链接导入共用冷却，成功后计时，范围为 0～1000 秒，0 不限制',
           component: 'InputNumber',
           required: true,
           componentProps: {

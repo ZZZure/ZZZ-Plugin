@@ -6,6 +6,7 @@ import { isGroupRankAllowed, isRankEnabled } from '../../lib/rank.js'
 import { panelRankEnabled, panelRankPageSize } from '../../lib/panelRank.js'
 import { activityRankLimit } from '../../lib/activityRank.js'
 import { gachaLinkAllowed } from '../../lib/gacha.js'
+import { gachaInterval } from '../../lib/gacha/cooldown.js'
 import guides from '../../lib/guides.js'
 
 const value = (name: string, text: string, hint: string) => ({ name, text, hint })
@@ -23,6 +24,7 @@ export async function showSettings(this: ZZZPlugin, e: EventType = this.e) {
   const guide = settings.getConfig('guide')
   const { precision, quality } = ZZZPlugin.renderSettings()
   const recall = getRecallMsg()
+  const interval = gachaInterval(gacha.interval)
   const enabled = isRankEnabled(rank)
   const source = Number(guide.default_guide)
   const group = !e.isPrivate && e.group_id
@@ -58,7 +60,7 @@ export async function showSettings(this: ZZZPlugin, e: EventType = this.e) {
     ] },
     { title: '抽卡记录', icon: 'Fire', items: [
       toggle('国服明细补充', gacha.sync_details !== false, '抽卡明细补充'),
-      value('抽卡间隔配置', gacha.interval + ' 秒', '已保存，暂未限制刷新频率'),
+      value('抽卡刷新间隔', interval ? interval + ' 秒' : '不限制', '%刷新抽卡间隔300'),
       value('链接导入群范围', gacha.allow_group ? '黑名单除外' : '仅白名单', '锅巴设置 · 群名单')
     ] },
     { title: '挑战提醒', icon: 'Electric', items: [
@@ -134,8 +136,10 @@ export async function setRefreshGachaInterval(e: EventType) {
       recallMsg: getRecallMsg()
     })
   }
-  settings.setSingleConfig('gacha', 'interval', refresh_gacha_interval)
-  await e.reply(`绝区零刷新抽卡间隔已设置为: ${refresh_gacha_interval}`)
+  if (!settings.setSingleConfig('gacha', 'interval', refresh_gacha_interval)) {
+    return e.reply('抽卡刷新间隔保存失败')
+  }
+  await e.reply(refresh_gacha_interval ? `抽卡刷新间隔已设为 ${refresh_gacha_interval} 秒，同一 UID 共用` : '已关闭抽卡刷新冷却')
 }
 
 /** 设置刷新面板间隔 */

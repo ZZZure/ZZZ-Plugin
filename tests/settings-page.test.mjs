@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import vm from 'node:vm'
 import YAML from 'yaml'
 import guides from '../dist/lib/guides.js'
+import { gachaInterval } from '../dist/lib/gacha/cooldown.js'
 
 async function fixture() {
   const config = {}
@@ -22,6 +23,7 @@ async function fixture() {
     'panelRank': { panelRankEnabled: async () => { panelReads++; return true }, panelRankPageSize: rank => rank.panel_page_size },
     'activityRank': { activityRankLimit: max => max },
     'gacha': { gachaLinkAllowed: (gacha, id) => gacha.white_list.includes(id) },
+    'cooldown': { gachaInterval },
     'guides': { default: guides }
   }
   const context = vm.createContext({})
@@ -61,6 +63,7 @@ test('插件设置根据当前群和总开关显示权限，零值和开关指�
   f.config.rank.enable = false
   f.config.config.recallMsg = 0
   f.config.gacha.sync_details = false
+  f.config.gacha.interval = 0
   f.config.guide.default_guide = 0
   const next = await f.send()
   assert.deepEqual(next.access.map(item => item.text), ['全局停用', '全局停用', '允许'])
@@ -69,5 +72,7 @@ test('插件设置根据当前群和总开关显示权限，零值和开关指�
   assert.equal(rows['提示消息撤回'].text, '不撤回')
   assert.equal(rows['渲染精度'].text, '150%')
   assert.equal(rows['国服明细补充'].hint, '%开启抽卡明细补充')
+  assert.equal(rows['抽卡刷新间隔'].text, '不限制')
+  assert.equal(rows['抽卡刷新间隔'].hint, '%刷新抽卡间隔300')
   assert.equal(rows['默认攻略'].text, '攻略合集')
 })

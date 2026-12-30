@@ -1,5 +1,6 @@
 import { updateGachaLog, refreshGacha, gachaLinkAllowed } from '../lib/gacha.js'
 import { gachaEmojiPool } from '../lib/gacha/emoji.js'
+import { withGachaCooldown } from '../lib/gacha/cooldown.js'
 import { applyGachaThemes, buildGachaReport, gachaReportPattern, loadGachaIcons } from '../lib/gacha/report.js'
 import { getGachaIcon } from '../model/gacha.js'
 import { getGachaLog, getGachaHistory, getPanelData } from '../lib/db.js'
@@ -118,19 +119,22 @@ export class GachaLog extends ZZZPlugin {
   async refreshGachaLog() {
     try {
       const { api, uid, deviceFp } = await this.getAPI()
-      await this.reply('抽卡记录获取中请稍等...可能需要一段时间，请耐心等待')
-      const message = await refreshGacha(api, uid, deviceFp, settings.getConfig('gacha').sync_details !== false)
+      const config = settings.getConfig('gacha')
+      const message = await withGachaCooldown(uid, config.interval, async () => {
+        await this.reply('抽卡记录获取中请稍等...可能需要一段时间，请耐心等待')
+        return refreshGacha(api, uid, deviceFp, config.sync_details !== false)
+      })
       return this.reply(message)
     } catch (error: any) {
       await this.reply(error.message)
     }
   }
 
-  async getLog(key: string) {
-    const uid = await this.getUID()
+  async getLog(key: string, linkUid?: string, region?: string, game_biz?: string) {
+    const uid = linkUid ?? await this.getUID()
     if (!uid) return false
-    this.reply('抽卡记录获取中请稍等...可能需要一段时间，请耐心等待')
-    const { data, count } = await updateGachaLog(key, uid)
+    const { data, count } = await withGachaCooldown(uid, settings.getConfig('gacha').interval, () =>
+      updateGachaLog(key, uid, region, game_biz))
     const msg: string[] = []
     msg.push(`抽卡记录更新成功，共${Object.keys(data).length}个卡池`)
     for (const name in data) {
@@ -145,7 +149,7 @@ export class GachaLog extends ZZZPlugin {
 
   async getLogWithOutUID(key: string, region?: string, game_biz?: string) {
     await this.reply(
-      '抽卡链接解析成功，正在查询抽卡记录，可能耗费一段时间，请勿重复发送',
+      '抽卡链接解析成功，正在识别账号，请勿重复发送',
       false,
       { at: true, recallMsg: getRecallMsg() }
     )
@@ -173,17 +177,7 @@ export class GachaLog extends ZZZPlugin {
         recallMsg: getRecallMsg()
       })
     }
-    const { data, count } = await updateGachaLog(key, uid, region, game_biz)
-    const msg: string[] = []
-    msg.push(`抽卡记录更新成功，共${Object.keys(data).length}个卡池`)
-    for (const name in data) {
-      msg.push(
-        `${name}新增${count[name as GachaType] || 0}条记录，一共${data[name as GachaType].length}条记录`
-      )
-    }
-    return this.reply(
-      await common.makeForwardMsg(this.e, msg, '抽卡记录更新成功')
-    )
+    return this.getLog(key, uid, region, game_biz)
   }
 
   async gachaLogAnalysis() {
