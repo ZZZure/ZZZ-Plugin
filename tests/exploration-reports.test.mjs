@@ -57,3 +57,17 @@ test('往期爬塔显示已知赛季周期，奖章叠加分数或层数，无�
   assert.match(html, /2025\.07\.16 – 2026\.03\.23[\s\S]*no-damage\.png[\s\S]*<b>51<\/b>[\s\S]*7,741,749/)
   assert.match(html, /2025\.01\.22 – 2025\.07\.15[\s\S]*no-damage\.png[\s\S]*<b>101<\/b>[\s\S]*<b>150<\/b>/)
 })
+
+test('区域收集保留第 5、6 个收集项，已锁定区域不计入完成数', { skip: !template }, () => {
+  const collections = Array.from({ length: 6 }, (_, i) => ({ name: '收集物' + i, num: 1, total: 1 }))
+  const area = { name: '外环地带', collection_progress: 100, map_collections: [
+    { name: '野火镇', collection_progress: 100, collections },
+    { name: '未开放', is_lock: true, collection_progress: 100 }
+  ] }
+  const html = render('explorationDetail/index.html', { explorationDetail: { area_collections: [area] } })
+  assert.match(html, /已完成子区域[\s\S]*1 <small>\/ 2/)
+  assert.match(html, /野火镇[\s\S]*收集物4[\s\S]*收集物5[\s\S]*未解锁/)
+  const locked = render('explorationDetail/index.html', { explorationDetail: { area_collections: [{ ...area, is_lock: true }] } })
+  assert.match(locked, /已完成子区域[\s\S]*0 <small>\/ 2/)
+  assert.match(render('explorationDetail/index.html', { explorationDetail: {} }), /暂无探索详情/)
+})
