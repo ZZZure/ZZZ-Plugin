@@ -819,6 +819,7 @@ export namespace Mys {
       memory_battlefield: {
         rank_percent: number
         total_score: number
+        total_max_score?: number
         total_star: number
         zone_id: number
       }
@@ -850,6 +851,7 @@ export namespace Mys {
         has_ending_record: boolean
         ending_record_name: string
         total_score: number
+        max_score?: number
         rank_percent: number
       }
       challenge_full_s_times: number

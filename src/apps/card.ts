@@ -33,6 +33,12 @@ export class Card extends ZZZPlugin {
     })
     if (!index || !agents || !buddies) return false
 
+    // 481000 在部分周期是满分，在 663000 的周期只能算普通分。仅在摘要缺少上限时核对当期战绩。
+    const brief = index.stats.void_front_brief
+    const checkLimit = brief?.has_ending_record && brief.void_front_id && !brief.max_score && Number(brief.total_score) === 481000
+    const detail = checkLimit
+      ? api.getFinalData('zzzVoidFrontBattle', { deviceFp }).catch(() => null)
+      : null
     const card = new ZZZIndexResp({
       ...index,
       avatar_list: agents.avatar_list ?? [],
@@ -45,7 +51,11 @@ export class Card extends ZZZPlugin {
       this.reply('查询成功，正在下载图片资源，请稍候。')
     }, 5000)
     try {
-      await card.get_assets()
+      const [result] = await Promise.all([detail, card.get_assets()])
+      const current = result?.void_front_battle_detail?.void_front_battle_abstract_info_brief
+      if (current?.max_score && current.void_front_id === brief?.void_front_id) {
+        card.stats = { ...card.stats, void_front_brief: { ...brief, max_score: current.max_score } }
+      }
     } finally {
       clearTimeout(timer)
     }

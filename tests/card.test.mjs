@@ -86,6 +86,47 @@ test('卡片列表保留原指令，式舆优先使用新版分数与蓝色 S+�
   assert.equal(summary[1].full, true)
   assert.equal(summary[2].stars, 9)
   assert.equal(summary[2].full, true)
+  assert.equal(summary[3].full, true)
+})
+
+test('卡片按各挑战的总分上限显示满分卡，满星和高评级不代表满分', async () => {
+  const { handler, responses } = await fixture()
+  responses.zzzIndex.stats = {
+    hadal_brief: { hadal_brief_v2: { score: 149999, rating: 'S+' } },
+    memory_battlefield: { total_score: 194999, total_star: 9 },
+    void_front_brief: { has_ending_record: true, total_score: 481000, max_score: 663000 }
+  }
+  await handler.card()
+  const results = () => Array.from(handler.rendered.card.overview.slice(1), item => item.full)
+  assert.deepEqual(results(), [false, false, false])
+  responses.zzzIndex.stats = {
+    hadal_brief: { hadal_brief_v2: { score: '150000', max_score: 0 } },
+    memory_battlefield: { total_score: '195000' },
+    void_front_brief: { has_ending_record: true, total_score: 663000 }
+  }
+  await handler.card()
+  assert.deepEqual(results(), [true, true, true])
+})
+
+test('临界摘要缺失上限时核对同周期战绩，不改写接口数据，详情不可用时保留卡片', async () => {
+  const { handler, responses } = await fixture()
+  const brief = { void_front_id: 201, has_ending_record: true, total_score: 481000 }
+  responses.zzzIndex.stats.void_front_brief = brief
+  const detail = { void_front_id: 201, max_score: 663000 }
+  responses.zzzVoidFrontBattle = { void_front_battle_detail: { void_front_battle_abstract_info_brief: detail } }
+  const check = async expected => {
+    await handler.card()
+    assert.equal(handler.rendered.card.overview[3].full, expected)
+    assert.equal(brief.max_score, undefined)
+  }
+  await check(false)
+  detail.void_front_id = 202
+  await check(true)
+  delete responses.zzzVoidFrontBattle
+  await check(true)
+  brief.has_ending_record = false
+  await check(false)
+  assert.equal(handler.rendered.card.overview[3].value, undefined)
 })
 
 test('旧版式舆显示层数，未通关临界和空列表不伪造战绩', async () => {
