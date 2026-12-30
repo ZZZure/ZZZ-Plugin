@@ -51,7 +51,7 @@ const sections: HelpSection[] = [
     id: 3, title: '抽卡与卡池', aliases: ['卡池', '调频'], icon: 'Ether',
     tip: '绑定账号后可直接刷新记录。抽卡链接请勿公开分享。',
     items: [
-      { command: '刷新抽卡记录', label: '同步记录', description: '更新并保存记录，无需抽卡链接', hint: '也可用 %更新抽卡 或 %刷新抽卡链接' },
+      { command: '更新抽卡记录', label: '同步记录', description: '国服优先同步历年 S 级记录与垫抽', hint: '绑定 Cookie 后可用，国际服沿用原接口' },
       { command: '抽卡分析', label: '出货统计', description: '查看各池垫抽和最近的 S 级记录', hint: '也可用 %抽卡记录 或 %抽卡统计' },
       { command: '角色抽卡记录', description: '按分类查看每次出 S 的抽数与日期', hint: '%音擎抽卡记录  %常驻抽卡记录  %邦布抽卡记录' },
       { command: '全部抽卡记录', description: '一张图查看所有卡池统计和完整 S 级记录' },
@@ -152,6 +152,7 @@ const sections: HelpSection[] = [
       { command: '设置渲染精度120', description: '范围 50 至 200，默认 120' },
       { command: '设置撤回时间10', description: '提示消息保留 0 至 120 秒，0 不撤回' },
       { command: '刷新抽卡间隔300', description: '抽卡记录刷新冷却，范围 0 至 1000 秒' },
+      { command: '开启抽卡明细补充', description: '同步国服逐抽明细，默认开启', hint: '关闭用 %关闭抽卡明细补充' },
       { command: '刷新面板间隔300', description: '面板刷新冷却，范围 0 至 1000 秒' },
       { command: '刷新角色间隔500', description: '逐个更新角色的间隔，100 至 10000 毫秒' },
       { command: '开启面板按钮', description: '仅 TRSS + QQBot 生效，默认关闭', hint: '发送 %关闭面板按钮 关闭' },

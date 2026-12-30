@@ -17,7 +17,15 @@ export function getGachaLog(uid: string) {
  * 保存抽卡记录
  */
 export function saveGachaLog(uid: string, data: ZZZ.DBMap['gacha']) {
-  setDB('gacha', uid, data)
+  if (!setDB('gacha', uid, data)) throw new Error('逐抽记录保存失败，请检查数据目录')
+}
+
+export function getGachaHistory(uid: string) {
+  return getDB('gachaHistory', uid) ?? {}
+}
+
+export function saveGachaHistory(uid: string, data: ZZZ.DBMap['gachaHistory']) {
+  if (!setDB('gachaHistory', uid, data)) throw new Error('调频历史保存失败，请检查数据目录')
 }
 
 /**

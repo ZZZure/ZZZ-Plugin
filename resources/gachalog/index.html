@@ -23,15 +23,18 @@
 </header>
 
 <main class="{{mode}}">
-  <div class="totals">
+  <div class="totals{{if !complete && count >= 100000}} compact{{/if}}">
     <div class="total">
       <b>{{count}}</b> 抽
-      <div>{{first}} ～ {{last}}</div>
+      <div>{{if complete}}{{first}} ～ {{last}}{{else}}官方历史 · 按卡池汇总{{/if}}</div>
     </div>
     <div class="rarity"><i class="rank-icon s"></i><b>{{sCount}}</b></div>
     <div class="rarity"><i class="rank-icon a"></i><b>{{aCount}}</b></div>
     <div class="rarity"><i class="rank-icon b"></i><b>{{bCount}}</b></div>
   </div>
+  {{if !complete}}
+  <div class="detail-note">逐抽明细不全，A、B 级数量仅统计已收录的记录。</div>
+  {{/if}}
 
   {{if mode === 'overview'}}
   <div class="guide">
@@ -92,7 +95,7 @@
     <div class="heading">
       <h3>{{pool.name}}</h3>
       <span class="luck">{{pool.tag || (pool.sCount ? '暂未出 UP' : '暂未出 S')}}</span>
-      <span class="range">{{pool.first}} ～ {{pool.last}}</span>
+      <span class="range">{{if pool.complete}}{{pool.first}} ～ {{pool.last}}{{else}}官方历史 · 逐抽明细不全{{/if}}</span>
       <strong>已垫 <b>{{pool.pity}}</b> 抽</strong>
     </div>
     {{if pool.hits.length || pool.showUp}}

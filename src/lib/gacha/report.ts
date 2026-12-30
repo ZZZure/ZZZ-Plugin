@@ -5,6 +5,7 @@ import { panelTheme } from '../panelTheme.js'
 import {
   CUSTOM_FM_LEAK_LIMIT_LIST, FLOORS_MAP, HOMO_TAG, NORMAL_LIST, type GachaType
 } from './const.js'
+import type { GachaHistory, GachaItem, HistoryPool } from './history.js'
 import { getLevelFromList } from './tool.js'
 
 type Pull = Mys.Gacha['list'][number]
@@ -32,7 +33,7 @@ const reportCommand = new RegExp('^' + gachaReportPattern)
 
 const hour = 60 * 60 * 1000
 
-function isRecent(item: Pull, now: number) {
+function isRecent(item: GachaItem & { uid?: string }, now: number) {
   if (item.item_type !== '代理人' && item.item_type !== '音擎') return false
   if (!item.time) return false
   // 抽卡时间是服务器当地时间。旧记录和 Cookie 记录没有时区，按 UID 区服补齐。
@@ -55,44 +56,87 @@ function luck(name: GachaType, avg: number) {
   return getLevelFromList(avg, [74, 87, 99, 105, 120])
 }
 
-function analyzePool(name: GachaType, pulls: Pull[], now: number) {
+/** 核对每个 S 的累计位置，确保明细没有缺口。链接可能比官方统计先更新。 */
+function alignDetails(pulls: Pull[], history?: HistoryPool) {
+  if (!history?.count) return { extra: pulls.length, complete: true }
+  const { count, hits, pity } = history
+  const sameHit = (pull: Pull, item: GachaItem) =>
+    pull.rank_type === '4' && String(pull.item_id) === item.item_id && pull.time === item.time
+
+  if (pulls.length >= count) {
+    const extra = pulls.length - count
+    let index = 0
+    let valid = true
+    for (let i = 1; i <= count; i++) {
+      const pull = pulls[pulls.length - i]
+      const hit = hits[index]
+      if (hit?.sort === i) {
+        if (!sameHit(pull, hit.item)) valid = false
+        index++
+      } else if (pull.rank_type !== '2' && pull.rank_type !== '3') {
+        valid = false
+      }
+      if (!valid) break
+    }
+    if (valid && index === hits.length) return { extra, complete: true }
+  }
+
+  // 明细有断层时只拼接能和最近一次出金及其后垫抽对齐的新记录。
+  const last = hits.at(-1)
+  const offset = last ? pulls.findIndex(pull => sameHit(pull, last.item)) : -1
+  const extra = offset - pity
+  if (extra > 0 && pulls.slice(extra, offset).every(pull => pull.rank_type !== '4')) {
+    return { extra, complete: false }
+  }
+  return { extra: 0, complete: false }
+}
+
+function analyzePool(name: GachaType, pulls: Pull[], now: number, history?: HistoryPool) {
   const limited = name !== '常驻频段' && name !== '邦布频段'
   const mainBanner = name === '独家频段' || name === '音擎频段'
   const [early, late] = FLOORS_MAP[name]
-  const hits = []
-  let pity = 0
-  let aCount = 0
-  // 记录从新到旧保存，从最早一抽开始计算每次出 S 消耗的抽数。
-  for (let i = pulls.length - 1; i >= 0; i--) {
+  const { extra, complete } = alignDetails(pulls, history)
+  const count = (history?.count ?? 0) + extra
+  const makeHit = (item: GachaItem, count: number, up: boolean) => ({
+    item, count, up: limited && up, isNew: isRecent(item, now),
+    color: count <= early ? 'early' : count >= late ? 'late' : '',
+    icon: '', tone: '', portraitClass: item.item_type === '代理人' ? '' : 'rarity-S'
+  })
+  const hits = (history?.hits ?? []).map(hit => makeHit(hit.item, hit.count, hit.up))
+  let pity = history?.pity ?? 0
+  for (let i = extra - 1; i >= 0; i--) {
     const item = pulls[i]
     pity++
-    if (item.rank_type === '3') aCount++
     if (item.rank_type !== '4') continue
-    hits.push({
-      item, count: pity, up: limited && isUp(item), isNew: isRecent(item, now),
-      color: pity <= early ? 'early' : pity >= late ? 'late' : '',
-      icon: '', tone: '', portraitClass: item.item_type === '代理人' ? '' : 'rarity-S'
-    })
+    hits.push(makeHit(item, pity, isUp(item)))
     pity = 0
+  }
+  // 官方历史只提供 S 级记录，缺失的逐抽明细不能计入 B 级。
+  let aCount = 0
+  let bCount = 0
+  for (const pull of pulls) {
+    if (pull.rank_type === '3') aCount++
+    if (pull.rank_type === '2') bCount++
   }
   const sCount = hits.length
   const upCount = hits.filter(hit => hit.up).length
-  const completed = pulls.length - pity
+  const completed = count - pity
   const avgS = sCount ? (completed / sCount).toFixed(1) : '—'
   const avgUp = upCount ? (completed / upCount).toFixed(1) : '—'
   const noWai = upCount ? Math.max(0, (2 - Number(avgUp) / Number(avgS)) * 100).toFixed(0) + '%' : '—'
   const average = limited ? avgUp : avgS
   const tag = average === '—' ? undefined : HOMO_TAG[luck(name, Number(average))]
   return {
-    name, limited, count: pulls.length, pity, sCount, aCount, upCount, avgS, avgUp, noWai,
+    name, limited, count, complete, pity, sCount, aCount, bCount, upCount, avgS, avgUp, noWai,
     nonUpCount: sCount - upCount, showUp: mainBanner || (limited && sCount > 0),
     recentLimit: mainBanner ? 6 : 3,
-    first: pulls.at(-1)?.time?.slice(0, 10), last: pulls[0]?.time?.slice(0, 10),
+    first: complete ? pulls.at(-1)?.time?.slice(0, 10) : undefined,
+    last: complete ? pulls[0]?.time?.slice(0, 10) : undefined,
     tag, hits: hits.reverse()
   }
 }
 
-export function buildGachaReport(message: string, records: Records | null, now = Date.now()) {
+export function buildGachaReport(message: string, records: Records | null, now = Date.now(), history: GachaHistory = {}) {
   const match = reportCommand.exec(message)
   if (!match) return '发送 %抽卡分析 查看可选卡池。'
   const [, prefix, suffix] = match
@@ -102,25 +146,28 @@ export function buildGachaReport(message: string, records: Records | null, now =
   const names = channels.get(category)
   const pools = groups.flatMap(group => group.pools
     .filter(name => !names || names.includes(name))
-    .map(name => ({ ...analyzePool(name, records?.[name] ?? [], now), tone: group.tone, group: group.title })))
+    .map(name => ({ ...analyzePool(name, records?.[name] ?? [], now, history[name]), tone: group.tone, group: group.title })))
   const folder = mode === 'overview' ? groups.map((group, i) => ({
     title: group.title, tone: group.tone, id: i + 1, pools: pools.filter(p => p.group === group.title)
   })) : []
   const count = pools.reduce((n, p) => n + p.count, 0)
   if (!count) {
-    if (names && records && Object.values(records).some(items => items.length)) {
+    if (names && (Object.values(records ?? {}).some(items => items.length) || Object.values(history).some(pool => pool.count))) {
       return '暂未保存' + category + '抽卡记录，可发送 %抽卡分析 查看其他卡池。'
     }
     return '未查询到抽卡记录，请先发送 %更新抽卡记录 或私聊发送 %抽卡链接。'
   }
   const sCount = pools.reduce((n, p) => n + p.sCount, 0)
+  const complete = pools.every(p => p.complete)
   const aCount = pools.reduce((n, p) => n + p.aCount, 0)
+  const bCount = pools.reduce((n, p) => n + p.bCount, 0)
   const dates = pools.flatMap(p => p.first && p.last ? [p.first, p.last] : []).sort()
   if (mode === 'overview') {
     for (const pool of pools) pool.hits = pool.hits.slice(0, pool.recentLimit)
   }
   return {
-    mode, category, folder, pools, count, sCount, aCount, bCount: count - sCount - aCount,
+    mode, category, folder, pools, count, sCount, complete,
+    aCount: complete ? aCount : '≥' + aCount, bCount: complete ? bCount : '≥' + bCount,
     first: dates[0], last: dates.at(-1)
   }
 }
@@ -148,7 +195,7 @@ export function applyGachaThemes(
 }
 
 /** 图标按类型与 ID 复用，仅获取本次截图可见的条目。单个缺图不影响其他记录。 */
-export async function loadGachaIcons(report: GachaReport, getIcon: (item: Pull) => Promise<string>) {
+export async function loadGachaIcons(report: GachaReport, getIcon: (item: GachaItem) => Promise<string>) {
   const cache = new Map<string, Promise<string>>()
   const queue = report.pools.flatMap(pool => pool.hits)
   async function worker() {

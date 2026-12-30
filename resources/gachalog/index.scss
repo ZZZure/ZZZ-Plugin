@@ -17,6 +17,12 @@ main { font-variant-numeric: tabular-nums; }
 .early { color: #6df47c; }
 .late { color: #ff5656; }
 
+.detail-note {
+  margin: 10px 0 0 6px;
+  color: $muted;
+  font-size: 19px;
+}
+
 .totals {
   display: grid;
   grid-template-columns: 1.8fr repeat(3, 1fr);
@@ -27,6 +33,7 @@ main { font-variant-numeric: tabular-nums; }
   background: linear-gradient(110deg, #30353a, $panel 60%);
   font-size: 22px;
   b { font-size: 40px; line-height: 1.12; }
+  &.compact .rarity b { font-size: 34px; }
 }
 
 .total {

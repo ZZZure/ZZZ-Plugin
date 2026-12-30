@@ -8,7 +8,9 @@ import {
   type GachaType,
 } from './gacha/const.js'
 import { getZZZGachaLogByAuthkey } from './gacha/core.js'
-import { getGachaLog, saveGachaLog } from './db.js'
+import { getGachaLog, saveGachaLog, getGachaHistory, saveGachaHistory } from './db.js'
+import { historyClient, poolNames } from './gacha/history.js'
+import { syncGacha } from './gacha/sync.js'
 import { SingleGachaLog } from '../model/gacha.js'
 import { sleep } from '../utils/time.js'
 
@@ -95,13 +97,13 @@ export const updateGachaLog = async (authKey: string, uid: string, region?: stri
  * @param deviceFp 米游社指纹
  * @returns 更新后的抽卡数据
  */
-export const updateGachaLog_ck = async (api: MysZZZApi, uid: string, deviceFp: string) => {
+export const updateGachaLog_ck = async (api: MysZZZApi, uid: string, deviceFp: string, names = poolNames) => {
   // 获取之前的抽卡数据
   const previousLog = getGachaLog(uid) || {} as ZZZ.DBMap['gacha']
   // 新的抽卡数据
   const newCount: { [x in GachaType]?: number } = {}
   // 遍历所有池子
-  for (const name of Object.keys(gacha_type_meta_data_ck) as GachaType[]) {
+  for (const name of names) {
     if (!previousLog[name]) {
       // 如果没有数据，初始化为空数组
       previousLog[name] = []
@@ -165,11 +167,19 @@ export const updateGachaLog_ck = async (api: MysZZZApi, uid: string, deviceFp: s
     // 合并新数据和之前的数据
     previousLog[name] = [...newData, ...previousLog[name]]
   }
-  // 保存数据到文件
-  saveGachaLog(uid, previousLog)
-  // 返回数据
-  return {
-    data: previousLog,
-    count: newCount,
-  }
+  if (names.some(name => newCount[name])) saveGachaLog(uid, previousLog)
+  return { data: previousLog, count: newCount }
+}
+
+export function refreshGacha(api: MysZZZApi, uid: string, deviceFp: string, supplement: boolean) {
+  return syncGacha({
+    read: api.server === 'prod_gf_cn' ? historyClient(uid, api.cookie) : undefined,
+    previous: getGachaHistory(uid),
+    save: pools => saveGachaHistory(uid, pools),
+    supplement,
+    async details(names) {
+      const { data, count } = await updateGachaLog_ck(api, uid, deviceFp, names)
+      return Object.fromEntries(names.map(name => [name, { added: count[name] ?? 0, total: data[name].length }]))
+    }
+  })
 }

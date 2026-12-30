@@ -66,6 +66,8 @@ export namespace Config {
   }
 
   export interface gacha {
+    /** 官方历史同步成功后是否继续补充逐抽明细 */
+    sync_details: boolean
     /** 刷新抽卡记录的时间间隔（单位：秒） */
     interval: number
     /** 是否允许群组使用刷新抽卡功能 */
@@ -176,6 +178,7 @@ export namespace ZZZ {
 
   /** 插件data数据 */
   export interface DBMap {
+    gachaHistory: import('../lib/gacha/history.js').GachaHistory
     gacha: {
       音擎频段: Mys.Gacha['list']
       音擎回响: Mys.Gacha['list']

@@ -147,6 +147,12 @@ export function supportGuoba() {
           },
         },
         {
+          field: 'gacha.sync_details',
+          label: '补充抽卡明细',
+          bottomHelpMessage: '国服同步官方历史后继续更新逐抽记录，用于统计 A/B 数量。关闭后仍可通过链接导入，国际服和历史接口失败时仍使用原接口。',
+          component: 'Switch',
+        },
+        {
           field: 'gacha.allow_group',
           label: '群聊链接刷新',
           bottomHelpMessage: '是否允许群聊通过发送链接刷新抽卡记录',

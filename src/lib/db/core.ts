@@ -6,6 +6,7 @@ import fs from 'fs'
 
 export const dbPath = {
   gacha: 'gacha',
+  gachaHistory: 'gachaHistory',
   panel: 'panel',
   monthly: 'monthly',
   abyss: 'abyss',
@@ -48,9 +49,22 @@ export function setDB<
   try {
     checkFolderExistAndCreate(dbFolder)
     const dbPath = path.join(dbFolder, `${dbFile}.json`)
-    fs.writeFileSync(dbPath, JSON.stringify(data, null, 2))
+    if (dbName === 'gacha' || dbName === 'gachaHistory') {
+      // 逐抽与历史分别完整写入后再替换，磁盘写入失败时保留上一次可读记录。
+      const temp = dbPath + '.' + process.pid + '.tmp'
+      try {
+        fs.writeFileSync(temp, JSON.stringify(data, null, 2))
+        fs.renameSync(temp, dbPath)
+      } finally {
+        if (fs.existsSync(temp)) fs.unlinkSync(temp)
+      }
+    } else {
+      fs.writeFileSync(dbPath, JSON.stringify(data, null, 2))
+    }
+    return true
   } catch (error: any) {
     logger.debug(`写入数据库失败: ${error.message}`)
+    return false
   }
 }
 

@@ -12,6 +12,7 @@ export class Manage extends ZZZPlugin {
   setRenderPrecision: typeof manage.config.setRenderPrecision
   setRecallMsg: typeof manage.config.setRecallMsg
   setRefreshGachaInterval: typeof manage.config.setRefreshGachaInterval
+  setGachaDetails: typeof manage.config.setGachaDetails
   setRefreshPanelInterval: typeof manage.config.setRefreshPanelInterval
   setRefreshCharInterval: typeof manage.config.setRefreshCharInterval
   setPanelButtons: typeof manage.config.setPanelButtons
@@ -65,6 +66,10 @@ export class Manage extends ZZZPlugin {
         {
           reg: `${rulePrefix}刷新抽卡间隔(\\d+)$`,
           fnc: 'setRefreshGachaInterval'
+        },
+        {
+          reg: `${rulePrefix}(开启|关闭)抽卡明细补充$`,
+          fnc: 'setGachaDetails'
         },
         {
           reg: `${rulePrefix}刷新面板间隔(\\d+)$`,
@@ -144,6 +149,7 @@ export class Manage extends ZZZPlugin {
     this.setRenderPrecision = manage.config.setRenderPrecision
     this.setRecallMsg = manage.config.setRecallMsg
     this.setRefreshGachaInterval = manage.config.setRefreshGachaInterval
+    this.setGachaDetails = manage.config.setGachaDetails
     this.setRefreshPanelInterval = manage.config.setRefreshPanelInterval
     this.setRefreshCharInterval = manage.config.setRefreshCharInterval
     this.setPanelButtons = manage.config.setPanelButtons

@@ -1,8 +1,8 @@
-import { updateGachaLog, updateGachaLog_ck } from '../lib/gacha.js'
+import { updateGachaLog, refreshGacha } from '../lib/gacha.js'
 import { gachaEmojiPool } from '../lib/gacha/emoji.js'
 import { applyGachaThemes, buildGachaReport, gachaReportPattern, loadGachaIcons } from '../lib/gacha/report.js'
-import { SingleGachaLog } from '../model/gacha.js'
-import { getGachaLog, getPanelData } from '../lib/db.js'
+import { getGachaIcon } from '../model/gacha.js'
+import { getGachaLog, getGachaHistory, getPanelData } from '../lib/db.js'
 import { getZZZGachaLink, getZZZGachaLogByAuthkey, parseGachaLink } from '../lib/gacha/core.js'
 import { gacha_type_meta_data, type GachaType } from '../lib/gacha/const.js'
 import common from '../../../../lib/common/common.js'
@@ -55,6 +55,8 @@ export class GachaLog extends ZZZPlugin {
       '1. 绑定当前绝区零 UID 对应的有效 Cookie',
       '2. 发送【#zzz刷新抽卡记录】，不需要抽卡链接或 Stoken',
       '如需导出链接，请私聊发送【#zzz获取抽卡链接】。国服需要 Stoken 和逍遥插件，国际服需要含 CookieToken 的 HoYoLAB Cookie。',
+      '国服优先查询开服以来的 S 级记录，国际服或查询失败时沿用逐抽接口。',
+      '逐抽明细不全时，A、B 级数量用 ≥ 表示已知下限。手动导入抽卡链接可补充近期明细。',
       '发送【%抽卡分析】查看总览，按分类查询可发送【%角色抽卡记录】【%音擎抽卡记录】【%常驻抽卡记录】【%邦布抽卡记录】。',
       '发送【%全部抽卡记录】在一张图中查看所有卡池的 S 级记录。'
     ].join('\n')
@@ -138,17 +140,8 @@ export class GachaLog extends ZZZPlugin {
     try {
       const { api, uid, deviceFp } = await this.getAPI()
       await this.reply('抽卡记录获取中请稍等...可能需要一段时间，请耐心等待')
-      const { data, count } = await updateGachaLog_ck(api, uid, deviceFp)
-      const msg: string[] = []
-      msg.push(`抽卡记录更新成功，共${Object.keys(data).length}个卡池`)
-      for (const name in data) {
-        msg.push(
-          `${name}新增${count[name as GachaType] || 0}条记录，一共${data[name as GachaType].length}条记录`
-        )
-      }
-      return this.reply(
-        await common.makeForwardMsg(this.e, msg, '抽卡记录更新成功')
-      )
+      const message = await refreshGacha(api, uid, deviceFp, settings.getConfig('gacha').sync_details !== false)
+      return this.reply(message)
     } catch (error: any) {
       await this.reply(error.message)
     }
@@ -217,16 +210,12 @@ export class GachaLog extends ZZZPlugin {
   async gachaLogAnalysis() {
     const uid = await this.getUID()
     if (!uid) return false
-    const report = buildGachaReport(this.parseMsgPrefix(), getGachaLog(uid))
+    const report = buildGachaReport(this.parseMsgPrefix(), getGachaLog(uid), Date.now(), getGachaHistory(uid))
     if (typeof report === 'string') return this.reply(report, false, { at: true, recallMsg: getRecallMsg() })
     applyGachaThemes(report, () => getPanelData(uid))
     await Promise.all([
       this.getPlayerInfo(),
-      loadGachaIcons(report, async item => {
-        const pull = new SingleGachaLog(item)
-        await pull.get_assets()
-        return pull.square_icon
-      })
+      loadGachaIcons(report, getGachaIcon)
     ])
     await this.render('gachalog/index.html', {
       ...report, uid, saveId: [uid, report.mode, report.category].filter(Boolean).join('-')

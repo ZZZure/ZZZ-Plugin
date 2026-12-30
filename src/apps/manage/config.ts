@@ -30,6 +30,13 @@ export async function setRenderPrecision(e: EventType) {
   await e.reply(`绝区零渲染精度已设置为: ${render_precision}`)
 }
 
+export async function setGachaDetails(this: { e: EventType }, e = this.e) {
+  if (!e.isMaster) return e.reply('仅限主人设置', false, { at: true, recallMsg: getRecallMsg() })
+  const enable = e.msg.endsWith('开启抽卡明细补充')
+  settings.setSingleConfig('gacha', 'sync_details', enable)
+  return e.reply(`已${enable ? '开启' : '关闭'}国服抽卡明细补充。国际服、历史查询失败时的回退和链接导入不受影响。`)
+}
+
 /** 设置刷新抽卡间隔 */
 export async function setRefreshGachaInterval(e: EventType) {
   // @ts-expect-error

@@ -5,6 +5,11 @@ import {
   getWeaponImage,
 } from '../lib/download.js'
 
+export async function getGachaIcon(item: Pick<Mys.Gacha['list'][number], 'item_type' | 'item_id'>) {
+  const get = item.item_type === '音擎' ? getWeaponImage : item.item_type === '邦布' ? getSquareBangboo : getSquareAvatar
+  return await get(item.item_id) || ''
+}
+
 export class SingleGachaLog {
   uid: string
   region_time_zone?: number
@@ -56,22 +61,8 @@ export class SingleGachaLog {
   }
 
   async get_assets() {
-    if (this.item_type === '音擎') {
-      const result = await getWeaponImage(this.item_id)
-      // logger.debug('音擎result', result);
-      if (result)
-        this.square_icon = result
-    } else if (this.item_type === '邦布') {
-      const result = await getSquareBangboo(this.item_id)
-      if (result)
-        this.square_icon = result
-    } else {
-      const result = await getSquareAvatar(this.item_id)
-      if (result)
-        this.square_icon = result
-    }
+    this.square_icon = await getGachaIcon(this)
   }
-
 }
 
 export class ZZZGachaLogResp {
