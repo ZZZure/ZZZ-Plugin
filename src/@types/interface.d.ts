@@ -37,6 +37,7 @@ export namespace Config {
     recallMsg: number
     query: {
       /** 允许查询他人信息 */
+      others: boolean
     }
     update: {
       /** 自动查询更新 */

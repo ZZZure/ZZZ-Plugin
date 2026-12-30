@@ -1,0 +1,70 @@
+{{extend defaultLayout}}
+
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}settings.css">
+{{/block}}
+
+{{block 'main'}}
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>PLUGIN SETTINGS</span>
+  </div>
+  <h1>插件<span>设置</span></h1>
+  <div class="subtitle">
+    <b>主人专用</b> {{if access.length}}本群权限与{{/if}}全局配置
+  </div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  {{if access.length}}
+  <div class="guide">
+    <h2>本群权限</h2>
+    <div>群排名总开关优先于本群设置</div>
+  </div>
+  <div class="access">
+    {{each access item}}
+    <div>
+      <div class="line">
+        <strong>{{item.name}}</strong>
+        <b class="{{item.enabled ? '' : 'off'}}">{{item.text}}</b>
+      </div>
+      <div class="hint">{{item.hint}}</div>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+  <div class="guide">
+    <h2>全局配置</h2>
+    <div>下方指令为示例，数字可按需替换</div>
+  </div>
+  <div class="sections">
+    {{each sections section}}
+    <section>
+      <div class="title">
+        <div class="element-icon {{section.icon}}"></div>
+        <h3>{{section.title}}</h3>
+      </div>
+      {{each section.items item}}
+      <div class="row">
+        <div class="line">
+          <strong>{{item.name}}</strong>
+          {{if item.enabled !== undefined}}
+          <b class="switch {{item.enabled ? 'on' : 'off'}}">{{item.text}}</b>
+          {{else}}
+          <b class="setting {{item.text.length > 10 ? 'long' : ''}}">{{item.text}}</b>
+          {{/if}}
+        </div>
+        <div class="hint">{{item.hint}}</div>
+      </div>
+      {{/each}}
+    </section>
+    {{/each}}
+  </div>
+  <footer>
+    <span>设置帮助 <b>%帮助9</b></span>
+    <span>功能管理 <b>%帮助10</b></span>
+    <span>攻略来源 <b>%攻略帮助</b></span>
+  </footer>
+</main>
+{{/block}}

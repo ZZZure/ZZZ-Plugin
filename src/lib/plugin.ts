@@ -18,6 +18,13 @@ export class ZZZPlugin extends plugin {
   /** 宽版页面按 150% 渲染，沿用旧版页面的 200% 作为基准。 */
   static readonly widePageScale = 1.5 / 2
 
+  static renderSettings() {
+    const render = settings.getConfig('config').render
+    const precision = Math.min(200, Math.max(50, render?.scale ?? 120))
+    const quality = render?.quality
+    return { precision, quality: Number.isInteger(quality) && quality >= 1 && quality <= 100 ? quality : 90 }
+  }
+
   User: NoteUser
 
   /**
@@ -251,9 +258,7 @@ export class ZZZPlugin extends plugin {
       logger.error('未找到e.runtime，请升级至最新版Yunzai')
     }
 
-    const renderCfg = settings.getConfig('config').render
-    const precision = Math.min(200, Math.max(50, renderCfg?.scale ?? 120))
-    const quality = renderCfg?.quality
+    const { precision, quality } = ZZZPlugin.renderSettings()
     const scale = (cfg?.scale || 1) * 2 * precision / 100
     // 将缩放比例转换为style属性
     const pct = `style='transform:scale(${scale})'`
@@ -319,7 +324,7 @@ export class ZZZPlugin extends plugin {
             // 版权信息（简化版）
             createdby: `Created By <div class="highlight"><span>${pluginName}</span><div class="version">${version.version}</div></div> & Powered By <div class="highlight">ZZZure</div>`,
           },
-          quality: Number.isInteger(quality) && quality >= 1 && quality <= 100 ? quality : 90,
+          quality,
         }
       },
     })

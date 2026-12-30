@@ -17,6 +17,11 @@ type MainDamage = { name: string, value: number }
 export type RankProfile = { api: MysZZZApi, deviceFp: string } | { profileId?: number }
 export const MAX_PANEL_RANK_PAGE_SIZE = 30
 
+export function panelRankPageSize(config = settings.getConfig('rank')) {
+  const limit = Math.floor(config.panel_page_size ?? 15)
+  return Number.isFinite(limit) ? Math.max(1, Math.min(MAX_PANEL_RANK_PAGE_SIZE, limit)) : 15
+}
+
 const switchKey = (group: GroupId) => `ZZZ:PANEL:RANK:ENABLED:${group}`
 const rosterKey = (group: GroupId) => `ZZZ:PANEL:RANK:GROUP:${group}`
 
@@ -144,8 +149,7 @@ export async function getPanelRank(e: EventType, id: number, page: number) {
   const best = rows[0]
   const fullName = char.idToName(id)
   const top = best.damage?.value ?? best.score
-  const limit = Math.floor(config.panel_page_size ?? 15)
-  const size = Number.isFinite(limit) ? Math.max(1, Math.min(MAX_PANEL_RANK_PAGE_SIZE, limit)) : 15
+  const size = panelRankPageSize(config)
   const pages = Math.ceil(rows.length / size)
   page = Math.max(1, Math.min(pages, page))
   const start = (page - 1) * size

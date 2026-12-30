@@ -5,6 +5,10 @@ import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { getRegisteredGameAvatar } from './panelRank.js'
 import { battleRating } from './battleRating.js'
 
+export function activityRankLimit(maxDisplay = 15) {
+  return Math.min(15, Math.max(1, Math.floor(maxDisplay) || 1))
+}
+
 type Agent = Mys.Deadly['list'][number]['avatar_list'][number]
 type Buddy = Mys.Deadly['list'][number]['buddy']
 type Rating = ReturnType<typeof battleRating>
@@ -174,7 +178,7 @@ export async function activityRankData<T>(
   const isMe = (row: ActivityRow<T>) => event.user_id != null &&
     String(owners.get(String(row.player.player.game_uid))) === String(event.user_id)
   const mine = rows.findIndex(isMe) + 1
-  const limit = Math.min(15, Math.max(1, Math.floor(maxDisplay) || 1))
+  const limit = activityRankLimit(maxDisplay)
   const pictures = new Map<string, Promise<string | null>>()
   const faces = new Map<EventType['user_id'], Promise<string | null>>()
   function picture(kind: 'agent' | 'buddy', id: number) {

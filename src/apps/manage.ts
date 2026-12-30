@@ -5,6 +5,7 @@ import manage from './manage/index.js'
 import _ from 'lodash'
 
 export class Manage extends ZZZPlugin {
+  showSettings: typeof manage.config.showSettings
   downloadAll: typeof manage.assets.downloadAll
   deleteAll: typeof manage.assets.deleteAll
   setDefaultGuide: typeof manage.guides.setDefaultGuide
@@ -39,6 +40,10 @@ export class Manage extends ZZZPlugin {
       event: 'message',
       priority: _.get(settings.getConfig('priority'), 'manage', 70),
       rule: [
+        {
+          reg: `${rulePrefix}插件设置$`,
+          fnc: 'showSettings'
+        },
         {
           reg: `${rulePrefix}下载(全部|所有)资源$`,
           fnc: 'downloadAll'
@@ -142,6 +147,7 @@ export class Manage extends ZZZPlugin {
       ]
     })
 
+    this.showSettings = manage.config.showSettings
     this.downloadAll = manage.assets.downloadAll
     this.deleteAll = manage.assets.deleteAll
     this.setDefaultGuide = manage.guides.setDefaultGuide

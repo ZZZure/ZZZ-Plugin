@@ -144,6 +144,7 @@ const sections: HelpSection[] = [
     id: 9, title: '插件设置', aliases: ['设置'], icon: 'Electric', masterOnly: true,
     tip: '仅主人可用。数字是示例值，发送前请按需调整。',
     items: [
+      { command: '插件设置', description: '查看当前配置和修改指令，群聊中额外显示本群权限' },
       { command: '插件更新', description: '更新插件，强制更新用 %强制更新' },
       { command: '开启更新推送', description: '仅推送给第一主人', hint: '发送 %关闭更新推送 停止推送' },
       { command: '设置检查更新时间0 0/10 * * * ?', description: '使用 cron 表达式设置检查频率，示例为每 10 分钟一次' },

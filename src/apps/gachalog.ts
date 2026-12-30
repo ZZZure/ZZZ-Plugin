@@ -1,4 +1,4 @@
-import { updateGachaLog, refreshGacha } from '../lib/gacha.js'
+import { updateGachaLog, refreshGacha, gachaLinkAllowed } from '../lib/gacha.js'
 import { gachaEmojiPool } from '../lib/gacha/emoji.js'
 import { applyGachaThemes, buildGachaReport, gachaReportPattern, loadGachaIcons } from '../lib/gacha/report.js'
 import { getGachaIcon } from '../model/gacha.js'
@@ -64,9 +64,6 @@ export class GachaLog extends ZZZPlugin {
   }
 
   async startGachaLog() {
-    const allowGroup = _.get(settings.getConfig('gacha'), 'allow_group', false)
-    const whiteList = _.get(settings.getConfig('gacha'), 'white_list', []) as number[]
-    const blackList = _.get(settings.getConfig('gacha'), 'black_list', []) as number[]
     if (!this.e.isPrivate) {
       const currentGroup = this.e?.group_id
       if (!currentGroup) {
@@ -75,28 +72,10 @@ export class GachaLog extends ZZZPlugin {
           recallMsg: getRecallMsg()
         })
       }
-      if (!allowGroup) {
-        if (whiteList.length <= 0 || !whiteList?.includes(currentGroup)) {
-          return this.reply(
-            '当前群聊未开启链接刷新抽卡记录功能，请私聊发送',
-            false,
-            {
-              at: true,
-              recallMsg: getRecallMsg()
-            }
-          )
-        }
-      } else {
-        if (blackList.length > 0 && blackList?.includes(currentGroup)) {
-          return this.reply(
-            '当前群聊未开启链接刷新抽卡记录功能，请私聊发送',
-            false,
-            {
-              at: true,
-              recallMsg: getRecallMsg()
-            }
-          )
-        }
+      if (!gachaLinkAllowed(settings.getConfig('gacha'), currentGroup)) {
+        return this.reply('当前群聊未开启链接刷新抽卡记录功能，请私聊发送', false, {
+          at: true, recallMsg: getRecallMsg()
+        })
       }
       await this.reply(
         '请注意，当前在群聊中发送抽卡链接，包含authkey，其他人获取authkey可能导致未知后果，请谨慎操作，请在机器人回复你获取链接成功后及时撤回抽卡链接消息。',
