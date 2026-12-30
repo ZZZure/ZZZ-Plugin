@@ -1,0 +1,47 @@
+@forward 'guide';
+@use 'guide' as g;
+
+body { width: 940px; }
+main { font-variant-numeric: tabular-nums; }
+
+.hero {
+  .mascot { width: 225px; right: 39px; bottom: -19px; }
+  .subtitle {
+    max-width: 515px;
+    white-space: nowrap;
+    gap: 10px;
+    font-size: 21px;
+    img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+    strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 23px;
+      color: g.$paper;
+    }
+  }
+}
+
+.sheet {
+  overflow: hidden;
+  background: g.$panel;
+  border-radius: 20px;
+}
+
+.meter {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0e0f12;
+  i {
+    display: block;
+    width: clamp(0%, var(--value), 100%);
+    height: 100%;
+    background: var(--accent, #{g.$lime});
+    border-radius: inherit;
+  }
+}
+
+.guide {
+  font-size: 21px;
+  b { font-size: 26px; }
+}

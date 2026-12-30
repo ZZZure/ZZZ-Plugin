@@ -982,6 +982,8 @@ export namespace Mys {
       num: number
       total: number
       refresh_time: number
+      unlock?: boolean
+      hide?: boolean
     }
     survey_points: null
     abyss_refresh: number
@@ -990,6 +992,7 @@ export namespace Mys {
       refresh_time: number
       cur_point: number
       max_point: number
+      unlock?: boolean
     }
     member_card: {
       is_open: boolean
@@ -1006,6 +1009,11 @@ export namespace Mys {
       weekly_currency_max: string
       currency_next_refresh_ts: string
       current_currency: string
+      auto_work?: {
+        is_auto_work_running: boolean
+        auto_work_ended: boolean
+        left_ts: number
+      }
     }
   }
 

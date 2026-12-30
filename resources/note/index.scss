@@ -1,135 +1,121 @@
-.container {
-  padding-top: 3em;
+@use '../common/style/brief' as *;
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.card {
-  border-image: url('./images/BgFrame.png');
-  border-image-slice: 325 0 162.5 0 fill;
-  border-image-width: 10em 0em 5em 0em;
-  border-image-repeat: round stretch;
-  min-height: 30em;
-  overflow: hidden;
-  padding: 5em 2.2em 2.2em 2.2em;
-  .battery {
+
+.battery {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 32px 24px 8px;
+  margin-top: 22px;
+  background:
+    linear-gradient(110deg, transparent 19%, $panel 42%),
+    radial-gradient(#ffffff12 1.4px, transparent 1.6px) 0 0 / 9px 9px,
+    linear-gradient(110deg, #27435b, #22282e 32%);
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    width: 148px;
+    aspect-ratio: 1;
+    background: #131b25;
+    border: 6px solid #7bcbff56;
+    border-radius: 50%;
+    box-shadow: 0 0 0 8px #10151b70;
+  }
+  img { width: 158px; filter: drop-shadow(0 7px 2px #0005); }
+}
+
+.reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  h2 { font-size: 28px; }
+  .current { color: $lime; font-size: 80px; line-height: 1.15; }
+  .limit { font-size: 36px; color: $muted; }
+}
+
+.restore {
+  padding: 14px 23px;
+  background: #13151a;
+  border-radius: 14px;
+  span {
     display: flex;
     align-items: center;
-    gap: 1.5em;
-    padding: 0.5em;
-    border: solid 0.2em rgb(174, 174, 174);
-    border-radius: 0.7em;
-    color: rgb(167, 167, 167);
-    background: url('./images/batteryBg.png') no-repeat center center;
-    background-size: cover;
-    margin: 1.5em 0;
-    .icon {
-      width: 7em;
-      height: 7em;
-      border-radius: 50%;
-      border-image: url('./images/PetSelectBG.png');
-      border-image-width: 0;
-      border-image-outset: 0em;
-      border-image-repeat: round;
-      border-image-slice: 1 fill;
-      overflow: hidden;
-      padding: 1.4em;
-      flex-grow: 0;
-      flex-shrink: 0;
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        display: block;
-      }
-    }
-    .info {
-      flex-grow: 1;
-      flex-shrink: 1;
-      margin-right: 1em;
-      .bvalue {
-        display: flex;
-        align-items: flex-end;
-        .title {
-          font-size: 1.2em;
-        }
-        .value {
-          .big {
-            font-size: 1.5em;
-            color: rgb(253, 209, 73);
-            margin: 0 0.7em;
-          }
-        }
-      }
-      .bleft {
-        display: flex;
-        gap: 0.2em;
-        font-size: 0.8em;
-        .value {
-          color: white;
-        }
-      }
-      .texture {
-        width: 100%;
-        border-image: url('./images/ActivityGeneralBtnBg02.png');
-        border-image-slice: 30 40 30 24 fill;
-        border-image-width: 1em 1.5em 1em 0.9em;
-        border-image-repeat: stretch stretch;
-        padding: 1.1em 1.23em 1.1em 0.6em;
-        margin-top: 0.7em;
-        .progress {
-          height: 0.5em;
-          border-radius: 0.3em;
-          background-color: rgb(244, 198, 68);
-        }
-      }
-    }
+    gap: 8px;
+    color: $muted;
+    font-size: 21px;
   }
-  .active-list {
-    font-size: 1.2em;
-    padding: 0 1em;
-    margin-top: -0.5em;
-    .active {
-      display: flex;
-      border-bottom: solid 0.07em rgba(255, 255, 255, 0.3);
-      align-items: center;
-      color: rgb(216, 216, 216);
-      gap: 0.5em;
-      padding-right: 1em;
-      padding-top: 1em;
-      padding-bottom: 0.2em;
-      .status {
-        width: 1.8em;
-        height: 1.8em;
-        border-radius: 50%;
-        background-color: rgb(34, 39, 37);
-        flex-grow: 0;
-        flex-shrink: 0;
-        background: url('./images/no.png') no-repeat center center;
-        background-size: contain;
-        &.finish {
-          background: url('./images/yes.png') no-repeat center center;
-          background-size: contain;
-        }
-      }
-      .title {
-        flex-grow: 1;
-        padding: 0;
-        font-size: 1.1em;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .value {
-        display: flex;
-        align-items: flex-end;
-        font-size: 1.2em;
-        color: rgb(253, 209, 73);
-        flex-grow: 0;
-        flex-shrink: 0;
-        .sub {
-          font-size: 0.8em;
-          color: rgb(255, 255, 255);
-          margin-left: 0.2em;
-        }
-      }
-    }
+  svg { width: 24px; }
+  b { display: block; color: $mint; font-size: 31px; margin-top: 5px; }
+  .recovery { color: $paper; font-size: 21px; margin-top: 4px; }
+}
+
+.gauge {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-top: 10px;
+  b { font-size: 27px; color: $lime; }
+  .meter {
+    flex: 1;
+    height: 25px;
+    transform: skewX(-12deg);
+    mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 4px), transparent 0 5%);
+  }
+}
+
+.tasks { padding: 0 26px; }
+.member {
+  margin-top: 14px;
+  background: linear-gradient(105deg, #343925, $panel 50%);
+  img { width: 48px; margin: 0 -6px; }
+}
+
+.hint { font-size: 20px; color: $muted; }
+
+.periodic .task {
+  min-height: 96px;
+  > div:first-child { width: 228px; }
+  .hint { margin-top: 4px; }
+  .meter { width: 320px; --accent: #{$lime}; }
+  &.done .meter { --accent: #{$mint}; }
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 86px;
+  & + & { border-top: 2px solid #ffffff10; }
+  svg { width: 36px; color: #c4cbd7; }
+  h3 { font-size: 27px; }
+  b { font-size: 32px; margin-left: auto; }
+  small { font-size: 24px; color: $muted; }
+  .meter { --accent: #{$mint}; width: 395px; margin-left: 13px; }
+  .status {
+    font-size: 23px;
+    padding: 6px 14px;
+    color: #ffc265;
+    background: #ffb04412;
+    border-radius: 9px;
+  }
+  &.done {
+    svg, b { color: $mint; }
+    .status { background: #64f3d211; }
   }
 }

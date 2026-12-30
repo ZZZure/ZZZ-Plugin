@@ -1,60 +1,110 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="card">
-  {{include sys.playerInfo}}
-  <% include(sys.specialTitle, {en: 'STAMINA' , cn: '电池电量' }) %>
-    <div class="battery">
-      <div class="icon">
-        <img src="{{@sys.currentPath}}/images/IconStamina.png" alt="">
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>DAILY NOTES</span>
+  </div>
+  <h1>每日<span>便笺</span></h1>
+  {{include sys.templatePath + '/../common/layout/briefPlayer.html'}}
+  <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/3.png" alt="">
+</header>
+<main>
+  {{set power = note.energy.progress}}
+  <section class="sheet battery">
+    <div class="cell">
+      <img src="{{@sys.currentPath}}images/IconStamina.png" alt="">
+    </div>
+    <div class="charge">
+      <div class="reading">
+        <div>
+          <h2>电池电量</h2>
+          <b class="current">{{power.current}}</b><b class="limit"> / {{power.max}}</b>
+        </div>
+        <div class="restore">
+          <span>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            {{note.energy.full ? '电量状态' : '距离回满'}}
+          </span>
+          <b>{{power.rest}}</b>
+          {{if note.recovery}}<div class="recovery">{{note.recovery}}</div>{{/if}}
+        </div>
       </div>
-      <div class="info">
-        <div class="bvalue">
-          <div class="title">电量</div>
-          <div class="value"><span class="big">{{note.energy.progress.current}}</span>/{{note.energy.progress.max}}
-          </div>
-        </div>
-        <div class="bleft">
-          <div class="title">剩余</div>
-          <div class="value">{{note.energy.progress.rest}}</div>
-        </div>
-        <div class="texture">
-          <div class="bar">
-            <div class="progress" style="width: {{note.energy.progress.percent}}%;"></div>
-          </div>
-        </div>
+      <div class="gauge">
+        <div class="meter"><i style="--value: {{power.percent}}%"></i></div>
+        <b>{{power.percent}}%</b>
       </div>
     </div>
+  </section>
 
+  {{if note.member}}
+  <section class="sheet tasks member">
+    <div class="task {{if note.member.claimed}}done{{/if}}">
+      <img src="{{@sys.resourcesPath}}monthly/images/icon-feilin.png" alt="">
+      <h3>绳网会员</h3>
+      {{if note.member.days !== null}}<span class="hint">剩余领取 {{note.member.days}} 天</span>{{/if}}
+      <b class="status">{{note.member.label}}</b>
+    </div>
+  </section>
+  {{/if}}
 
-    <% include(sys.specialTitle, {en: 'ACTIVE' , cn: '每日情况' }) %>
-      <div class="active-list">
-        <div class="active">
-          <div class="status {{note.vitality.finish && 'finish'}}"></div>
-          <div class="title">今日活跃度</div>
-          <div class="value">
-            {{note.vitality.current}}
-            <span class="sub">/{{note.vitality.max}}</span>
-          </div>
-        </div>
-        <div class="active">
-          <div class="status {{note.vhs_sale.state && 'finish'}}"></div>
-          <div class="title">录像店经营</div>
-          <div class="value">
-            {{note.vhs_sale.state_label}}
-          </div>
-        </div>
-        <div class="active">
-          <div class="status {{note.sign && 'finish'}}"></div>
-          <div class="title">饼铺盲盒/刮刮卡/占卜</div>
-          <div class="value">
-            {{note.sign_label}}
-          </div>
-        </div>
+  <div class="guide">
+    <h2>每日事项</h2>
+    <div>已完成 <b>{{note.completed}}</b> / 3</div>
+  </div>
+  <section class="sheet tasks">
+    <div class="task {{if note.vitality.finish}}done{{/if}}">
+      <svg viewBox="0 0 32 32"><path d="M5 16a11 11 0 1 0 22 0 11 11 0 1 0-22 0"/><path d="M1 16h8l4-6 5 12 4-6h9"/></svg>
+      <h3>今日活跃度</h3>
+      <div class="meter"><i style="--value: {{note.vitality.percent}}%"></i></div>
+      <b>{{note.vitality.current}} <small>/ {{note.vitality.max}}</small></b>
+    </div>
+    <div class="task {{if note.sign}}done{{/if}}">
+      <svg viewBox="0 0 32 32"><path d="M5 6h22v7a3 3 0 0 0 0 6v7H5v-7a3 3 0 0 0 0-6Z"/><path d="M16 10q0 6 5 6-5 0-5 6 0-6-5-6 5 0 5-6Z"/></svg>
+      <h3>饼铺盲盒 / 刮刮卡 / 占卜</h3>
+      <b class="status">{{note.sign_label}}</b>
+    </div>
+    <div class="task {{if note.vhs_sale.state}}done{{/if}}">
+      <svg viewBox="0 0 32 32"><rect x="2" y="6" width="28" height="20" rx="4"/><rect x="7" y="11" width="18" height="8" rx="4"/><path d="M10 25l1-2h10l1 2M11 15h.1M21 15h.1"/></svg>
+      <h3>录像店经营</h3>
+      <b class="status">{{note.vhs_sale.state_label}}</b>
+    </div>
+  </section>
+  {{if note.periodic.length}}
+  <div class="guide"><h2>周期任务</h2></div>
+  <section class="sheet tasks periodic">
+    {{each note.periodic task}}
+    <div class="task {{if task.done}}done{{/if}}">
+      <div>
+        <h3>{{task.name}}</h3>
+        <div class="hint">{{task.refresh}}</div>
       </div>
-</div>
+      {{if task.max}}
+      <div class="meter"><i style="--value: {{task.percent}}%"></i></div>
+      <b>{{task.current}} <small>/ {{task.max}}</small></b>
+      {{else}}
+      <b>—</b>
+      {{/if}}
+    </div>
+    {{/each}}
+  </section>
+  {{/if}}
+  {{if note.temple.length}}
+  <div class="guide"><h2>随便观经营</h2></div>
+  <section class="sheet tasks">
+    {{each note.temple task}}
+    <div class="task {{if task.active}}done{{/if}}">
+      <h3>{{task.name}}</h3>
+      {{if task.hint}}<span class="hint">{{task.hint}}</span>{{/if}}
+      <b class="status">{{task.status}}</b>
+    </div>
+    {{/each}}
+  </section>
+  {{/if}}
+</main>
 {{/block}}
