@@ -33,9 +33,9 @@ class IncomeComponents {
       case 'event_rewards':
         return '活动奖励'
       case 'hollow_rewards':
-        return '零号空洞奖励'
+        return '迷宫&空洞奖励'
       case 'shiyu_rewards':
-        return '式舆防卫战奖励'
+        return '式舆&危局奖励'
       case 'mail_rewards':
         return '邮件奖励'
       case 'other_rewards':
@@ -52,8 +52,8 @@ class MonthData {
   income_components: IncomeComponents[]
 
   constructor(data: Mys.Monthly['month_data']) {
-    this.list = data.list.map(item => new ListData(item))
-    this.income_components = data.income_components.map(
+    this.list = (data.list ?? []).map(item => new ListData(item))
+    this.income_components = (data.income_components ?? []).map(
       item => new IncomeComponents(item)
     )
   }

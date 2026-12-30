@@ -1,56 +1,54 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="lh">
-  {{monthly.query_month}}
-</div>
-<div class="box">
-  {{include sys.playerInfo}}
-  <div class="bangboo"></div>
-  <div class="content">
-    <div class="title with-icon">
-      收入一览
-    </div>
-    <div class="itembox">
-      <div class="item">
-        <div class="icon feilin"></div>
-        <div class="count">{{monthly.month_data.overview.poly}}</div>
-      </div>
-      <div class="item">
-        <div class="icon tape"></div>
-        <div class="count">{{monthly.month_data.overview.tape}}</div>
-      </div>
-      <div class="item">
-        <div class="icon boopon"></div>
-        <div class="count">{{monthly.month_data.overview.boopon}}</div>
-      </div>
-    </div>
-    <div class="list">
-      <div class="title">菲林收入组成</div>
-      {{each monthly.month_data.income_components item}}
-      <div class="item">
-        <div class="info-line">
-          <div class="name">{{item.name}}</div>
-          <div class="percent">{{item.percent}}%</div>
-          <div class="value">{{item.num}}</div>
-        </div>
-        <div class="progress">
-          <div class="bar" style="width: {{item.percent}}%;"></div>
-        </div>
-      </div>
-      {{/each}}
-    </div>
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>MONTHLY REPORT</span>
   </div>
-</div>
-<div class="tips">
-  <ul>
-    <li>数据统计存在2小时左右延迟，请绳匠知悉</li>
-    <li>菲林收入不含充值获得菲林底片所兑换的菲林数量</li>
-  </ul>
-</div>
-
+  <div class="headline">
+    <h1>收入<span>月报</span></h1>
+    <b>{{monthly.query_full_date}}</b>
+  </div>
+  {{include sys.templatePath + '/../common/layout/briefPlayer.html'}}
+  <img class="mascot" src="{{@sys.currentPath}}images/bamboo.png" alt="">
+</header>
+<main>
+  {{set totals = monthly.month_data.overview}}
+  <div class="income">
+    <section class="sheet poly">
+      <img src="{{@sys.currentPath}}images/icon-feilin.png" alt="">
+      <div><h3>菲林</h3><b>{{totals.poly}}</b></div>
+    </section>
+    <section class="sheet tape">
+      <img src="{{@sys.currentPath}}images/icon-matser.png" alt="">
+      <div><h3>加密及原装母带</h3><b>{{totals.tape}}</b></div>
+    </section>
+    <section class="sheet boopon">
+      <img src="{{@sys.currentPath}}images/icon-bangboo.png" alt="">
+      <div><h3>邦布券</h3><b>{{totals.boopon}}</b></div>
+    </section>
+  </div>
+  {{set sources = monthly.month_data.income_components}}
+  <div class="guide">
+    <h2>菲林来源</h2>
+    <div>共 <b>{{sources.length}}</b> 项</div>
+  </div>
+  <section class="sheet sources">
+    {{each sources source}}
+    <div class="source">
+      <h3>{{source.name}}</h3>
+      <div class="meter"><i style="--value: {{source.percent}}%"></i></div>
+      <b class="share">{{source.percent}}%</b>
+      <b class="amount">{{source.num}}</b>
+    </div>
+    {{/each}}
+    {{if !sources.length}}<div class="empty">本月暂无菲林收入明细</div>{{/if}}
+  </section>
+  <footer>数据约延迟 2 小时，不含用充值所得菲林底片兑换的菲林。</footer>
+</main>
 {{/block}}

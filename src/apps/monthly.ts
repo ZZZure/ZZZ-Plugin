@@ -1,3 +1,5 @@
+import { monthlyAlias, monthlyPattern, parseMonthlyQuery } from '../lib/monthlyQuery.js'
+import { getMonthlyData } from '../lib/db.js'
 import { getMonthly, getMonthlyCollect } from '../lib/monthly.js'
 import { rulePrefix } from '../lib/common.js'
 import { Monthly } from '../model/monthly.js'
@@ -14,11 +16,11 @@ export class monthly extends ZZZPlugin {
       priority: _.get(settings.getConfig('priority'), 'monthly', 70),
       rule: [
         {
-          reg: `${rulePrefix}(monthly|菲林|邦布券|收入|月报)((\\d{4})年)?((\\d{1,2}|上)月)?$`,
+          reg: `${rulePrefix}${monthlyPattern}`,
           fnc: 'monthly'
         },
         {
-          reg: `${rulePrefix}(monthly|菲林|邦布券|收入|月报)统计$`,
+          reg: `${rulePrefix}${monthlyAlias}统计$`,
           fnc: 'monthlyCollect'
         }
       ]
@@ -26,36 +28,31 @@ export class monthly extends ZZZPlugin {
   }
 
   async monthly() {
-    const reg = new RegExp(
-      `(monthly|菲林|邦布券|收入|月报)((\\d{4})年)?((\\d{1,2}|上)月)?$`
-    )
-    const match = this.e.msg.match(reg)
-    if (!match) {
-      return this.reply('参数错误，请检查输入')
+    const query = parseMonthlyQuery(this.parseMsgPrefix())
+    if (typeof query === 'string') return this.reply(query)
+
+    let report
+    let profile = {}
+    if (query.localOnly) {
+      this.e.game = 'zzz'
+      const uid = await this.getUID()
+      report = getMonthlyData(uid).find(item => item?.data_month === query.key && item.month_data)
+      if (!report) {
+        return this.reply(`本地未保存${query.label}的月报，米游社仅可查询本月及前两个月。`)
+      }
+      profile = { player: { nickname: report.role_info?.nickname, game_uid: uid, region_name: '本地记录' } }
+    } else {
+      const { api, deviceFp } = await this.getAPI()
+      await this.getPlayerInfo()
+      report = await getMonthly(api, deviceFp, query.key).catch((e: Error) => {
+        this.reply(e.message)
+        throw e
+      })
     }
-    const year = match[3]
-    const month = match[5]
-    const { api, deviceFp } = await this.getAPI()
-    await this.getPlayerInfo()
-    const monthlyResponse = await getMonthly(
-      api,
-      deviceFp,
-      this.getDateString(year, month)
-    ).catch((e: Error) => {
-      this.reply(e.message)
-      throw e
-    })
-    if (!monthlyResponse) {
-      return this.reply('获取月报数据失败，请检查日期是否正确')
-    }
-    if (!monthlyResponse?.month_data) {
-      return this.reply('月报数据为空')
-    }
-    const monthlyData = new Monthly(monthlyResponse)
-    const finalData = {
-      monthly: monthlyData
-    }
-    await this.render('monthly/index.html', finalData)
+    if (!report) return this.reply('获取月报数据失败，请检查日期是否正确')
+    if (!report.month_data) return this.reply('月报数据为空')
+    const finalData = { ...profile, monthly: new Monthly(report) }
+    await this.render('monthly/index.html', finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
   }
 
   async monthlyCollect() {
@@ -102,33 +99,4 @@ export class monthly extends ZZZPlugin {
 
     await this.render('monthly/collect.html', finalData)
   }
-
-  getDateString(year?: string, month?: string) {
-    let _year = +year!
-    let _month = +month!
-    if (!_month) {
-      return ''
-    }
-    const currentTime = new Date()
-    const currentYear = currentTime.getFullYear()
-    const current_month = currentTime.getMonth() + 1
-    if (!_year || _year < 2023) {
-      _year = currentYear
-    }
-    if (month === '上') {
-      _month = current_month - 1
-      if (_month === 0) {
-        _month = 12
-        _year--
-      }
-    }
-    const queryTime = new Date(`${_year}/${_month}/1`)
-    if (queryTime > currentTime) {
-      return ''
-    }
-    const monthStr = _month < 10 ? `0${_month}` : `${_month}`
-
-    return `${_year}${monthStr}`
-  }
-
 }

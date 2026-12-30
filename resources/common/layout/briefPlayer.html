@@ -1,8 +1,8 @@
 {{if player}}
 <div class="subtitle">
   {{if avatar}}<img src="{{avatar}}" alt="" onerror="this.remove()">{{/if}}
-  <strong>{{player.nickname}}</strong>
-  <b>Lv.{{player.level}}</b>
+  {{if player.nickname}}<strong>{{player.nickname}}</strong>{{/if}}
+  {{if player.level}}<b>Lv.{{player.level}}</b>{{/if}}
   {{if player.region_name}}<span>{{player.region_name}}</span>{{/if}}
   UID {{player.game_uid}}
 </div>

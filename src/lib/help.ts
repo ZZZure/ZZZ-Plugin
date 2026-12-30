@@ -42,7 +42,7 @@ const sections: HelpSection[] = [
       { command: '体力', label: '实时便笺', description: '查看电量回满时间、会员领取与任务进度', hint: '%便笺  %便签  %每日  %note' },
       { command: '卡片', label: '角色邦布', description: '查看个人信息、角色和邦布列表', hint: '%卡片列表  %角色  %个人信息  %card' },
       { command: '月报', label: '菲林收入', description: '查看本月收入，可替换为下列指令', hint: '%菲林  %邦布券  %收入  %monthly' },
-      { command: '月报上月', description: '查看上月收入，也可指定年月', hint: '%菲林9月 或 %收入2025年9月' },
+      { command: '月报上月', description: '近三个月可查，更早月份读取本地记录', hint: '%菲林9月  %收入26-12  %月报26年12月' },
       { command: '月报统计', description: '合并可查月份与已保存的历史数据', hint: '也可用 %菲林统计 或 %邦布券统计' },
       { command: '探索', description: '查看各区域的收集进度', hint: '%区域收集  %收集  %探索度' }
     ]
