@@ -1,0 +1,74 @@
+{{extend defaultLayout}}
+
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+{{/block}}
+
+{{block 'main'}}
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>EVENT CALENDAR</span>
+  </div>
+  <h1>活动<span>日历</span></h1>
+  <div class="subtitle"><b>{{version}} 版本</b> {{start}} – {{end}}　国服 · 北京时间</div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  <div class="guide">
+    <h2>版本日程</h2>
+    <div class="counts">
+      <span>进行中 <b>{{active}}</b></span>
+      <span>即将开启 <b>{{future}}</b></span>
+      {{if ended}}<span>已结束 <b>{{ended}}</b></span>{{/if}}
+    </div>
+  </div>
+  {{if stale}}<div class="warning">官方日历暂时无法刷新，以下为本期缓存日程</div>{{/if}}
+  <div class="schedule">
+    <div class="axis">
+      <div class="today"><b>今天</b><strong>{{today.date}}</strong>{{today.weekday}}</div>
+      <div class="weeks">
+        {{each weeks week i}}
+        <div class="{{week.current ? 'current' : ''}}" style="width:{{week.width}}%">
+          <b>第 {{i + 1}} 周</b>
+          <div>{{week.date}} 起</div>
+        </div>
+        {{/each}}
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="lines">
+        {{each weeks week}}<div style="width:{{week.width}}%"></div>{{/each}}
+        {{if marker !== null}}<div class="marker" style="left:{{marker}}%"></div>{{/if}}
+      </div>
+      {{each rows row}}
+      <div class="event {{row.pool ? 'pool' : 'activity'}} {{row.state}}">
+        <div class="info">
+          <h3>{{row.title}}</h3>
+          <div class="dates">{{row.dates}}</div>
+        </div>
+        <div class="track {{row.layout}}" style="--left:{{row.left}}%;--width:{{row.width}}%">
+          <div class="range {{row.continued ? 'continued' : ''}}"></div>
+          <div class="details">
+            <b class="remaining">{{row.remaining}}</b>
+            {{if row.images.length}}
+            <div class="prizes">
+              {{each row.images image}}<img src="{{image}}" alt="" onerror="this.remove()">{{/each}}
+              {{if row.pool && row.rarity}}<img class="rarity" src="{{row.rarity}}" alt="" onerror="this.remove()">{{/if}}
+            </div>
+            {{/if}}
+          </div>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+  <footer>
+    <span class="key pool">限时频段</span>
+    <span class="key activity">限时活动</span>
+    <span class="key future">即将开启</span>
+    <span class="key beyond">延续至下版本</span>
+  </footer>
+  <div class="source">数据来自绝区零国服公告 · 截至 {{today.date}} {{today.time}} · 活动时间以游戏内为准</div>
+</main>
+{{/block}}
