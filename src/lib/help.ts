@@ -74,7 +74,7 @@ const sections: HelpSection[] = [
       { command: '临界', description: '临界推演，也可用 %推演', hint: '%上期临界  %上期临界推演' },
       { command: '启幕', description: '启幕编演，也可用 %编演', hint: '%上期启幕  %上期启幕编演' },
       { command: '爬塔', description: '拟真鏖战试炼，也可用 %鏖战' },
-      { command: '枯萎苗圃', description: '零号空洞的枯萎苗圃，也可用 %苗圃' },
+      { command: '枯萎之都', description: '查看零号空洞的收集进度与通关阵容', hint: '%枯萎苗圃  %枯萎  %苗圃' },
       { command: '迷失之地', description: '零号空洞的迷失之地，也可用 %迷失' },
       { command: '迷宫', description: '迷宫诡域概览，也可用 %诡域' },
       { command: '迷宫战绩', description: '查询详细战绩，也可用 %迷宫详情' }

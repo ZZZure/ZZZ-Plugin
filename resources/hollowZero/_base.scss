@@ -1,0 +1,16 @@
+@forward '../common/style/report';
+@use '../common/style/report' as *;
+
+.metrics {
+  > div { position: relative; }
+  b { font-size: 37px; }
+  img { position: absolute; top: 12px; right: 18px; width: 55px; height: 55px; object-fit: contain; }
+}
+.collection {
+  .stat-row { min-height: 62px; grid-template-columns: 200px 1fr 160px; }
+  .meter { height: 13px; }
+  .complete {
+    --accent: #{$mint};
+    b { color: $mint; }
+  }
+}

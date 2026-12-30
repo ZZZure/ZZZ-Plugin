@@ -84,3 +84,13 @@ test('迷宫概览与战绩保留锁定地图、珍品、撤离结果与空记�
   const detail = render('zenkov/detail.html', { zenkov: { ...zenkov, record_list: records } })
   assert.match(detail, /撤离成功 <b>1<\/b> \/ 2 场[\s\S]*测试地图[\s\S]*撤离成功[\s\S]*撤离失败/)
 })
+
+test('零号空洞按收集类型对应名称，缺少挑战时保留其他栏目', { skip: !template }, () => {
+  const hollowZero = { abyss_collect: [{ type: 3, cur_collect: 0, max_collect: 0 }] }
+  const garden = render('hollowZero/hollowZero/index.html', { hollowZero, hollowZeroChallenge: null })
+  assert.match(garden, /枯萎<span>之都<\/span>[\s\S]*哨站课题[\s\S]*暂无挑战记录/)
+  const lost = render('hollowZero/hollowZeroS2/index.html', { hollowZero: {
+    ...hollowZero, abyss_task_force_investigation_max: { max_count: 1, formatted_best_time: '00:12:05' }
+  } })
+  assert.match(lost, /战术档案[\s\S]*矩阵行动[\s\S]*暂无通关记录[\s\S]*特遣调查[\s\S]*00:12:05/)
+})
