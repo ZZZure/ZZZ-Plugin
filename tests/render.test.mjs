@@ -7,6 +7,7 @@ import vm from 'node:vm'
 import _ from 'lodash'
 import ts from 'typescript'
 import YAML from 'yaml'
+import { GACHA_EMOJI } from '../dist/lib/gacha/emoji.js'
 
 // 在内存中读写 config.yaml，使用真实的配置合并、锅巴表单和渲染入口。
 async function fixture(render) {
@@ -95,6 +96,22 @@ test('帮助页固定使用莱卡恩，其他页每轮随机遍历公共表情�
     }
     assert.deepEqual(seen.sort(), pool)
   }
+})
+
+test('五档抽卡表情各自轮换且不跨档，候选缺图时仍可渲染', async () => {
+  const f = await fixture({ scale: 120 })
+  const pick = pool => path.basename(decodeURIComponent(f.page('gachalog/index.html', pool).emoji))
+  const groups = Object.values(GACHA_EMOJI)
+  assert.equal(new Set(groups.flat()).size, 60)
+  for (const group of groups) {
+    assert.equal(group.length, 12)
+    const first = group.map(() => pick(group))
+    assert.deepEqual(first.sort(), [...group].sort())
+    assert.ok(group.includes(pick(group)))
+  }
+  const single = GACHA_EMOJI.平稳保底[0]
+  assert.equal(pick(['missing.png', single, '丽都漫步-莱卡恩.png']), single)
+  assert.ok(readdirSync(new URL('../resources/common/images/emoji/', import.meta.url)).includes(pick(['missing.png'])))
 })
 
 test('旧配置补齐 JPEG 质量，锅巴和精度指令分别修改时保留另一项', async () => {

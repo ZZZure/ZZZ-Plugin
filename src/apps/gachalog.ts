@@ -1,4 +1,5 @@
 import { updateGachaLog, updateGachaLog_ck } from '../lib/gacha.js'
+import { gachaEmojiPool } from '../lib/gacha/emoji.js'
 import { applyGachaThemes, buildGachaReport, gachaReportPattern, loadGachaIcons } from '../lib/gacha/report.js'
 import { SingleGachaLog } from '../model/gacha.js'
 import { getGachaLog, getPanelData } from '../lib/db.js'
@@ -229,7 +230,7 @@ export class GachaLog extends ZZZPlugin {
     ])
     await this.render('gachalog/index.html', {
       ...report, uid, saveId: [uid, report.mode, report.category].filter(Boolean).join('-')
-    }, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
+    }, { scale: ZZZPlugin.widePageScale, waitUntil: 'load', emojiPool: gachaEmojiPool(report) })
   }
 
   async getGachaLink() {

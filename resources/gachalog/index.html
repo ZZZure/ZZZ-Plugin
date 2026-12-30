@@ -91,7 +91,7 @@
   <section class="{{pool.tone}}">
     <div class="heading">
       <h3>{{pool.name}}</h3>
-      <span class="luck">{{pool.tag || '暂未出 S'}}</span>
+      <span class="luck">{{pool.tag || (pool.sCount ? '暂未出 UP' : '暂未出 S')}}</span>
       <span class="range">{{pool.first}} ～ {{pool.last}}</span>
       <strong>已垫 <b>{{pool.pity}}</b> 抽</strong>
     </div>

@@ -48,7 +48,7 @@ export const HOMO_TAG = [
   '平稳保底',
   '小欧一把',
   '欧狗在此',
-]
+] as const
 
 /** 常驻角色、音擎 */
 export const NORMAL_LIST = [

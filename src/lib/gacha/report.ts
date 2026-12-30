@@ -81,13 +81,14 @@ function analyzePool(name: GachaType, pulls: Pull[], now: number) {
   const avgS = sCount ? (completed / sCount).toFixed(1) : '—'
   const avgUp = upCount ? (completed / upCount).toFixed(1) : '—'
   const noWai = upCount ? Math.max(0, (2 - Number(avgUp) / Number(avgS)) * 100).toFixed(0) + '%' : '—'
-  const level = luck(name, Number(limited ? avgUp : avgS) || 0)
+  const average = limited ? avgUp : avgS
+  const tag = average === '—' ? undefined : HOMO_TAG[luck(name, Number(average))]
   return {
     name, limited, count: pulls.length, pity, sCount, aCount, upCount, avgS, avgUp, noWai,
     nonUpCount: sCount - upCount, showUp: mainBanner || (limited && sCount > 0),
     recentLimit: mainBanner ? 6 : 3,
     first: pulls.at(-1)?.time?.slice(0, 10), last: pulls[0]?.time?.slice(0, 10),
-    tag: sCount ? HOMO_TAG[level] : '', hits: hits.reverse()
+    tag, hits: hits.reverse()
   }
 }
 

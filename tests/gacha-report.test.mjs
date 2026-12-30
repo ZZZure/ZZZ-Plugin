@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { rulePrefix } from './helpers/panel-fixture.mjs'
+import { GACHA_EMOJI, gachaEmojiPool } from '../dist/lib/gacha/emoji.js'
 import { applyGachaThemes, buildGachaReport, gachaReportPattern, loadGachaIcons } from '../dist/lib/gacha/report.js'
 
 const query = new RegExp(rulePrefix + gachaReportPattern)
@@ -46,6 +47,33 @@ test('抽卡总览、编号、分类和具体频段共用一套指令，不匹�
   }
   assert.equal(buildGachaReport('重映抽卡记录', records).count, 2)
   assert.equal(buildGachaReport('回响抽卡记录', records).count, 2)
+})
+
+test('分类头图跟随对应频段的平均 UP 或平均出 S 评级，主频段优先', () => {
+  const hit = count => pulls('4' + '2'.repeat(count - 1))
+  const tags = ['欧狗在此', '小欧一把', '平稳保底', '运气不好', '非到极致']
+  for (const [name, counts] of [
+    ['独家频段', [74, 87, 99, 105, 106]], ['音擎频段', [62, 75, 88, 99, 100]],
+    ['常驻频段', [53, 60, 68, 73, 74]], ['邦布频段', [51, 55, 61, 68, 69]]
+  ]) {
+    for (const [i, count] of counts.entries()) {
+      const report = buildGachaReport(name + '抽卡记录', { [name]: hit(count) })
+      assert.equal(report.pools[0].tag, tags[i])
+      assert.equal(gachaEmojiPool(report), GACHA_EMOJI[tags[i]])
+    }
+  }
+  const saved = { 独家频段: hit(80), 独家重映: hit(10), 音擎回响: hit(90) }
+  const group = cmd => gachaEmojiPool(buildGachaReport(cmd, saved))
+  assert.equal(group('角色抽卡记录'), GACHA_EMOJI.小欧一把)
+  assert.equal(group('重映抽卡记录'), GACHA_EMOJI.欧狗在此)
+  assert.equal(group('抽卡分析2'), GACHA_EMOJI.运气不好)
+  assert.equal(group('抽卡分析'), undefined)
+  assert.equal(group('全部抽卡记录'), undefined)
+  saved.独家频段[0].name = '丽娜'
+  assert.equal(group('独家频段抽卡记录'), undefined)
+  assert.equal(group('角色抽卡记录'), GACHA_EMOJI.欧狗在此)
+  saved.独家重映 = pulls('222')
+  assert.equal(group('角色抽卡记录'), undefined)
 })
 
 test('独立统计不同池的垫抽、最早一段、连续出 S、未出 S 和不适用的 UP', () => {
