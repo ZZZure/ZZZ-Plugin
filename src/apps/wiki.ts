@@ -41,8 +41,9 @@ const displays = [
 
 const elements = getMapData('ElementData')
 const renderOptions = { scale: ZZZPlugin.widePageScale, waitUntil: 'load' } as const
-const skillsCommand = new RegExp(`${rulePrefix}(.*)(?:天赋|技能)(.*)$`)
-const cinemaCommand = new RegExp(`${rulePrefix}(.*?)(?:意象影画|意象|影画|命座)$`)
+const wikiPrefix = rulePrefix + '(?!(?:插件)?版本)'
+const skillsCommand = new RegExp(`${wikiPrefix}(.*)(?:天赋|技能)(.*)$`)
+const cinemaCommand = new RegExp(`${wikiPrefix}(.*?)(?:意象影画|意象|影画|命座)$`)
 const cinemaImageCommand = new RegExp(`${rulePrefix}(.+?)(?:意象)?影画图$`)
 type SkillSection = { name: string, icon: string, level: number, moves: SkillMove[] }
 

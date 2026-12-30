@@ -107,7 +107,7 @@ export class Manage extends ZZZPlugin {
           fnc: 'switchGroupRank'
         },
         {
-          reg: `${rulePrefix}(插件)?版本$`,
+          reg: rulePrefix + manage.version.versionPattern,
           fnc: 'getChangeLog'
         },
         {

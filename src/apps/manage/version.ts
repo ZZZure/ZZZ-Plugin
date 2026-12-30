@@ -1,17 +1,17 @@
 import type { EventType } from '#interface'
-import version from '../../lib/version.js'
+import { getVersionPage } from '../../lib/version.js'
+import { ZZZPlugin } from '../../lib/plugin.js'
 import { ZZZUpdate } from '../../lib/update.js'
 import { pluginName } from '../../lib/path.js'
 import { getRecallMsg } from '../../lib/common.js'
 import settings from '../../lib/settings.js'
 
-export async function getChangeLog(e: EventType) {
-  const versionData = version.changelogs
-  // @ts-expect-error
-  await this.render('help/version.html', {
-    versionData
-  })
-  return false
+export { versionPattern } from '../../lib/version.js'
+
+export async function getChangeLog(this: ZZZPlugin) {
+  const page = getVersionPage(this.parseMsgPrefix())
+  if (typeof page === 'string') return this.reply(page)
+  return this.render('help/version.html', page, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
 }
 
 export async function getCommitLog(e: EventType) {
