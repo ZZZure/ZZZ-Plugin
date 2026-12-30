@@ -1,187 +1,78 @@
-{{extend defaultLayout}} {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css" />
-{{/block}} {{block 'main'}}
-<div class="card">
-  {{include sys.playerInfo}}
+{{extend defaultLayout}}
 
-  <!-- 标题 -->
-  <div class="hollow-zero-header">
-    <div class="hollow-zero-title">迷宫诡域</div>
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+{{/block}}
+
+{{block 'main'}}
+<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '迷宫', accent: '诡域', label: 'ZENKOV', mascot: 9 }) %>
+<main>
+  {{set season = zenkov.season_data}}
+  <section class="sheet season">
+    {{if season && zenkov.season_unlock}}
+    <div class="level">
+      <h3>第 {{season.cur_season_id}} 赛季</h3>
+      <b><small>Lv.</small>{{season.season_level}}</b>
+      {{if season.formatted_refresh_time}}<span>剩余 {{season.formatted_refresh_time}}</span>{{/if}}
+    </div>
+    <div class="quests">
+      {{set quest = season.season_quest}}
+      {{set coin = season.season_coin}}
+      <div class="stat-row">
+        <h3>赛季委托 <small>阶段 {{season.season_stage}}</small></h3>
+        <div class="meter"><i style="--value: {{quest?.max_quest ? quest.cur_quest / quest.max_quest * 100 : 0}}%"></i></div>
+        <b>{{quest?.cur_quest ?? '—'}} <small>/ {{quest?.max_quest ?? '—'}}</small></b>
+      </div>
+      <div class="stat-row">
+        <h3><img class="fund" src="{{@sys.currentPath}}images/icon-season-coins.png" alt="">获取上限</h3>
+        <div class="meter"><i style="--value: {{coin?.max_coin ? coin.cur_coin / coin.max_coin * 100 : 0}}%"></i></div>
+        <b>{{coin?.cur_coin ?? '—'}} <small>/ {{coin?.max_coin ?? '—'}}</small></b>
+      </div>
+    </div>
+    {{else}}<div class="empty">赛季委托未解锁</div>{{/if}}
+  </section>
+  <div class="guide">
+    <h2>周常委托</h2>
+    {{if zenkov.formatted_weekly_refresh_time}}<span>本周剩余 <b>{{zenkov.formatted_weekly_refresh_time}}</b></span>{{/if}}
   </div>
-
-  <!-- 赛季信息 -->
-  <div class="section-container season-card">
-    <div class="info__left">
-      <div class="season-badge">
-        SEASON {{zenkov.season_data ? zenkov.season_data.cur_season_id : 1}}
-      </div>
-      <div class="season-level-num">{{zenkov.season_data ? zenkov.season_data.season_level : 1}}</div>
-      <div class="season-level-label">赛季等级</div>
+  {{set duty = zenkov.abyss_duty}}
+  <section class="sheet">
+    <div class="stat-row">
+      <h3>委托进度</h3>
+      <div class="meter"><i style="--value: {{duty?.max_duty ? duty.cur_duty / duty.max_duty * 100 : 0}}%"></i></div>
+      <b>{{duty?.cur_duty ?? '—'}} <small>/ {{duty?.max_duty ?? '—'}}</small></b>
     </div>
-    <div class="info__right">
-      {{if zenkov.season_unlock && zenkov.season_data}}
-      <div class="info__right__top">
-        <div class="season-progress-text">赛季委托</div>
-        <div class="season-phase-row">
-          <div class="season-phase">阶段{{zenkov.season_data.season_stage}}</div>
-          <div class="season-phase-progress"><span>{{zenkov.season_data.season_quest ? zenkov.season_data.season_quest.cur_quest : 0}}</span><span class="text-light">/{{zenkov.season_data.season_quest ? zenkov.season_data.season_quest.max_quest : 0}}</span></div>
-        </div>
-        <div class="coins-progress-row">
-          <div class="coins-progress-text">
-            <img src="{{@sys.currentPath}}/images/icon-season-coins.png" alt="" class="icon-fund" />
-            <span class="inner-text">获取上限</span>
-          </div>
-          <div class="coins-val">
-            {{zenkov.season_data.season_coin ? zenkov.season_data.season_coin.cur_coin : 0}}/{{zenkov.season_data.season_coin ? zenkov.season_data.season_coin.max_coin : 0}}
-          </div>
-        </div>
-      </div>
-      {{else}}
-      <div class="info__right__top">
-        <div class="status-badge locked">
-          <span>未解锁</span>
-        </div>
-      </div>
-      {{/if}}
-      <div class="info__right__bottom">
-        <div class="season-left-text">
-          <span class="inner-text">第{{zenkov.season_data ? zenkov.season_data.cur_season_id : 1}}赛季委托</span>
-        </div>
-        <div class="season-left-time">
-          {{zenkov.season_data ? zenkov.season_data.formatted_refresh_time : '0天'}}
-        </div>
-      </div>
-    </div>
+  </section>
+  <div class="metrics">
+    <div>累计带出<b><img src="{{@sys.currentPath}}images/icon-fund.png" class="fund" alt="">{{zenkov.collect_total_value ?? '—'}}</b></div>
+    <div>Z 级贵重物品获取次数<b>{{zenkov.big_red_num ?? '—'}}</b></div>
+    <div>百万撤离次数<b>{{zenkov.millions_evacuations ?? '—'}}</b></div>
   </div>
-
-  <!-- 周常委托 -->
-  <div class="section-container">
-    <div class="section-header">
-      <div class="section-title">周常委托</div>
-      <div class="weekly-time-left">本周剩余时间：{{zenkov.formatted_weekly_refresh_time || '00天00时'}}</div>
+  {{include sys.templatePath + '/maps.html'}}
+  {{set collection = zenkov.collection_data}}
+  {{if collection?.medal_data || collection?.goods_data}}
+  <div class="guide"><h2>珍品图鉴</h2></div>
+  <section class="sheet collection">
+    {{set groups = [collection.medal_data, collection.goods_data]}}
+    {{each groups group idx}}
+    {{if group}}
+    <div class="shelf">
+      <h3>{{idx ? '收藏展示' : '勋章墙'}}</h3>
+      <div class="meter"><i style="--value: {{group.total ? group.cur / group.total * 100 : 0}}%"></i></div>
+      <b>{{group.cur}} <small>/ {{group.total}}</small></b>
     </div>
-    <div class="weekly-progress-bar-row">
-      <span class="progress-label">进度</span>
-      <span class="progress-value">{{zenkov.abyss_duty ? zenkov.abyss_duty.cur_duty : 0}} / {{zenkov.abyss_duty ? zenkov.abyss_duty.max_duty : 0}}</span>
-    </div>
-    <div class="weekly-stats-list">
-      <div class="stats-line">
-        <span class="stats-label">累计带出</span>
-        <span class="stats-value">
-          <img src="{{@sys.currentPath}}/images/icon-fund.png" alt="" class="icon-fund-sm" />
-          {{zenkov.collect_total_value || '0'}}
-        </span>
-      </div>
-      <div class="stats-line">
-        <span class="stats-label">Z级贵重物品获取次数</span>
-        <span class="stats-value">{{zenkov.big_red_num ?? '-'}}</span>
-      </div>
-      <div class="stats-line">
-        <span class="stats-label">百万撤离次数</span>
-        <span class="stats-value">{{zenkov.millions_evacuations ?? '-'}}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- 地图 - 高危模式 -->
-  <div class="section-container">
-    <div class="section-header">
-      <div class="section-title">地图-高危模式</div>
-    </div>
-    <div class="map-table-header">
-      <span class="header-col col-name">地图</span>
-      <span class="header-col col-leave">撤离率</span>
-      <span class="header-col col-price">最高带出</span>
-      <span class="header-col col-rank">最高排名</span>
-    </div>
-    <div class="map-list">
-      {{each zenkov.map_list mapItem}}
-      <div class="map-item {{mapItem.hell_unlock ? '' : 'locked'}}">
-        <div class="map-name">{{mapItem.map_name}}</div>
-        {{if mapItem.hell_unlock}}
-        <div class="map-leave">{{mapItem.leave_percent_display || mapItem.formatted_leave_percent || ((mapItem.leave_percent / 100) + '%')}}</div>
-        <div class="map-price">{{mapItem.max_price}}</div>
-        <div class="map-rank">
-          {{if mapItem.is_show_percent && mapItem.max_rank}}
-          <div class="rank-container">
-            <div class="rank-icon bg{{mapItem.rank_bg || 5}}"></div>
-            <div class="rank-text">{{mapItem.formatted_max_rank}}</div>
-          </div>
-          {{else if mapItem.max_rank}}
-          <span class="rank-value-top">{{mapItem.formatted_max_rank}}</span>
-          {{else}}
-          <span class="rank-value">-</span>
-          {{/if}}
-        </div>
-        {{else}}
-        <div class="map-locked-tips">未解锁</div>
-        {{/if}}
+    <div class="{{idx ? 'goods' : 'medals'}}">
+      {{each group.list item}}
+      <div class="treasure {{if !item.unlock}}locked{{/if}}">
+        <img src="{{item.goods_icon || item.medal_icon}}" alt="{{item.name}}" onerror="this.remove()">
+        {{if item.number > 0}}<b>{{item.number}}</b>{{/if}}
       </div>
       {{/each}}
     </div>
-    <div class="rank-row">
-      <span class="rank-label">本赛季最高排名：</span>
-      <div class="rank-wrapper">
-        {{if zenkov.is_show_percent && zenkov.max_rank}}
-        <div class="rank-container">
-          <div class="rank-icon bg{{zenkov.rank_bg || 5}}"></div>
-          <div class="rank-text">{{zenkov.formatted_max_rank}}</div>
-        </div>
-        {{else if zenkov.max_rank}}
-        <span class="rank-value-top">{{zenkov.formatted_max_rank}}</span>
-        {{else}}
-        <span class="rank-value">-</span>
-        {{/if}}
-      </div>
-    </div>
-  </div>
-
-  <!-- 珍品图鉴 -->
-  {{if zenkov.collection_data}}
-  <div class="section-container">
-    <div class="section-header">
-      <div class="section-title">珍品图鉴</div>
-    </div>
-
-    <!-- 勋章墙 -->
-    {{if zenkov.collection_data.medal_data}}
-    <div class="collection-sub-section">
-      <div class="sub-header">
-        <span class="sub-title">勋章墙</span>
-        <span class="sub-progress">{{zenkov.collection_data.medal_data.cur}} / {{zenkov.collection_data.medal_data.total}}</span>
-      </div>
-      <div class="medal-list">
-        {{each zenkov.collection_data.medal_data.list item}}
-        <div class="medal-item {{item.unlock ? '' : 'locked'}}" title="{{item.name}}">
-          <img src="{{item.medal_icon}}" alt="{{item.name}}" class="medal-icon" />
-        </div>
-        {{/each}}
-      </div>
-    </div>
     {{/if}}
-
-    <!-- 收藏展示 -->
-    {{if zenkov.collection_data.goods_data}}
-    <div class="collection-sub-section">
-      <div class="sub-header">
-        <span class="sub-title">收藏展示</span>
-        <span class="sub-progress">{{zenkov.collection_data.goods_data.cur}} / {{zenkov.collection_data.goods_data.total}}</span>
-      </div>
-      <div class="goods-grid">
-        {{each zenkov.collection_data.goods_data.list item}}
-        <div class="goods-item {{item.unlock ? '' : 'locked'}}" title="{{item.name}}">
-          <div class="goods-icon-wrap">
-            <img src="{{item.goods_icon}}" alt="{{item.name}}" class="goods-icon" />
-          </div>
-          {{if item.number > 0}}
-          <div class="goods-count">{{item.number}}</div>
-          {{/if}}
-        </div>
-        {{/each}}
-      </div>
-    </div>
-    {{/if}}
-  </div>
+    {{/each}}
+  </section>
   {{/if}}
-</div>
+  <footer>发送 <b>%迷宫战绩</b> 查看探索记录与调查收获</footer>
+</main>
 {{/block}}

@@ -160,7 +160,7 @@ export class Zenkov extends ZZZPlugin {
       zenkov: zenkovDetail,
     }
 
-    await this.render('zenkov/index.html', finalData, this)
+    await this.render('zenkov/index.html', finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
   }
 
   async zenkovDetail() {
@@ -235,6 +235,6 @@ export class Zenkov extends ZZZPlugin {
       zenkov: zenkovDetailData,
     }
 
-    await this.render('zenkov/detail.html', finalData, this)
+    await this.render('zenkov/detail.html', finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
   }
 }

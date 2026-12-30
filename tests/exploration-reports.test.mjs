@@ -71,3 +71,16 @@ test('区域收集保留第 5、6 个收集项，已锁定区域不计入完成�
   assert.match(locked, /已完成子区域[\s\S]*0 <small>\/ 2/)
   assert.match(render('explorationDetail/index.html', { explorationDetail: {} }), /暂无探索详情/)
 })
+
+test('迷宫概览与战绩保留锁定地图、珍品、撤离结果与空记录', { skip: !template }, () => {
+  const zenkov = {
+    map_list: [{ map_name: '未开放地图', hell_unlock: false }],
+    collection_data: { goods_data: { cur: 1, total: 1, list: [{ name: '测试珍品', unlock: true, number: 3 }] } }
+  }
+  const overview = render('zenkov/index.html', { zenkov })
+  assert.match(overview, /赛季委托未解锁[\s\S]*未开放地图[\s\S]*收藏展示[\s\S]*测试珍品/)
+  assert.match(render('zenkov/detail.html', { zenkov }), /暂无探索记录/)
+  const records = [{ is_success: true, map_name: '测试地图' }, { is_success: false }]
+  const detail = render('zenkov/detail.html', { zenkov: { ...zenkov, record_list: records } })
+  assert.match(detail, /撤离成功 <b>1<\/b> \/ 2 场[\s\S]*测试地图[\s\S]*撤离成功[\s\S]*撤离失败/)
+})
