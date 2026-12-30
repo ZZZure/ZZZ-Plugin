@@ -1,10 +1,11 @@
 @use 'colors';
+@use '../common/style/portrait';
 
 $ink: #101114;
 $lime: #e2ff38;
 $mint: #64f3d2;
 $muted: #b6bac4;
-$dots: radial-gradient(#ffffff12 1.4px, transparent 1.6px) 0 0 / 8px 8px;
+$dots: portrait.$dots;
 
 html, .container { background: $ink; }
 
@@ -175,7 +176,7 @@ body {
 .portrait {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(120deg, #14151ab0, transparent 125%), $dots, var(--tone);
+  @include portrait.background;
 
   img {
     width: 100%;

@@ -1,5 +1,6 @@
 @use '../panel/roster' as r;
 @use '../panel/refresh';
+@use '../common/style/portrait';
 
 .profile .roster-total strong {
   font-size: clamp(48px, calc(247px / var(--digits)), 93px);
@@ -70,14 +71,8 @@
 }
 
 .agent-card {
-  --tone: #495060;
   border-radius: 11px;
-  &.Electric { --tone: #4263a4; }
-  &.Ether, &.AuricInk { --tone: #8d5098; }
-  &.Ice, &.Frost { --tone: #35879b; }
-  &.Fire { --tone: #af503b; }
-  &.Physical, &.HonedEdge { --tone: #8c863d; }
-  &.Wind { --tone: #3d957e; }
+  @include portrait.agent-tones;
 }
 
 .portrait {
@@ -103,7 +98,7 @@
   --name-width: 63px;
   margin-top: 7px;
   .agent-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-  .rarity-S { --tone: #9b672c; }
+  .rarity-S { --tone: #{portrait.$gold}; }
   .rarity-A { --tone: #634386; }
   .portrait {
     height: 94px;

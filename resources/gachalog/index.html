@@ -1,63 +1,135 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="card">
-  {{include sys.playerInfo}}
-  {{each data item i}}
-  <div class="title t{{((i+1) / 2).toFixed(0)}}">
-    <div class="info">
-      <div class="type">
-        <div class="label">{{item.name}}</div>
-        <div class="status">已<span class="value">{{item.lastFive}}</span>抽未出S级</div>
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>SIGNAL SEARCH</span>
+  </div>
+  <h1>{{if mode === 'overview'}}抽卡<span>分析</span>{{else}}{{category}}<span>抽卡记录</span>{{/if}}</h1>
+  <div class="subtitle">
+    {{if player && player.nickname}}
+    <strong>{{player.nickname}}</strong>
+    <b>Lv.{{player.level}}</b>
+    {{if player.region_name}}<span>{{player.region_name}}</span>{{/if}}
+    {{/if}}
+    UID {{uid}}
+  </div>
+  <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/{{mode === 'overview' ? 14 : mode === 'all' ? 3 : pools[0].emoji}}.png" alt="">
+</header>
+
+<main class="{{mode}}">
+  <div class="totals">
+    <div class="total">
+      <b>{{count}}</b> 抽
+      <div>{{first}} ～ {{last}}</div>
+    </div>
+    <div class="rarity"><i class="rank-icon s"></i><b>{{sCount}}</b></div>
+    <div class="rarity"><i class="rank-icon a"></i><b>{{aCount}}</b></div>
+    <div class="rarity"><i class="rank-icon b"></i><b>{{bCount}}</b></div>
+  </div>
+
+  {{if mode === 'overview'}}
+  <div class="guide">
+    <h2>分类记录</h2>
+    <div>一图查看所有频段 <b>%全部抽卡记录</b></div>
+  </div>
+  {{each folder group}}
+  <section class="{{group.tone}}">
+    <div class="heading">
+      <h3><em>0{{group.id}}</em>{{group.title}}</h3>
+      <b class="shortcut">%{{group.title}}抽卡记录</b>
+    </div>
+    {{each group.pools pool}}
+    <div class="summary {{if pool.showUp && pool.count}}expanded{{/if}}">
+      <div class="channel">
+        <strong>{{pool.name}}</strong>
+        {{if pool.showUp && pool.tag}}<span class="luck">{{pool.tag}}</span>{{/if}}
       </div>
-      <div class="time">{{item.timeRange}}</div>
-      <div class="analysis">
-        <div class="item">
-          <div class="value">{{item.avgFive}}</div>
-          <div class="label">平均出金</div>
-        </div>
-        <div class="item">
-          <div class="value">{{item.avgUp}}</div>
-          <div class="label">平均UP</div>
-        </div>
-        <div class="item">
-          <div class="value">{{item.totalCount}}</div>
-          <div class="label">抽卡总数</div>
-        </div>
-        {{if (item.name === '音擎频段' || item.name === '音擎回响' || item.name === '独家频段' || item.name === '独家重映')}}
-          <div class="item">
-          <div class="value">{{item.noWai}}</div>
-          <div class="label">不歪率</div>
-        </div>
+      {{if pool.count}}
+      <div class="metrics">
+        <div><b>{{pool.count}}</b>总抽数</div>
+        <div><b class="gold">{{pool.sCount}}</b>S 级</div>
+        <div><b>{{pool.avgS}}</b>平均出 S</div>
+        <div><b class="mint">{{pool.pity}}</b>已垫抽数</div>
+        {{if pool.showUp}}
+        <div><b>{{pool.nonUpCount}}</b>非 UP 数</div>
+        <div><b class="accent">{{pool.upCount}}</b>UP 数</div>
+        <div><b>{{pool.avgUp}}</b>平均 UP</div>
+        <div><b class="accent">{{pool.noWai}}</b>不歪率</div>
         {{/if}}
       </div>
-    </div>
-    <div class="comment e{{item.emoji}}">
-      <div class="icon"></div>
-      <div class="label">{{item.tag}}</div>
-    </div>
-  </div>
-  {{if item.list.length === 0}}
-  <div style="margin: 1em auto; text-align: center;">暂无数据</div>
-  {{/if}}
-  <div class="list">
-    {{each item.list inv j}}
-    <div class="item rankS {{inv.isUp && 'up'}}">
-      <div class="rank rank-icon s"></div>
-      <div class="image">
-        <img src="{{inv.square_icon}}" alt="">
+      <div class="recent">
+        {{each pool.hits hit}}
+        <div class="mini {{hit.portraitClass}}{{if hit.isNew}} is-new{{/if}}" {{if hit.tone}}style="--tone: {{hit.tone}}"{{/if}}>
+          <span>{{hit.item.name}}</span>
+          {{if hit.icon}}<img src="{{hit.icon}}" alt="" onerror="this.remove()">{{/if}}
+          <b class="{{hit.color}}">{{hit.count}}</b>
+        </div>
+        {{/each}}
+        {{if !pool.sCount}}暂未出 S{{/if}}
       </div>
-      <div class="count" style="color: {{inv?.color}};">{{inv?.totalCount}}抽</div>
+      {{else}}
+      <span class="empty">暂无抽卡记录</span>
+      {{/if}}
     </div>
     {{/each}}
-  </div>
-
-
+  </section>
   {{/each}}
-
-</div>
+  <footer>头像按出 S 时间从新到旧排列，右下角为所用抽数。更新请发 <b>%刷新抽卡记录</b></footer>
+  {{else}}
+  <div class="guide">
+    <h2>S 级记录</h2>
+    <div>从新到旧　<b>%抽卡分析</b> 返回总览</div>
+  </div>
+  {{each pools pool}}
+  {{if pool.count}}
+  <section class="{{pool.tone}}">
+    <div class="heading">
+      <h3>{{pool.name}}</h3>
+      <span class="luck">{{pool.tag || '暂未出 S'}}</span>
+      <span class="range">{{pool.first}} ～ {{pool.last}}</span>
+      <strong>已垫 <b>{{pool.pity}}</b> 抽</strong>
+    </div>
+    {{if pool.hits.length || pool.showUp}}
+    <div class="metrics figures">
+      <div><b class="total-count">{{pool.count}}</b>总抽数</div>
+      <div><b class="gold">{{pool.sCount}}</b>S 级</div>
+      <div><b>{{pool.avgS}}</b>平均出 S</div>
+      {{if pool.showUp}}
+      <div><b>{{pool.nonUpCount}}</b>非 UP 数</div>
+      <div><b class="accent">{{pool.upCount}}</b>UP 数</div>
+      <div><b>{{pool.avgUp}}</b>平均 UP</div>
+      <div><b class="accent">{{pool.noWai}}</b>不歪率</div>
+      {{/if}}
+    </div>
+    {{/if}}
+    {{if pool.hits.length}}
+    <div class="results">
+      {{each pool.hits hit}}
+      <div class="pull">
+        <div class="portrait {{hit.portraitClass}}{{if hit.isNew}} is-new{{/if}}" {{if hit.tone}}style="--tone: {{hit.tone}}"{{/if}}>
+          <span>{{hit.item.name}}</span>
+          {{if hit.icon}}<img class="icon" src="{{hit.icon}}" alt="" onerror="this.remove()">{{/if}}
+          {{if hit.up}}<img class="up" src="{{@sys.currentPath}}images/IconTabUP.png" alt="UP">{{/if}}
+          <div class="cost"><b class="{{hit.color}}">{{hit.count}}</b>抽</div>
+        </div>
+        {{if mode === 'detail'}}
+        <div class="name" style="--length: {{hit.item.name.length}}">{{hit.item.name}}</div>
+        <div class="date">{{hit.item.time.slice(0, 10)}}</div>
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+  </section>
+  {{/if}}
+  {{/each}}
+  <footer>统计基于已保存的记录，平均抽数不含当前垫抽。</footer>
+  {{/if}}
+</main>
 {{/block}}

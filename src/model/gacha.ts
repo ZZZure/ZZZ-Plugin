@@ -7,6 +7,7 @@ import {
 
 export class SingleGachaLog {
   uid: string
+  region_time_zone?: number
   gacha_id: string
   gacha_type: string
   item_id: string
@@ -34,6 +35,7 @@ export class SingleGachaLog {
       id,
     } = data
     this.uid = uid
+    this.region_time_zone = data.region_time_zone
     this.gacha_id = gacha_id
     this.gacha_type = gacha_type
     this.item_id = item_id
@@ -83,7 +85,7 @@ export class ZZZGachaLogResp {
     const { page, size, list, region, region_time_zone } = data
     this.page = page
     this.size = size
-    this.list = list.map(item => new SingleGachaLog(item))
+    this.list = list.map(item => new SingleGachaLog({ ...item, region_time_zone }))
     this.region = region
     this.region_time_zone = region_time_zone
   }

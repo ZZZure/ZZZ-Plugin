@@ -1,116 +1,5 @@
-$lime: #dbff37;
-$mint: #64f3d2;
-$paper: #f5f6f4;
-$muted: #bcc1ca;
-$ink: #101114;
-$panel: #202227;
-$lines: repeating-linear-gradient(115deg, currentColor 0 6px, transparent 6px 10px);
+@use '../common/style/guide' as *;
 
-// 缩放后的截图边界会取整，画布同色可避免底边或右边露白。
-html, .container {
-  background: $ink;
-}
-
-.container {
-  color: $paper;
-  font-family: system-ui, sans-serif;
-
-  b, h1, h2, h3, .management, .copyright {
-    font-family: 'zzz', system-ui, sans-serif;
-    font-weight: normal;
-  }
-}
-
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 18px 36px 25px;
-  background:
-    linear-gradient(105deg, #191b20 28%, transparent 76%),
-    radial-gradient(#373a40 1.5px, transparent 2px) 0 0 / 9px 9px;
-  border-bottom: 4px solid $lime;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 0 auto;
-    z-index: -1;
-  }
-
-  &::before {
-    width: 350px;
-    clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%);
-    background:
-      linear-gradient(120deg, $lime 28%, transparent 110%),
-      radial-gradient(#a0bf0c 1.6px, transparent 2px) 0 0 / 9px 9px,
-      $lime;
-  }
-
-  &::after {
-    width: 30px;
-    right: 340px;
-    background: $lime;
-    transform: skewX(-29deg);
-    box-shadow: 24px 0 0 -9px $lime;
-  }
-
-  .mascot {
-    position: absolute;
-    right: 28px;
-    bottom: -35px;
-    width: 247px;
-    transform: rotate(-6deg);
-  }
-
-  .brand,
-  .subtitle {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .brand {
-    font: italic 900 21px/1 Arial, sans-serif;
-    letter-spacing: 1px;
-
-    img { width: 37px; }
-    span {
-      padding-left: 12px;
-      color: $lime;
-      font-size: 16px;
-      border-left: 2px solid #62656b;
-    }
-  }
-
-  h1 {
-    font-size: 68px;
-    line-height: 1.25;
-    transform: skewX(-8deg);
-    text-shadow: 3px 4px 0 #000;
-
-    span { color: $lime; }
-  }
-
-  .subtitle {
-    margin-top: 7px;
-    font-size: 23px;
-    color: $muted;
-
-    b {
-      color: $paper;
-      line-height: 1;
-      padding: 5px 11px;
-      border-radius: 8px;
-      background: #35383f;
-    }
-  }
-}
-
-main { padding: 0 24px; }
-
-.guide,
 .category-title,
 .quick,
 .management,
@@ -118,32 +7,6 @@ main { padding: 0 24px; }
 .tip {
   display: flex;
   align-items: center;
-}
-
-.guide {
-  justify-content: space-between;
-  margin: 20px 6px 16px;
-  color: $muted;
-  font-size: 23px;
-
-  h2 {
-    font-size: 32px;
-    color: $paper;
-    transform: skewX(-8deg);
-
-    &::before {
-      content: '';
-      display: inline-block;
-      vertical-align: -1px;
-      width: 22px;
-      height: 26px;
-      margin-right: 10px;
-      background: $lines;
-      color: $lime;
-    }
-  }
-
-  b { color: $lime; }
 }
 
 .categories {
@@ -265,9 +128,4 @@ h3 {
     font-size: 21px;
     color: $muted;
   }
-}
-
-.copyright {
-  color: #999faa;
-  padding: 19px 0 23px;
 }

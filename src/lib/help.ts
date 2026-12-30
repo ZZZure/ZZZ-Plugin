@@ -52,7 +52,9 @@ const sections: HelpSection[] = [
     tip: '绑定账号后可直接刷新记录。抽卡链接请勿公开分享。',
     items: [
       { command: '刷新抽卡记录', label: '同步记录', description: '更新并保存记录，无需抽卡链接', hint: '也可用 %更新抽卡 或 %刷新抽卡链接' },
-      { command: '抽卡分析', label: '出货统计', description: '分析已保存的记录，查新卡请先刷新', hint: '%抽卡记录  %抽卡统计' },
+      { command: '抽卡分析', label: '出货统计', description: '查看各池垫抽和最近的 S 级记录', hint: '也可用 %抽卡记录 或 %抽卡统计' },
+      { command: '角色抽卡记录', description: '按分类查看每次出 S 的抽数与日期', hint: '%音擎抽卡记录  %常驻抽卡记录  %邦布抽卡记录' },
+      { command: '全部抽卡记录', description: '一张图查看所有卡池统计和完整 S 级记录' },
       { command: '卡池', label: '当期调频', description: '查看本期角色和音擎', hint: '%本期卡池  %当前卡池  %当期卡池' },
       { command: '2.5卡池', description: '按版本或上下半期查卡池', hint: '%1.0上半卡池 或 %2.5下半卡池' },
       { command: '卡池记录', description: '浏览历期卡池', hint: '%卡池历史  %卡池统计' },

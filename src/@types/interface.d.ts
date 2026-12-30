@@ -1030,6 +1030,7 @@ export namespace Mys {
     size: string
     list: {
       uid: string
+      region_time_zone?: number
       gacha_id: string
       gacha_type: string
       item_id: string

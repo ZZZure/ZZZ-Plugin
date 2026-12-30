@@ -1,0 +1,16 @@
+$dots: radial-gradient(#ffffff12 1.4px, transparent 1.6px) 0 0 / 8px 8px;
+$gold: #9b672c;
+
+@mixin background {
+  background: linear-gradient(120deg, #14151ab0, transparent 125%), $dots, var(--tone);
+}
+
+@mixin agent-tones {
+  --tone: #495060;
+  &.Electric { --tone: #4263a4; }
+  &.Ether, &.AuricInk { --tone: #8d5098; }
+  &.Ice, &.Frost { --tone: #35879b; }
+  &.Fire { --tone: #af503b; }
+  &.Physical, &.HonedEdge { --tone: #8c863d; }
+  &.Wind { --tone: #3d957e; }
+}
