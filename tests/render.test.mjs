@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import _ from 'lodash'
 import ts from 'typescript'
@@ -46,8 +47,12 @@ async function fixture(render) {
   const { supportGuoba } = await load('guoba.support.js', {
     ...common, './dist/lib/path.js': paths, './dist/lib/settings.js': settings
   })
+  const emoji = await load('src/lib/emoji.ts', {
+    'node:fs': { readdirSync }, 'node:path': common.path, lodash: common.lodash,
+    './path.js': { resourcesPath: fileURLToPath(new URL('../resources/', import.meta.url)) }
+  })
   const { ZZZPlugin } = await load('src/lib/plugin.ts', {
-    ...common, './path.js': paths, './settings.js': settings,
+    ...common, './path.js': paths, './settings.js': settings, './emoji.js': emoji,
     './common.js': { getCk: null, rulePrefix: '%' }, './playerAvatar.js': { optionalImage: null, playerAvatar: null },
     '../../../genshin/model/mys/NoteUser.js': { default: null }, './version.js': { default: {} },
     '../utils/request.js': { default: null }, './mysapi.js': { default: null }, 'node-fetch': { default: null }
@@ -59,6 +64,7 @@ async function fixture(render) {
   const guoba = supportGuoba().configInfo
   return {
     guoba,
+    page: (file, emojiPool) => app.render(file, {}, { emojiPool }).sys,
     config: () => YAML.parse(user),
     save: fields => guoba.setConfigData(fields, { Result: { ok() {} } }),
     setScale: scale => settings.default.setSingleConfig('config', 'render', { scale }),
@@ -66,6 +72,30 @@ async function fixture(render) {
     standard: () => app.render('panel/card.html')
   }
 }
+
+test('帮助页固定使用莱卡恩，其他页每轮随机遍历公共表情，同一张图内保持一致', async () => {
+  const f = await fixture({ scale: 120 })
+  const dir = 'common/images/emoji/'
+  const help = '丽都漫步-莱卡恩.png'
+  const files = readdirSync(new URL('../resources/' + dir, import.meta.url)).filter(name => /\.png$/i.test(name))
+  assert.ok(files.includes(help))
+  const pool = files.filter(name => name !== help).map(name => dir + name).sort()
+  assert.ok(pool.length > 1)
+  let previous
+  for (let round = 0; round < 2; round++) {
+    const seen = []
+    for (let i = 0; i < pool.length; i++) {
+      if (i === 1) assert.equal(decodeURIComponent(f.page('help/index.html').emoji), dir + help)
+      const sys = f.page(i % 2 ? 'help/version.html' : 'note/index.html')
+      const url = sys.emoji
+      assert.equal(sys.emoji, url)
+      assert.notEqual(url, previous)
+      previous = url
+      seen.push(decodeURIComponent(url))
+    }
+    assert.deepEqual(seen.sort(), pool)
+  }
+})
 
 test('旧配置补齐 JPEG 质量，锅巴和精度指令分别修改时保留另一项', async () => {
   const f = await fixture({ scale: 125 })

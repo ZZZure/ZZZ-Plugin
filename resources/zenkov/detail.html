@@ -5,7 +5,7 @@
 {{/block}}
 
 {{block 'main'}}
-<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '迷宫诡域', accent: '战绩', label: 'ZENKOV', mascot: 8 }) %>
+<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '迷宫诡域', accent: '战绩', label: 'ZENKOV' }) %>
 <main>
   {{include sys.templatePath + '/maps.html'}}
   {{set records = zenkov.record_list || []}}

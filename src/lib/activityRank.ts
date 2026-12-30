@@ -33,7 +33,6 @@ export interface ActivityBoard<T> {
   title: string
   tag: string
   theme: string
-  mascot: number
   rule: string
   command: string
   details: (record: T) => Details
@@ -68,9 +67,9 @@ export function towerStats(data: Mys.ClimbingTower, season: TowerSeason) {
   }
 }
 
-function tower(season: TowerSeason, title: string, mascot: number) {
+function tower(season: TowerSeason, title: string) {
   return {
-    title, tag: 'S' + season, theme: 'tower', mascot, command: '%爬塔',
+    title, tag: 'S' + season, theme: 'tower', command: '%爬塔',
     rule: season >= 3 ? '依次比较总分、层数、无伤通关数' : season === 1 ? '按最高通关层数排名' : '层数相同时，无伤通关更多者优先',
     details(stats: NonNullable<ReturnType<typeof towerStats>>): Details {
       const metrics = [metric('最高层数', stats.maxFloor)]
@@ -84,7 +83,7 @@ function tower(season: TowerSeason, title: string, mascot: number) {
 // 最后一项是决定名次的首要指标，在每行右侧对齐。
 export const activityBoards = {
   abyss: {
-    title: '式舆防卫战', tag: '第五层', theme: 'abyss', mascot: 1, command: '%深渊',
+    title: '式舆防卫战', tag: '第五层', theme: 'abyss', command: '%深渊',
     rule: '同分先比评级，评级相同时先达成者优先',
     details(result: Mys.Abyss): Details {
       const { brief, fitfh_layer_detail } = result.hadal_info_v2
@@ -102,7 +101,7 @@ export const activityBoards = {
     }
   },
   deadly: {
-    title: '危局强袭战', tag: '常规', theme: 'deadly', mascot: 6, command: '%危局',
+    title: '危局强袭战', tag: '常规', theme: 'deadly', command: '%危局',
     rule: '先比星数，再比总分，同分时先达成者优先',
     details(result: Mys.Deadly): Details {
       return {
@@ -113,7 +112,7 @@ export const activityBoards = {
     }
   },
   deadlyHard: {
-    title: '危局强袭战', tag: '绝境', theme: 'hard', mascot: 9, command: '%危局',
+    title: '危局强袭战', tag: '绝境', theme: 'hard', command: '%危局',
     rule: '按绝境总分排名，同分时先达成者优先',
     details(result: Mys.Deadly): Details {
       const teams = result.hard_list ?? []
@@ -126,7 +125,7 @@ export const activityBoards = {
     }
   },
   holoBoss: {
-    title: '拟境湮灭战', tag: '三间合计', theme: 'holo', mascot: 7, command: '%拟境',
+    title: '拟境湮灭战', tag: '三间合计', theme: 'holo', command: '%拟境',
     rule: '同星用时短者优先，再比无伤间数和记录时间',
     details(result: HoloBoss): Details {
       return {
@@ -141,7 +140,7 @@ export const activityBoards = {
     }
   },
   voidFrontBattle: {
-    title: '临界推演', tag: '终局', theme: 'void', mascot: 8, command: '%临界',
+    title: '临界推演', tag: '终局', theme: 'void', command: '%临界',
     rule: '按总分排名，同分时先达成者优先',
     details(result: Mys.VoidFrontBattleDetail): Details {
       const { void_front_battle_abstract_info_brief: brief, boss_challenge_record: boss, main_challenge_record_list: stages } = result
@@ -158,10 +157,10 @@ export const activityBoards = {
       }
     }
   },
-  towerS1: tower(1, '拟真鏖战试炼', 3),
-  towerS2: tower(2, '鏖战试炼·末路', 4),
-  towerS3: tower(3, '鏖战试炼·荣耀', 14),
-  towerS4: tower(4, '鏖战试炼·狂澜', 11)
+  towerS1: tower(1, '拟真鏖战试炼'),
+  towerS2: tower(2, '鏖战试炼·末路'),
+  towerS3: tower(3, '鏖战试炼·荣耀'),
+  towerS4: tower(4, '鏖战试炼·狂澜')
 }
 
 export type ActivityRow<T> = { player: ZZZ.playerCard, result: T }

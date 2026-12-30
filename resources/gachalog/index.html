@@ -19,7 +19,7 @@
     {{/if}}
     UID {{uid}}
   </div>
-  <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/{{mode === 'overview' ? 14 : mode === 'all' ? 3 : pools[0].emoji}}.png" alt="">
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
 </header>
 
 <main class="{{mode}}">

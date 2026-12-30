@@ -5,7 +5,7 @@
 {{/block}}
 
 {{block 'main'}}
-<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '区域', accent: '收集', label: 'NEW ERIDU', mascot: 11 }) %>
+<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '区域', accent: '收集', label: 'NEW ERIDU' }) %>
 <main>
   {{set areas = explorationDetail.area_collections || []}}
   {{set maps = areas.flatMap(area => area.map_collections || [])}}

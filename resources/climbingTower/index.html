@@ -5,7 +5,7 @@
 {{/block}}
 
 {{block 'main'}}
-<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '拟真鏖战', accent: '试炼', label: 'BATTLE TOWER', mascot: 6 }) %>
+<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '拟真鏖战', accent: '试炼', label: 'BATTLE TOWER' }) %>
 <main>
   {{each seasons season}}
   {{set layer = season.layer || {} }}

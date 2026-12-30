@@ -22,5 +22,5 @@
     <strong>{{total}}</strong>
     <span>{{label}}</span>
   </div>
-  <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/{{mascot}}.png" alt="">
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
 </header>

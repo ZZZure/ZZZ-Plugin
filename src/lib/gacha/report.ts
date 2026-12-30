@@ -3,7 +3,7 @@ import { getMapData } from '../../utils/file.js'
 import { idToName as elementName } from '../convert/element.js'
 import { panelTheme } from '../panelTheme.js'
 import {
-  CUSTOM_FM_LEAK_LIMIT_LIST, EMOJI, FLOORS_MAP, HOMO_TAG, NORMAL_LIST, type GachaType
+  CUSTOM_FM_LEAK_LIMIT_LIST, FLOORS_MAP, HOMO_TAG, NORMAL_LIST, type GachaType
 } from './const.js'
 import { getLevelFromList } from './tool.js'
 
@@ -82,13 +82,12 @@ function analyzePool(name: GachaType, pulls: Pull[], now: number) {
   const avgUp = upCount ? (completed / upCount).toFixed(1) : '—'
   const noWai = upCount ? Math.max(0, (2 - Number(avgUp) / Number(avgS)) * 100).toFixed(0) + '%' : '—'
   const level = luck(name, Number(limited ? avgUp : avgS) || 0)
-  const emoji = EMOJI[level][sCount % EMOJI[level].length]
   return {
     name, limited, count: pulls.length, pity, sCount, aCount, upCount, avgS, avgUp, noWai,
     nonUpCount: sCount - upCount, showUp: mainBanner || (limited && sCount > 0),
     recentLimit: mainBanner ? 6 : 3,
     first: pulls.at(-1)?.time?.slice(0, 10), last: pulls[0]?.time?.slice(0, 10),
-    tag: sCount ? HOMO_TAG[level] : '', emoji, hits: hits.reverse()
+    tag: sCount ? HOMO_TAG[level] : '', hits: hits.reverse()
   }
 }
 

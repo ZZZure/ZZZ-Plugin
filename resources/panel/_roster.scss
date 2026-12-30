@@ -53,12 +53,9 @@ body {
     background: linear-gradient(to right, $lime 5px, transparent 5px 11px, $lime 11px);
   }
 
-  .mascot {
-    position: absolute;
-    width: 214px;
+  .header-emoji {
+    width: 205px;
     right: 12px;
-    bottom: -22px;
-    transform: rotate(-5deg);
   }
 
   .brand {

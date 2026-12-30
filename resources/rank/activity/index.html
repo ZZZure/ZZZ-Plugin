@@ -17,7 +17,7 @@
       <strong class="{{if !mine}}none{{else if mine > 99}}wide{{/if}}">{{mine ? '#' + mine : '未上榜'}}</strong>
       <span>我的名次</span>
     </div>
-    <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/{{header.mascot}}.png" alt="">
+    {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
   </header>
   <div class="overview">
     <h2>参榜账号 <b>{{total}}</b></h2>

@@ -12,7 +12,7 @@
   </div>
   <h1>每日<span>便笺</span></h1>
   {{include sys.templatePath + '/../common/layout/briefPlayer.html'}}
-  <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/3.png" alt="">
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
 </header>
 <main>
   {{set power = note.energy.progress}}

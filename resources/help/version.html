@@ -20,7 +20,7 @@
     {{if total > 1}}{{total}} 个分类　{{/if}}{{count}} 项更新
   </div>
   {{/if}}
-  <img class="mascot" src="{{@sys.resourcesPath}}gachalog/images/emoji/{{mode === 'history' ? 11 : 16}}.png" alt="">
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
 </header>
 <main class="{{mode}}">
   {{if mode === 'directory'}}

@@ -50,15 +50,6 @@ export const HOMO_TAG = [
   '欧狗在此',
 ]
 
-// 欧非表情
-export const EMOJI = [
-  [4, 8, 13],
-  [1, 10, 5],
-  [16, 15, 2],
-  [12, 3, 9],
-  [6, 14, 7],
-]
-
 /** 常驻角色、音擎 */
 export const NORMAL_LIST = [
   '「11号」',

@@ -4,6 +4,7 @@ import NoteUser from '../../../genshin/model/mys/NoteUser.js'
 import { pluginName, resourcesPath } from './path.js'
 import { getCk, rulePrefix } from './common.js'
 import { optionalImage, playerAvatar } from './playerAvatar.js'
+import { pickEmoji } from './emoji.js'
 import request from '../utils/request.js'
 import settings from './settings.js'
 import MysZZZApi from './mysapi.js'
@@ -235,6 +236,8 @@ export class ZZZPlugin extends plugin {
        * @description 最终缩放比例为：该值 * (用户配置渲染精度 / 100 * 2)
        */
       scale?: number
+      /** 指定页眉表情的候选文件名，默认从公共图库中选取。 */
+      emojiPool?: readonly string[]
       /** 纯本地页面可在 load 后截图，远程头像仍需等待加载或回退。 */
       waitUntil?: 'load' | 'networkidle0' | 'networkidle2'
       retType?: 'default' | 'base64' | 'msgId'
@@ -271,6 +274,7 @@ export class ZZZPlugin extends plugin {
         // 可能有多级（e.g., rank/abyss/index.html），取目录
         const renderPathDir = renderPath.substring(0, renderPath.lastIndexOf('/') + 1)
         const renderPathFull = data.pluResPath + renderPathDir
+        let emoji: string | undefined
         // 合并数据
         return {
           // 玩家信息
@@ -287,6 +291,10 @@ export class ZZZPlugin extends plugin {
           defaultLayout: path.join(layoutPathFull, 'index.html'),
           // 系统配置
           sys: {
+            // 仅用到表情的模板取图，同一张图内多次读取保持一致。
+            get emoji() {
+              return emoji ??= pickEmoji(renderPath, cfg.emojiPool)
+            },
             // 缩放比例
             scale: pct,
             // 资源路径
