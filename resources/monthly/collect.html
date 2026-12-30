@@ -1,78 +1,91 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/collect.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}collect.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="lh">
-  {{range}}
-</div>
-<div class="box">
-  {{include sys.playerInfo}}
-  <div class="bangboo"></div>
-  <div class="content">
-    <div class="title with-icon">
-      收入一览
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>INCOME HISTORY</span>
+  </div>
+  <div class="headline">
+    <h1>月报<span>统计</span></h1>
+    <b>{{range}}</b>
+  </div>
+  {{include sys.templatePath + '/../common/layout/briefPlayer.html'}}
+  <img class="mascot" src="{{@sys.currentPath}}images/bamboo.png" alt="">
+</header>
+<main class="{{if rows.length > 12}}compact{{/if}}">
+  <% include(sys.templatePath + '/income.html', { sys: sys, totals: totals }) %>
+  <div class="guide">
+    <h2>每月收入</h2>
+    <div>已收录 <b>{{rows.length}}</b> 个月</div>
+  </div>
+  <section class="sheet history">
+    <div class="entry head">
+      <span>月份</span><span>菲林来源</span><span>菲林</span><span>母带</span><span>邦布券</span>
     </div>
-    <div class="itembox">
-      <div class="item">
-        <div class="icon feilin"></div>
-        <div class="count">{{total.poly}}</div>
-      </div>
-      <div class="item">
-        <div class="icon tape"></div>
-        <div class="count">{{total.tape}}</div>
-      </div>
-      <div class="item">
-        <div class="icon boopon"></div>
-        <div class="count">{{total.boopon}}</div>
-      </div>
-    </div>
-    <div class="list">
-      <div class="title">每月细则</div>
-      {{each collect item}}
-      <div class="item">
-        <div class="month">{{item.query_full_date}}</div>
-        <div class="detail">
-          <div class="overview">
-            <div class="itembox">
-              <div class="item">
-                <div class="icon feilin"></div>
-                <div class="count">{{item.month_data.overview.poly}}</div>
-              </div>
-              <div class="item">
-                <div class="icon tape"></div>
-                <div class="count">{{item.month_data.overview.tape}}</div>
-              </div>
-              <div class="item">
-                <div class="icon boopon"></div>
-                <div class="count">{{item.month_data.overview.boopon}}</div>
-              </div>
-            </div>
-          </div>
-          <div class="components">
-            {{each item.month_data.income_components item_comp}}
-            <div class="item">
-              <div class="name">{{item_comp.name}}</div>
-              <div class="value">
-                <div class="percent">{{item_comp.percent}}%</div>
-                <div class="count">{{item_comp.num}}</div>
-              </div>
-            </div>
-            {{/each}}
-          </div>
+    {{each rows row}}
+    <div class="entry">
+      <b>{{row.date}}</b>
+      <div class="meter">
+        <div class="stack" style="width: {{row.width}}%">
+          {{each row.sources source i}}
+          {{if source && source.num > 0}}
+          <i class="source-{{i}}" style="flex: {{source.num}}"></i>
+          {{/if}}
+          {{/each}}
         </div>
       </div>
+      <b class="poly">{{row.poly}}</b>
+      <b class="tape">{{row.tape}}</b>
+      <b class="boopon">{{row.boopon}}</b>
+    </div>
+    {{/each}}
+  </section>
+
+  <div class="guide">
+    <h2>菲林来源</h2>
+    <div>收入数量与当月占比</div>
+  </div>
+  {{if sources.length}}
+  <section class="sheet breakdown" style="--columns: {{sources.length}}">
+    <div class="line head">
+      <span>月份</span>
+      {{each sources source i}}
+      <span class="source-{{i}}">{{source.name}}</span>
       {{/each}}
     </div>
-  </div>
-</div>
-<div class="tips">
-  <ul>
-    <li>最新数据统计存在2小时左右延迟，请绳匠知悉</li>
-    <li>菲林收入不含充值获得菲林底片所兑换的菲林数量</li>
-    <li>若先前没有查询过数据（或者被删除）并且米游社也无法查询，那么上面将没有对应日期的数据</li>
-  </ul>
-</div>
+    {{each rows row}}
+    <div class="line">
+      <b>{{row.date}}</b>
+      {{each row.sources source}}
+      {{if source}}
+      <div class="{{if !source.num}}zero{{/if}}">
+        <b>{{source.num}}</b>
+        <small>{{source.percent}}%</small>
+      </div>
+      {{else}}
+      <div class="zero">—</div>
+      {{/if}}
+      {{/each}}
+    </div>
+    {{/each}}
+    <div class="line sum">
+      <b>合计</b>
+      {{each sources source i}}
+      <b class="source-{{i}}">{{source.amount}}</b>
+      {{/each}}
+    </div>
+  </section>
+  {{else}}
+  <section class="sheet empty">暂无菲林来源明细</section>
+  {{/if}}
+  <footer>
+    <div>仅统计米游社可查或本地已保存的月份。查看单月详情请发送 <b>%月报</b></div>
+    <div>数据约延迟 2 小时，不含用充值所得菲林底片兑换的菲林。</div>
+  </footer>
+</main>
 {{/block}}

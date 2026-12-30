@@ -1,48 +1,4 @@
-@use '../common/style/brief' as *;
-
-.hero .mascot {
-  width: 246px;
-  right: 26px;
-  bottom: -30px;
-  transform: rotate(-4deg);
-}
-
-.headline {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  b {
-    padding: 5px 12px;
-    font-size: 25px;
-    color: $lime;
-    border: 2px solid #dbff3766;
-    border-radius: 8px;
-    transform: skewX(-6deg);
-  }
-}
-
-.income {
-  margin-top: 22px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 13px;
-  .poly { --accent: #{$lime}; --tint: #394427; }
-  .tape { --accent: #8cdcff; --tint: #243f56; }
-  .boopon { --accent: #ffc466; --tint: #53402b; }
-  section {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 20px 10px 20px 13px;
-    background:
-      linear-gradient(110deg, transparent 16%, $panel 60%),
-      radial-gradient(#ffffff12 1.4px, transparent 1.6px) 0 0 / 9px 9px,
-      var(--tint);
-  }
-  img { width: 88px; filter: drop-shadow(0 4px 1px #0005); }
-  h3 { font-size: 22px; margin-bottom: 4px; }
-  b { font-size: 44px; line-height: 1.1; color: var(--accent); }
-}
+@use 'summary' as *;
 
 .sources { padding: 4px 25px; }
 .source {

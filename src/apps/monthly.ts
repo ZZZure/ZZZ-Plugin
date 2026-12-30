@@ -2,7 +2,7 @@ import { monthlyAlias, monthlyPattern, parseMonthlyQuery } from '../lib/monthlyQ
 import { getMonthlyData } from '../lib/db.js'
 import { getMonthly, getMonthlyCollect } from '../lib/monthly.js'
 import { rulePrefix } from '../lib/common.js'
-import { Monthly } from '../model/monthly.js'
+import { buildMonthlySummary, Monthly } from '../model/monthly.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
 import _ from 'lodash'
@@ -70,33 +70,8 @@ export class monthly extends ZZZPlugin {
       return this.reply('获取月报数据失败')
     }
 
-    const collectData = collect.map(item => new Monthly(item))
-
-    const start = collectData[collectData.length - 1]?.query_full_date
-
-    const end = collectData[0]?.query_full_date
-
-    const total = {
-      poly: collectData.reduce(
-        (acc, cur) => acc + cur.month_data.overview.poly,
-        0
-      ),
-      tape: collectData.reduce(
-        (acc, cur) => acc + cur.month_data.overview.tape,
-        0
-      ),
-      boopon: collectData.reduce(
-        (acc, cur) => acc + cur.month_data.overview.boopon,
-        0
-      )
-    }
-
-    const finalData = {
-      collect: collectData,
-      range: `${start}～${end}`,
-      total
-    }
-
-    await this.render('monthly/collect.html', finalData)
+    const summary = buildMonthlySummary(collect)
+    if (!summary) return this.reply('暂无可统计的月报数据')
+    await this.render('monthly/collect.html', summary, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
   }
 }

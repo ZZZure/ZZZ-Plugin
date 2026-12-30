@@ -99,3 +99,39 @@ export class Monthly {
   }
 
 }
+
+/** 收入来源在各月的顺序不同，按 action 对齐，缺少的项目与实际为零的项目分开显示。 */
+export function buildMonthlySummary(records: Mys.Monthly[]) {
+  const totals = { poly: 0, tape: 0, boopon: 0 }
+  const categories = new Map<string, { action: string, name: string, amount: number }>()
+  const months = records.filter(record => record?.month_data && record.data_month)
+    .sort((a, b) => Number(b.data_month) - Number(a.data_month))
+    .map(record => {
+      const data = new MonthData(record.month_data)
+      const income = data.overview
+      totals.poly += income.poly
+      totals.tape += income.tape
+      totals.boopon += income.boopon
+      const components = new Map<string, IncomeComponents>()
+      for (const item of data.income_components) {
+        const { action, name, num } = item
+        components.set(action, item)
+        const category = categories.get(action) ?? { action, name, amount: 0 }
+        category.amount += num
+        categories.set(action, category)
+      }
+      const date = record.data_month.slice(0, 4) + '.' + record.data_month.slice(-2)
+      return { date, ...income, components }
+    })
+  if (!months.length) return null
+
+  const sources = [...categories.values()].sort((a, b) => b.amount - a.amount)
+  const peak = Math.max(...months.map(item => item.poly))
+  const rows = months.map(({ components, ...month }) => ({
+    ...month,
+    width: peak > 0 ? month.poly / peak * 100 : 0,
+    sources: sources.map(source => components.get(source.action) ?? null)
+  }))
+  const range = rows.length === 1 ? rows[0].date : rows.at(-1)!.date + ' – ' + rows[0].date
+  return { totals, range, sources, rows }
+}
