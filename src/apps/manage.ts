@@ -116,11 +116,11 @@ export class Manage extends ZZZPlugin {
           fnc: 'getChangeLog'
         },
         {
-          reg: `^${rulePrefix}(插件)?更新日志$`,
+          reg: `${rulePrefix}(插件)?更新日志${manage.version.commitPageSuffix}`,
           fnc: 'getCommitLog'
         },
         {
-          reg: `^${rulePrefix}(插件)?检查更新$`,
+          reg: `${rulePrefix}(插件)?检查更新${manage.version.commitPageSuffix}`,
           fnc: 'hasUpdate'
         },
         {

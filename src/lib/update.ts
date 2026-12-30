@@ -1,7 +1,9 @@
-import { mdLogLineToHTML } from '../utils/data.js'
-import { pluginName } from './path.js'
-import { exec } from 'child_process'
+import { pluginName, pluginPath } from './path.js'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import _ from 'lodash'
+
+const runFile = promisify(execFile)
 
 let Update: (new (...args: any[]) => any) | null = null
 try {
@@ -16,11 +18,14 @@ try {
 }
 let ZZZUpdate: (new (...args: any[]) => any) | null = null
 
-type CommitLog = {
+export type CommitLog = {
   /** 提交ID */
   commit: string
   /** 提交时间 */
   date: string
+  /** Git 原作者，可能与合并者不同 */
+  author: string
+  githubId?: string
   /** 提交信息 */
   msg: string
   /** 是否本地记录 */
@@ -38,45 +43,39 @@ interface UpdateInfo {
 
 if (Update) {
   ZZZUpdate = class ZZZUpdate extends Update {
-
-    exec(cmd: string, plugin: string, opts: any = {}): Promise<{ error: Error | null, stdout: string, stderr: string }> {
-      if (plugin) opts.cwd = `plugins/${plugin}`
-      return new Promise(resolve => {
-        exec(cmd, { windowsHide: true, ...opts }, (error, stdout, stderr) => {
-          resolve({ error, stdout: stdout.toString().trim(), stderr: stderr.toString().trim() })
-        })
-      })
-    }
+    remoteCached = false
 
     async handleLog(remote = false) {
-      let cmdStr =
-        'git log -100 --pretty="%h||%cd||%s" --date=format:"%Y-%m-%d %H:%M:%S"'
+      // 直接传参，避免 Windows 命令行展开 %cd% 导致日期和作者字段错位。
+      const opts = { cwd: pluginPath, windowsHide: true }
+      const args = ['log', '-100', '--format=%h%x00%cd%x00%an%x00%ae%x00%s', '--date=format:%Y-%m-%d %H:%M:%S']
       if (remote) {
-        await this.exec('git fetch origin main', pluginName)
-        cmdStr =
-          'git log -100 --pretty="%h||%cd||%s" --date=format:"%Y-%m-%d %H:%M:%S" origin/main'
+        try {
+          await runFile('git', ['fetch', 'origin', 'main'], opts)
+          this.remoteCached = false
+        } catch {
+          this.remoteCached = true
+        }
+        args.push('origin/main')
       }
-      const cm = await this.exec(cmdStr, pluginName)
-      if (cm.error) {
-        throw new Error(cm.error.message)
-      }
-
-      const logAll = cm.stdout.split('\n')
-      if (!logAll.length) {
-        throw new Error('未获取到更新日志')
-      }
+      const { stdout } = await runFile('git', args, opts)
+      if (!stdout) throw new Error('未获取到更新日志')
       const log = []
       let current = true
-      for (const str of logAll) {
+      for (const str of stdout.split(/\r?\n/)) {
         if (!str) continue
-        const sp = str.split('||')
-        if (sp[0] === this.oldCommitId) break
-        if (sp[2].includes('Merge')) continue
-        /** @type CommitLog */
-        const commit = {
-          commit: sp[0],
-          date: sp[1],
-          msg: mdLogLineToHTML(sp[2]),
+        const [id, date, author, email, msg] = str.split('\0')
+        if (msg == null || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(date)) {
+          throw new Error('提交记录格式异常')
+        }
+        if (id === this.oldCommitId) break
+        if (msg.includes('Merge')) continue
+        const commit: CommitLog = {
+          commit: id,
+          date,
+          author: /\S+@\S+/.test(author) ? '' : author,
+          githubId: /^(\d+)\+[^@]+@users\.noreply\.github\.com$/i.exec(email)?.[1],
+          msg,
           local: !remote,
           current: false,
         }

@@ -133,8 +133,8 @@ const sections: HelpSection[] = [
       { command: '兑换码', label: '前瞻福利', description: '查询前瞻兑换码，也可用 %code' },
       { command: '版本', label: '更新内容', description: '查看新版变化，按编号或分类名查询详情', hint: '%版本1  %版本角色排名  %插件版本' },
       { command: '历史版本', description: '查看历次发布的版本号与更新条数', hint: '发送 %版本2.5.3 查看指定版本' },
-      { command: '更新日志', description: '查看插件的提交记录', hint: '也可用 %插件更新日志' },
-      { command: '检查更新', description: '查询插件是否有新版本' },
+      { command: '更新日志', description: '查看插件的提交记录', hint: '%更新日志2 翻页，也可用 %插件更新日志' },
+      { command: '检查更新', description: '查看远端新增的提交', hint: '发送 %检查更新2 查看第 2 页' },
       { command: '绑定设备帮助', description: '查看设备绑定方法和注意事项' },
       { command: '绑定设备', description: '绑定账号后，按提示发送设备信息' },
       { command: '解绑设备', description: '解除当前账号的设备绑定' }
