@@ -1,4 +1,4 @@
-import type { Mys } from "#interface"
+import { towerSeasons } from "../model/climbingTower.js"
 import { rulePrefix } from "../lib/common.js"
 import { ZZZPlugin } from "../lib/plugin.js"
 import settings from "../lib/settings.js"
@@ -74,10 +74,10 @@ export class ClimbingTower extends ZZZPlugin {
     }
 
     const finalData = {
-      climbingTower: climbingTowerDetail,
+      seasons: towerSeasons(climbingTowerDetail),
       userRankAllowed,
     }
-    await this.render("climbingTower/index.html", finalData, this)
+    await this.render("climbingTower/index.html", finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
   }
 
 }

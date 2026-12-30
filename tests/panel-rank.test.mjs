@@ -184,6 +184,7 @@ async function ranking(options = {}) {
         saveClimbingTowerData: save, saveHoloBossData: save, getHoloBossData: () => null
       },
       '../model/deadly.js': { Deadly: Model },
+      '../model/climbingTower.js': await load('model/climbingTower.ts', {}),
       '../model/holoBoss.js': { HoloBoss: Model },
       lodash: { default: _ }
     })
