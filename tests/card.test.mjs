@@ -158,3 +158,13 @@ test('图片分批下载，单张失败不打断后续代理人与邦布，保�
   assert.equal(pictures.loaded.length, 17)
   assert.ok(pictures.peak > 1 && pictures.peak <= 8)
 })
+
+test('跨页面按实际满分优先，提醒接受 S+ 别名和更高评级', async () => {
+  const { atLeastRating, isFullScore } = await import('../dist/lib/battleRating.js')
+  for (const rating of ['SP', 'S+', 'S_PLUS', 'SP2', 'SS', 'SSS＋']) assert.ok(atLeastRating(rating, 'SP'))
+  for (const rating of [undefined, 'S', 'B', 'Something']) assert.equal(atLeastRating(rating, 'SP'), false)
+  assert.equal(isFullScore(150000, 160000, 150000), false)
+  assert.equal(isFullScore(160000, 160000, 150000), true)
+  assert.equal(isFullScore(481000, 0, 481000, 663000), true)
+  assert.equal(isFullScore(0, 0), false)
+})

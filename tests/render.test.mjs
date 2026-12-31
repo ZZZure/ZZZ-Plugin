@@ -54,6 +54,7 @@ async function fixture(render) {
   })
   const { ZZZPlugin } = await load('src/lib/plugin.ts', {
     ...common, './path.js': paths, './settings.js': settings, './emoji.js': emoji,
+    './battleRating.js': await load('src/lib/battleRating.ts', {}),
     './common.js': { getCk: null, rulePrefix: '%' }, './playerAvatar.js': { optionalImage: null, playerAvatar: null },
     '../../../genshin/model/mys/NoteUser.js': { default: null }, './version.js': { default: {} },
     '../utils/request.js': { default: null }, './mysapi.js': { default: null }, 'node-fetch': { default: null }

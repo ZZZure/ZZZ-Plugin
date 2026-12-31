@@ -26,8 +26,8 @@
     >
       <div class="total-info-row">
         <div class="total-score-section">
-          {{if abstractInfo.total_score === abstractInfo.max_score}}
-          <div class="max-score-icon score{{abstractInfo.max_score}}"></div>
+          {{if sys.isFullScore(abstractInfo.total_score, abstractInfo.max_score, 481000, 663000)}}
+          <img class="max-score-icon score{{abstractInfo.total_score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{abstractInfo.total_score}}.png" alt="{{abstractInfo.total_score}}" onerror="this.remove()"><b class="full-fallback">{{abstractInfo.total_score}}</b>
           {{else}}
           <div class="total-score">{{abstractInfo.total_score}}</div>
           {{/if}}
@@ -67,8 +67,8 @@
         <!-- 第二行：分数 + 积分倍率 -->
         <div class="boss-row boss-score-row">
           <div class="score-section">
-            {{if mainRecord.score === mainRecord.max_score}}
-            <div class="max-score-icon score{{mainRecord.max_score}}"></div>
+            {{if sys.isFullScore(mainRecord.score, mainRecord.max_score)}}
+            <img class="max-score-icon score{{mainRecord.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{mainRecord.score}}.png" alt="{{mainRecord.score}}" onerror="this.remove()"><b class="full-fallback">{{mainRecord.score}}</b>
             {{else}}
             <div class="score-value">{{mainRecord.score}}</div>
             {{/if}}
@@ -122,7 +122,7 @@
       <!-- 右侧悬挂区域 -->
       <div class="boss-info-right">
         <!-- 上层：评级 -->
-        <div class="rating-icon {{mainRecord.star}}"></div>
+        <div class="rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(mainRecord.star, 'void') }) %></div>
         <!-- 下层：BOSS图案 -->
         <div class="boss-icon">
           <img src="{{bossChallenge.boss_info.icon}}" alt="{{bossChallenge.boss_info.name}}" />
@@ -135,7 +135,7 @@
     <div class="sub-challenges">
       {{each mainRecord.sub_challenge_record subItem i}}
       <div class="sub-item-card">
-        <div class="item-rating rating-icon {{subItem.star}}"></div>
+        <div class="item-rating rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(subItem.star, 'void') }) %></div>
         <div class="content">
           <div class="value">
             <div class="val">{{subItem.name}}</div>
@@ -209,8 +209,8 @@
         <!-- 第二行：分数 + 积分倍率 -->
         <div class="boss-row boss-score-row">
           <div class="score-section">
-            {{if stageItem.score === stageItem.max_score}}
-            <div class="max-score-icon score{{stageItem.max_score}}"></div>
+            {{if sys.isFullScore(stageItem.score, stageItem.max_score)}}
+            <img class="max-score-icon score{{stageItem.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{stageItem.score}}.png" alt="{{stageItem.score}}" onerror="this.remove()"><b class="full-fallback">{{stageItem.score}}</b>
             {{else}}
             <div class="score-value">{{stageItem.score}}</div>
             {{/if}}
@@ -259,7 +259,7 @@
 
       <!-- 右侧悬挂区域 -->
       <div class="boss-info-right">
-        <div class="rating-icon {{stageItem.star}}"></div>
+        <div class="rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(stageItem.star, 'void') }) %></div>
       </div>
     </div>
 
@@ -268,7 +268,7 @@
     <div class="sub-challenges">
       {{each stageItem.sub_challenge_record subItem j}}
       <div class="sub-item-card">
-        <div class="item-rating rating-icon {{subItem.star}}"></div>
+        <div class="item-rating rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(subItem.star, 'void') }) %></div>
         <div class="content">
           <div class="value">
             <div class="val">{{subItem.name}}</div>

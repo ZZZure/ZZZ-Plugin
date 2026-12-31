@@ -1,12 +1,7 @@
 import type { Mys } from '#interface'
 import { ZZZAvatarBasic } from './avatar.js'
 import { Buddy } from './bangboo.js'
-import { battleRating } from '../lib/battleRating.js'
-
-function isFullScore(score: number | undefined, max: number | undefined, ...knownLimits: number[]) {
-  const limit = Number(max)
-  return limit > 0 ? Number(score) === limit : knownLimits.includes(Number(score))
-}
+import { battleRating, isFullScore } from '../lib/battleRating.js'
 
 export class ZZZIndexResp {
   stats: Mys.Index['stats']

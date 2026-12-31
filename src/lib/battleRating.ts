@@ -20,3 +20,12 @@ export function battleRating(raw?: string, mode: 'abyss' | 'void' = 'abyss') {
     icon, backup, order
   }
 }
+
+export function atLeastRating(raw: string | undefined, target: 'S' | 'SP') {
+  return battleRating(raw).order >= levels.indexOf(target)
+}
+
+export function isFullScore(score: number | string | undefined, max: number | undefined, ...knownLimits: number[]) {
+  const limit = Number(max)
+  return limit > 0 ? Number(score) === limit : knownLimits.includes(Number(score))
+}

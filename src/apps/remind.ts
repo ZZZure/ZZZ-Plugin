@@ -1,3 +1,4 @@
+import { atLeastRating } from '../lib/battleRating.js'
 import type { MysZZZApi } from '#interface'
 import { getRecallMsg, rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
@@ -332,7 +333,7 @@ export class Remind extends ZZZPlugin {
           messages.push('式舆防卫战S评级: 0/5')
         } else {
           const fifthRating = abyssData.brief?.rating
-          const sCount = (fifthRating?.startsWith('S') ? 1 : 0) +
+          const sCount = (atLeastRating(fifthRating, 'S') ? 1 : 0) +
             (() => {
               const {
                 first_layer_detail: firstLayer,
@@ -340,19 +341,19 @@ export class Remind extends ZZZPlugin {
                 third_layer_detail: thirdLayer,
                 fourth_layer_detail: fourthLayer
               } = abyssData
-              if (!thirdLayer && fourthLayer?.rating === 'S') {
+              if (!thirdLayer && atLeastRating(fourthLayer?.rating, 'S')) {
                 return 4
               }
               let extra = 0
-              if (!secondLayer && thirdLayer?.rating === 'S') {
+              if (!secondLayer && atLeastRating(thirdLayer?.rating, 'S')) {
                 extra = 2
-              } else if (!firstLayer && secondLayer?.rating === 'S') {
+              } else if (!firstLayer && atLeastRating(secondLayer?.rating, 'S')) {
                 extra = 1
               }
               const floors = ['first', 'second', 'third', 'fourth'] as const
               return floors.reduce((acc, floor) => {
                 const layerDetail = abyssData[`${floor}_layer_detail`]
-                if (layerDetail?.rating === 'S') {
+                if (atLeastRating(layerDetail?.rating, 'S')) {
                   acc++
                 }
                 return acc
@@ -373,8 +374,8 @@ export class Remind extends ZZZPlugin {
             }
           } else {
             // 检查S+评价
-            const status = fifthRating === 'S+' ? ' ✓' : ''
-            if (showAll || sCount < 5 || fifthRating !== 'S+') {
+            const status = atLeastRating(fifthRating, 'SP') ? ' ✓' : ''
+            if (showAll || sCount < 5 || !atLeastRating(fifthRating, 'SP')) {
               messages.push(`式舆防卫战S评级: ${sCount}/5${status}`)
               messages.push(`第五层评价: ${fifthRating || '无'}${status}`)
             }

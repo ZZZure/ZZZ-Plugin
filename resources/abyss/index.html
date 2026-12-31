@@ -21,8 +21,8 @@
         <div class="title-section">
           <h3 class="layer-title">剧变节点第五防线</h3>
           <div class="total-score-section">
-            {{if abyss.brief.score === 150000}}
-              <div class="max-score-icon score150000"></div>
+            {{if sys.isFullScore(abyss.brief.score, abyss.brief.max_score, 150000)}}
+              <img class="max-score-icon score{{abyss.brief.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{abyss.brief.score}}.png" alt="{{abyss.brief.score}}" onerror="this.remove()"><b class="full-fallback">{{abyss.brief.score}}</b>
             {{else}}
               <div class="total-score">{{abyss.brief.score}}</div>
             {{/if}}
@@ -33,7 +33,7 @@
             </div>
           </div>
         </div>
-        <div class="rating-icon rating-icon {{abyss.brief.rating.replace('+', 'P')}}"></div>
+        <div class="rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(abyss.brief.rating, 'abyss') }) %></div>
       </div>
       <div class="header-bottom">
         {{if abyss.brief.challenge_time}}
@@ -53,7 +53,7 @@
     <div class="layer-content">
       {{each fifth item i}}
       <div class="item-card">
-        <div class="item-rating rating-icon {{item.rating}}"></div>
+        <div class="item-rating rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(item.rating, 'abyss') }) %></div>
         
         <div class="cover">
           <img src="{{item.monster_pic}}">
@@ -61,8 +61,8 @@
         <div class="content">
           <div class="team team-icon team0{{i + 1}}"></div>
           <div class="value">
-            {{if item.score === 50000}}
-              <div class="max-score-icon score50000"></div>
+            {{if sys.isFullScore(item.score, item.max_score, 50000)}}
+              <img class="max-score-icon score{{item.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{item.score}}.png" alt="{{item.score}}" onerror="this.remove()"><b class="full-fallback">{{item.score}}</b>
             {{else}}
               <div class="val">{{item.score}}</div>
             {{/if}}
@@ -120,7 +120,7 @@
     {{if layerData && layerData.layer_challenge_info_list}}
     <div class="layer-container lower-layer-container">
       <div class="layer-header lower-header">
-        <div class="rating-icon {{layerData.rating}}"></div>
+        <div class="rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(layerData.rating, 'abyss') }) %></div>
         <div class="header-top">
           <div class="title-section">
             <h3 class="layer-title">剧变节点第{{layerNameZH}}防线</h3>

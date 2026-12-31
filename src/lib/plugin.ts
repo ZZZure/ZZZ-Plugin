@@ -4,6 +4,7 @@ import NoteUser from '../../../genshin/model/mys/NoteUser.js'
 import { pluginName, resourcesPath } from './path.js'
 import { getCk, rulePrefix } from './common.js'
 import { optionalImage, playerAvatar } from './playerAvatar.js'
+import { battleRating, isFullScore } from './battleRating.js'
 import { pickEmoji } from './emoji.js'
 import request from '../utils/request.js'
 import settings from './settings.js'
@@ -314,6 +315,7 @@ export class ZZZPlugin extends plugin {
             // 玩家信息模块
             playerInfo: path.join(layoutPathFull, 'playerinfo.html'),
             playerAvatar: path.join(layoutPathFull, 'avatar.html'),
+            rating: battleRating, isFullScore,
             battleRating: path.join(layoutPathFull, 'rating.html'),
             // 特殊标题模块
             specialTitle: path.join(layoutPathFull, 'specialtitle.html'),

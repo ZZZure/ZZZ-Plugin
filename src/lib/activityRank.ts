@@ -3,7 +3,7 @@ import type { HoloBoss } from '../model/holoBoss.js'
 import { getSquareAvatar, getSquareBangboo } from './download.js'
 import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { getRegisteredGameAvatar } from './panelRank.js'
-import { battleRating } from './battleRating.js'
+import { battleRating, isFullScore } from './battleRating.js'
 
 export function activityRankLimit(maxDisplay = 15) {
   return Math.min(15, Math.max(1, Math.floor(maxDisplay) || 1))
@@ -43,13 +43,13 @@ export interface ActivityBoard<T> {
 }
 
 function metric(label: string, value: string | number, max?: number): Metric {
-  return { label, value: value ?? 0, full: !!max && value === max }
+  return { label, value: value ?? 0, full: isFullScore(value, max) }
 }
 
 function deadlyTeams(teams: Mys.Deadly['list'], max: number): Stage[] {
   return teams.map((team, i) => ({
     name: team.boss?.[0]?.name || `战场 ${i + 1}`,
-    value: team.score ?? 0, full: team.score === max,
+    value: team.score ?? 0, full: isFullScore(team.score, max),
     stars: team.star, maxStars: team.total_star,
     icon: team.buffer?.[0]?.icon,
     agents: team.avatar_list, buddy: team.buddy
@@ -97,7 +97,7 @@ export const activityBoards = {
         metrics: [{ label: '评级', value: rating.text, rating }, metric('总分', brief?.score ?? 0, brief?.max_score || 150000)],
         stages: (fitfh_layer_detail?.layer_challenge_info_list ?? []).map((layer, i) => ({
           name: layer.buffer?.title || `战场 ${i + 1}`,
-          value: layer.score ?? 0, full: layer.score === (layer.max_score || 50000),
+          value: layer.score ?? 0, full: isFullScore(layer.score, layer.max_score, 50000),
           rating: layer.rating ? battleRating(layer.rating) : undefined,
           agents: layer.avatar_list, buddy: layer.buddy
         }))
@@ -151,10 +151,10 @@ export const activityBoards = {
       const teams = [boss?.main_challenge_record, ...(stages || [])]
       return {
         gameAvatar: result.role_basic_info?.icon,
-        metrics: [metric('总分', brief.total_score, brief.max_score || 663000)],
+        metrics: [{ ...metric('总分', brief.total_score), full: isFullScore(brief.total_score, brief.max_score, 481000, 663000) }],
         stages: teams.map((team, i) => ({
           name: (!i && boss?.boss_info?.name) || team?.name || `战场 ${i + 1}`,
-          value: team?.score ?? '—', full: !!team?.max_score && team.score === team.max_score,
+          value: team?.score ?? '—', full: isFullScore(team?.score, team?.max_score),
           rating: team?.star ? battleRating(team.star, 'void') : undefined,
           icon: team?.buffer?.icon, agents: team?.avatar_list, buddy: team?.buddy
         }))

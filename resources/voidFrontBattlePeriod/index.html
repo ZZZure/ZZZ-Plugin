@@ -55,7 +55,7 @@
           </div>
         </div>
         {{if item.score_rarity}}
-        <div class="score-rarity rating-icon {{item.score_rarity}}"></div>
+        <div class="score-rarity rating-icon normalized"><% include(sys.battleRating, { sys, rating: sys.rating(item.score_rarity, 'void') }) %></div>
         {{/if}}
       </div>
 
