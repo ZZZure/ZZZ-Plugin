@@ -1,0 +1,24 @@
+@use '../common/style/guide' as *;
+body { width: 1080px; }
+.head, article {
+  display: grid; grid-template-columns: 26% 36% 38%; padding: 12px 20px; align-items: center;
+  color: $muted; font-size: 19px;
+}
+.head { background: $lime; color: $ink; border-radius: 15px 15px 0 0; font: 24px zzz; }
+article {
+  background: $panel; border-bottom: 1px solid #ffffff14;
+  &:nth-child(even) { background: #282b31; }
+  &.now { background: #193730; box-shadow: inset 6px 0 $mint; }
+  b { color: $paper; font-size: 24px; }
+  small { display: block; margin-top: 4px; font-size: 18px; }
+  section { padding-right: 12px; overflow-wrap: anywhere; }
+  section div + div { margin-top: 8px; }
+  section:last-child b { color: #ffcb79; }
+}
+.version {
+  font-size: 17px; line-height: 1.35; font-variant-numeric: tabular-nums;
+  b { color: $mint; margin-right: 7px; }
+  i { color: $lime; font-size: 16px; font-style: normal; white-space: nowrap; }
+}
+.guide b { color: $mint; }
+footer { text-align: center; color: $muted; font-size: 20px; padding-top: 20px; }

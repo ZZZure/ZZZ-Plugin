@@ -11,7 +11,7 @@ import { getGachaIcon } from '../model/gacha.js'
 import { optionalImage } from '../lib/playerAvatar.js'
 import { officialCalendar } from '../lib/officialCalendar.js'
 import {
-  appearances, calendarBanners, isWeapon, lastAppearances, mergeBanners, poolSections, readBanners,
+  appearances, bannerTimeline, calendarBanners, isWeapon, lastAppearances, mergeBanners, poolSections, readBanners,
   timeRange, versionBanners, versionOf, type Period
 } from '../lib/poolHistory.js'
 
@@ -110,9 +110,14 @@ export class PoolHistory extends ZZZPlugin {
   }
 
   async queryAllPool() {
-    const { data } = await this.fetchData()
-    const title = '绝区零全版本卡池记录'
+    const { data, now, stale } = await this.fetchData()
+    if (!data.length) return this.reply('暂无已收录的卡池记录')
     const versions = [...new Set(data.map(versionOf))].reverse()
+    const image = await this.render('pool/timeline.html', {
+      rows: bannerTimeline(data, now), versions: versions.length, stale, saveId: 'timeline'
+    }, { scale: ZZZPlugin.widePageScale, waitUntil: 'load', retType: 'base64' }).catch(() => false)
+    if (image) return this.reply(image)
+    const title = '绝区零全版本卡池记录'
     const messages: Sendable[] = versions.map(v => ['【 V' + v + ' 】', ...versionBanners(data, v).map(describe)].join('\n\n'))
     return this.reply(await common.makeForwardMsg(this.e, messages, title))
   }

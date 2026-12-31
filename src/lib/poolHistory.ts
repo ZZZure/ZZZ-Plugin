@@ -183,3 +183,22 @@ export function appearances(pools: Period[], name: string, now: number) {
   const summary = days !== undefined ? '距上期结束 ' + days + ' 天' : latest ? '正在 UP' : '即将开启'
   return { rows, summary }
 }
+
+/** 日期相同的角色、音擎左右并列。不同截止时间的跨版本池保留独立行。 */
+export function bannerTimeline(data: Period[], now: number) {
+  const grouped = new Map<string, Period[]>()
+  for (const row of data) {
+    const key = [row.version, row.from, row.to, row.kind === '独家重映' || row.kind === '音擎回响'].join(':')
+    const group = grouped.get(key) ?? []
+    group.push(row)
+    grouped.set(key, group)
+  }
+  return [...grouped.values()].sort(([a], [b]) => b.from - a.from || b.to - a.to).map(group => {
+    const p = group[0]
+    return {
+      version: p.version, state: stateOf(p, now), dates: timeRange(p),
+      repeat: p.kind === '独家重映' || p.kind === '音擎回响',
+      lines: [false, true].map(weapon => group.filter(item => isWeapon(item.kind) === weapon))
+    }
+  })
+}

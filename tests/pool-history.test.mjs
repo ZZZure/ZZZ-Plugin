@@ -106,3 +106,12 @@ test('角色和音擎累计 UP 次数只统计已开启档期，共享 A 级与�
   assert.equal(lastAppearances(data, false, 'S', now).find(p => p.name === '雅').count, 2)
   assert.equal(lastAppearances(data, true, 'S', now).find(p => p.name === '十方锻星').count, 2)
 })
+
+test('全版本时间轴不丢失任何档期，跨版本结束时间分开显示', async () => {
+  const { bannerTimeline } = await import('../dist/lib/poolHistory.js')
+  const periods = mergeBanners(local, [], [])
+  const rows = bannerTimeline(periods, Date.parse('2027-01-01T16:00:00+08:00'))
+  assert.equal(rows.flatMap(row => row.lines.flat()).length, periods.length)
+  assert.ok(rows.every(row => row.lines[0].every(p => !isWeapon(p.kind)) && row.lines[1].every(p => isWeapon(p.kind))))
+  assert.ok(rows.some(row => row.state === '进行中'))
+})
