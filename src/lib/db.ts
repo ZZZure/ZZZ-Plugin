@@ -1,5 +1,6 @@
 export { panelRevision } from './db/core.js'
-import { archivePanels } from './panelHistory.js'
+import settings from './settings.js'
+import { archivePanels, retention } from './panelHistory.js'
 import type { ZZZ } from '#interface'
 import {
   getDB,
@@ -44,15 +45,20 @@ export function savePanelData(uid: string, data: ZZZ.DBMap['panel']) {
   if (!setDB('panel', uid, data)) throw new Error('面板保存失败，请检查数据目录权限及磁盘空间')
 }
 
-export function getPanelHistory(uid: string) {
-  return getDB('panelHistory', uid) ?? {}
+export function getPanelHistory(uid: string, id: number) {
+  return getDB('panelHistory', uid)?.[id]
+}
+
+export function savePanelHistory(uid: string, id: number, value: ZZZ.DBMap['panelHistory'][number]) {
+  const all = getDB('panelHistory', uid) ?? {}
+  return setDB('panelHistory', uid, { ...all, [id]: value })
 }
 
 // 主面板写入成功后才归档。历史存储异常不应撤销本次更新。
 export function recordPanelHistory(uid: string, previous: ZZZ.DBMap['panel'], updated: ZZZ.DBMap['panel']) {
   if (!updated.length) return
   try {
-    const history = archivePanels(getPanelHistory(uid), previous, updated, Date.now())
+    const history = archivePanels(getDB('panelHistory', uid) ?? {}, previous, updated, Date.now(), retention(settings.getConfig('panel').historyLimit))
     if (!setDB('panelHistory', uid, history)) logger.warn('[ZZZ-Plugin] 历史面板写入失败')
   } catch (err) {
     logger.warn('[ZZZ-Plugin] 历史面板归档失败', err)

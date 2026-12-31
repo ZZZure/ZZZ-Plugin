@@ -26,10 +26,10 @@ test('面板对比使用发起人的绑定，不改事件身份，不允许读�
     '../lib/common.js': { rulePrefix: '#zzz' },
     '../lib/db.js': { getPanelData(id) { reads.push(id); return [panel(id)] }, getPanelHistory: () => ({}) },
     '../lib/avatar.js': { resolvePanelChar: () => ({ id: 1, name: '雅' }), formatPanelData: x => x },
-    '../lib/panelHistory.js': { compareValue, comparePanels, panelTime: () => '时间未知' },
+    '../lib/panelHistory.js': { compareValue, comparePanels, retention: () => 10, panelTime: () => '时间未知' },
     '../lib/panelRank.js': { mainDamage: () => undefined },
     '../lib/download.js': { getSquareAvatar: () => null },
-    '../lib/playerAvatar.js': { optionalImage: x => x },
+    '../lib/playerAvatar.js': { optionalImage: x => x, playerAvatar: async () => null },
     '../model/damage/avatar.js': { damageReady: Promise.resolve() }
   })
   const app = new PanelHistory()

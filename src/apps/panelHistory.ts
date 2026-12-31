@@ -3,12 +3,12 @@ import NoteUser from '../../../genshin/model/mys/NoteUser.js'
 import type { Mys, ZZZAvatarInfo } from '#interface'
 import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
-import { getPanelHistory, getPanelData } from '../lib/db.js'
+import { getPanelHistory, savePanelHistory, getPanelData } from '../lib/db.js'
 import { formatPanelData, resolvePanelChar } from '../lib/avatar.js'
-import { comparePanels, compareValue, historyLimit, panelTime } from '../lib/panelHistory.js'
+import { comparePanels, compareValue, retention, trend, panelTime } from '../lib/panelHistory.js'
 import { mainDamage } from '../lib/panelRank.js'
 import { getSquareAvatar } from '../lib/download.js'
-import { optionalImage } from '../lib/playerAvatar.js'
+import { optionalImage, playerAvatar } from '../lib/playerAvatar.js'
 import { damageReady } from '../model/damage/avatar.js'
 import settings from '../lib/settings.js'
 
@@ -20,11 +20,12 @@ function summary(panel: ZZZAvatarInfo, time?: number) {
     weapon: weapon ? weapon.name + ' · ' + weapon.star + '星 Lv.' + weapon.level : '未装备音擎',
     sets: panel.equip_sets.map(([name, count]) => name + ' ×' + count).join(' / ') || '无套装效果',
     score: panel.equip_score.toFixed(2), skill: damage?.name, value: damage?.value.toFixed(0),
-    skills: [0, 1, 2, 3, 6, 5].map(id => panel.skills?.find(s => s.skill_type === id)?.level ?? '—').join(' / ')
+    star: weapon?.star, weaponName: weapon?.name, effective: (panel.propertyStats || []).reduce((n, p) => n + p.count * p.weight, 0).toFixed(2),
+    skills: [0, 2, 5, 1, 3, 4].map(id => panel.skills?.[id]?.level ?? '—')
   }
 }
 
-const query = /^(.+?)(历史面板|面板对比)(\d*)$/
+const query = /^(?:(确认删除|删除|锁定|解锁)(.+?)历史面板(\d*)|(.+?)(成长记录|历史面板详情|历史面板|面板对比)(最高分|最高伤害|\d*))$/
 
 export class PanelHistory extends ZZZPlugin {
   constructor() {
@@ -38,12 +39,13 @@ export class PanelHistory extends ZZZPlugin {
   async show() {
     const match = this.parseMsgPrefix().match(query)
     if (!match) return false
-    const role = resolvePanelChar(match[1].trim())
+    const [, action, editName, editIndex, viewName, mode, ref] = match
+    const role = resolvePanelChar((editName || viewName).trim())
     if (!role) return this.reply('未识别代理人，请检查名称或别名')
     const { id, name } = role
-    const history = match[2] === '历史面板'
+    const compare = mode === '面板对比'
     const target = this.e.at && !this.e.atBot ? this.e.at : undefined
-    if (target && (history || match[3])) return this.reply('历史面板仅本人可查。与群友对比请发送 %' + name + '面板对比 @群友')
+    if (target && (!compare || ref)) return this.reply('历史面板仅本人可查。与群友对比请发送 %' + name + '面板对比 @群友')
     if (target && (!this.e.group_id || this.e.isPrivate || settings.getConfig('config').query?.others === false)) {
       return this.reply('当前会话不允许对比他人面板')
     }
@@ -51,26 +53,65 @@ export class PanelHistory extends ZZZPlugin {
     const mine = await NoteUser.create(target || this.e.atBot ? this.e.user_id : this.e)
     const uid = String(mine?.getUid('zzz') || '')
     if (!/^\d+$/.test(uid)) return this.reply('请先绑定自己的绝区零 UID')
+    const saved = getPanelHistory(uid, id)
+    const entries = saved?.entries ?? []
+    const limit = retention(settings.getConfig('panel')?.historyLimit)
+    if (action) {
+      if (!saved || !entries.length) return this.reply('暂无历史面板')
+      const i = Number(editIndex) - 1
+      if ((editIndex || !action.endsWith('删除')) && !entries[i]) return this.reply('请指定有效的历史编号')
+      if (action.endsWith('删除') && entries[i]?.locked) return this.reply('这份面板已锁定，请先解锁')
+      if (action === '删除') {
+        const scope = editIndex ? '历史 #' + editIndex : '所有未锁定的历史记录'
+        return this.reply('发送 %确认删除' + name + '历史面板' + editIndex + ' 删除' + scope + '，当前面板不受影响')
+      }
+      if (action === '确认删除') {
+        saved.entries = entries.filter((item, index) => item.locked || (editIndex && i !== index))
+      } else {
+        if (action === '锁定' && !entries[i].locked && entries.filter(item => item.locked).length >= 10) {
+          return this.reply('每个角色最多锁定 10 份，请先解锁其他记录')
+        }
+        entries[i].locked = action === '锁定'
+      }
+      if (!savePanelHistory(uid, id, saved)) return this.reply('操作失败，原历史记录已保留')
+      return this.reply(name + '历史面板已' + (action === '确认删除' ? '删除 ' + (entries.length - saved.entries.length) + ' 份' : action + ' #' + editIndex))
+    }
+    await damageReady
+    if (mode === '历史面板详情') {
+      const index = Number(ref || 1)
+      const entry = entries[index - 1]
+      if (!entry) return this.reply('没有该编号，请发送 %' + name + '历史面板 查看可选记录')
+      const charData = formatPanelData(entry.panel)
+      await charData.get_detail_assets()
+      return this.render('panel/card.html', { uid, charData, archive: '历史 #' + index + ' · ' + panelTime(entry.time), saveId: uid + '-' + id + '-' + index })
+    }
     const raw = getPanelData(uid).find(item => item.id === id)
     if (!raw) return this.reply('暂无' + name + '面板，请先发送 %更新' + name + '面板')
-    const saved = getPanelHistory(uid)[id]
-    const entries = saved?.entries ?? []
-    await damageReady
     const panel = formatPanelData(raw)
     const left = summary(panel, saved?.updated)
     const common = {
       uid, name, left, theme: panel.panel_theme,
-      portrait: await optionalImage(getSquareAvatar(id)), limit: historyLimit, saveId: uid + '-' + id
+      portrait: await optionalImage(getSquareAvatar(id)), limit, saveId: uid + '-' + id
     }
     const options = { scale: ZZZPlugin.widePageScale, waitUntil: 'load' as const }
-    if (history && !match[3]) {
+    let number = Number(ref || 1)
+    if ((!compare && !ref) || mode === '成长记录' || ref === '最高分' || ref === '最高伤害') {
       const rows = entries.map((entry, i) => ({
-        ...summary(formatPanelData(entry.panel), entry.time), index: i + 1
+        ...summary(formatPanelData(entry.panel), entry.time), index: i + 1, locked: entry.locked
       }))
-      return this.render('panel/history.html', { ...common, rows }, options)
+      if (ref === '最高分' || ref === '最高伤害') {
+        const field = ref === '最高分' ? 'score' : 'value'
+        const best = rows.filter(r => r[field] != null).sort((a, b) => Number(b[field]) - Number(a[field]))[0]
+        if (!best) return this.reply('暂无可比较的历史' + ref)
+        number = best.index
+      } else {
+        const points = [{ ...left, index: 0 }, ...rows.slice(0, 9)]
+        const charts = mode === '成长记录' && rows.length ? [trend(points, false), trend(points, true)].filter(Boolean) : []
+        return this.render('panel/history.html', {
+          ...common, rows, charts, growth: mode === '成长记录', locked: rows.filter(r => r.locked).length
+        }, options)
+      }
     }
-
-    const number = Number(match[3] || 1)
     const entry = entries[number - 1]
     let other: Mys.Avatar | undefined = entry?.panel
     let label = '历史 #' + number
@@ -94,6 +135,17 @@ export class PanelHistory extends ZZZPlugin {
       ? compareValue('主技能期望', left.value, right.value, 0) : undefined
     const score = compareValue('驱动盘总分', left.score, right.score)
     const details = comparePanels(panel, reference)
-    return this.render('panel/compare.html', { ...common, pair: [left, right], label, main: [score, damage].filter(Boolean), ...details }, options)
+    const effective = compareValue('有效词条', left.effective, right.effective)
+    const ratio = damage && Number(right.value) > 0
+      ? compareValue('伤害变化率', (Number(left.value) * 100 / Number(right.value)).toFixed(2) + '%', '100%') : undefined
+    const people = target ? await Promise.all([this.e.user_id, target || this.e.user_id].map(async user => {
+      let nickname = ''
+      try {
+        const member = await this.e.group?.pickMember?.(user)
+        nickname = member?.card || (member && 'nickname' in member ? String(member.nickname || '') : '')
+      } catch { /* 部分适配器不提供成员资料 */ }
+      return { nickname, face: await optionalImage(playerAvatar(this.e, user)) }
+    })) : []
+    return this.render('panel/compare.html', { ...common, pair: [left, right], label, people, ratio, main: [score, effective, damage].filter(Boolean), ...details }, options)
   }
 }

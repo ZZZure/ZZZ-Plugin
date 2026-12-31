@@ -56,6 +56,7 @@ export async function showSettings(this: ZZZPlugin, e: EventType = this.e) {
     { title: '角色面板', icon: 'Ice', items: [
       value('面板刷新间隔', panel.interval + ' 秒', '%刷新面板间隔300'),
       value('单个角色间隔', panel.roleInterval + ' 毫秒', '%刷新角色间隔500'),
+      value('历史面板保留数量', (panel.historyLimit ?? 10) + ' 份', '锅巴 · 面板设置，锁定另计'),
       toggle('QQBot 面板按钮', panel.buttons, '面板按钮')
     ] },
     { title: '抽卡记录', icon: 'Fire', items: [

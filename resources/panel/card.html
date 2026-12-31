@@ -6,7 +6,7 @@
 {{/block}}
 
 {{block 'main'}}
-<% include(sys.templatePath + '/_profile.html', { sys, uid, charData, title: 'AGENT PROFILE' }) %>
+<% include(sys.templatePath + '/_profile.html', { sys, uid, charData, title: archive || 'AGENT PROFILE' }) %>
 
 {{set discs = charData.equip_final}}
 {{set scored = discs.some(equip => typeof equip.score === 'number')}}

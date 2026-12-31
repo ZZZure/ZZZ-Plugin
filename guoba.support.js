@@ -229,6 +229,13 @@ export function supportGuoba() {
           },
         },
         {
+          field: 'panel.historyLimit',
+          label: '历史面板保留数量',
+          bottomHelpMessage: '每个角色默认保留 10 份，锁定的记录另计，调低后在下次更新时生效',
+          component: 'InputNumber',
+          componentProps: { min: 1, max: 30, precision: 0 }
+        },
+        {
           field: 'panel.buttons',
           label: 'QQBot 面板按钮',
           bottomHelpMessage:

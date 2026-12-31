@@ -46,3 +46,13 @@ article {
 }
 .discs .row { grid-template-columns: 12% 34% 34% 20%; font-size: 19px; }
 footer { margin-top: 18px; line-height: 1.7; color: $muted; font-size: 19px; text-align: center; }
+
+.trend { padding: 6px 20px 12px; }
+.trend svg { display: block; width: 100%; }
+.trend div, .person { display: flex; justify-content: space-between; align-items: center; }
+.number small, .discs small { display: block; font-size: 17px; }
+.person { justify-content: flex-start; gap: 12px; overflow: hidden; white-space: nowrap; margin-bottom: 8px; }
+.person img { width: 46px; height: 46px; border-radius: 50%; }
+.changed { color: #ffda67; }
+.guide .up { color: #68ed82; }
+.guide .down { color: #ff7979; }

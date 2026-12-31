@@ -11,15 +11,18 @@
 <main>
   <div class="pair">
     {{each pair item i}}
-    <section><div class="meta"><b>{{i ? label : '我的当前面板'}}</b>{{item.time}}</div>
-      <h3>Lv.{{item.level}}　{{item.rank}} 影 · {{item.weapon}}</h3>
-      <div>{{item.sets}}</div><div>技能　{{item.skills}}</div>
+    <section>
+      {{if people[i]}}<div class="person">{{if people[i].face}}<img src="{{people[i].face}}" onerror="this.remove()">{{/if}}{{people[i].nickname || (i ? '群友' : '我')}}</div>{{/if}}
+      <div class="meta"><b>{{i ? label : '我的当前面板'}}</b>{{item.time}}</div>
+      <h3>Lv.{{item.level}}　<span class="{{left.rank !== pair[1].rank ? 'changed' : ''}}">{{item.rank}} 影</span> · <span class="{{left.weapon !== pair[1].weapon ? 'changed' : ''}}">{{item.weapon}}</span></h3>
+      <div class="{{left.sets !== pair[1].sets ? 'changed' : ''}}">{{item.sets}}</div>
+      <div>技能　{{each item.skills level k}}<span class="{{left.skills[k] !== pair[1].skills[k] ? 'changed' : ''}}">{{level}}</span>{{if k < 5}} / {{/if}}{{/each}}</div>
       <div class="skill">{{item.skill || '暂无主技能伤害'}}</div>
       <b>{{item.value || '—'}}</b>
     </section>
     {{/each}}
   </div>
-  <div class="guide"><h2>面板差异</h2>我的当前面板 − {{label}}</div>
+  <div class="guide"><h2>面板差异</h2>{{if ratio}}伤害变化 <strong class="{{ratio.tone}}">{{ratio.delta}}</strong>　{{/if}}当前 − {{label}}</div>
   <div class="table">
     <div class="row labels"><span>项目</span><span>当前</span><span>对比</span><span>差值</span></div>
     {{each main row}}
@@ -32,7 +35,7 @@
   <div class="guide"><h2>驱动盘评分</h2>按盘位对比</div>
   <div class="table discs">
     {{each discs row}}
-    <div class="row"><span>{{row.label}} 号位</span><div>{{row.leftSet}}　<b>{{row.left}}</b></div><div>{{row.rightSet}}　<b>{{row.right}}</b></div><b class="{{row.tone}}">{{row.delta}}</b></div>
+    <div class="row"><span>{{row.label}} 号位</span><div>{{row.leftSet}}　<b>{{row.left}}</b><small class="{{row.changed ? 'changed' : ''}}">{{row.leftMain}}</small></div><div>{{row.rightSet}}　<b>{{row.right}}</b><small class="{{row.changed ? 'changed' : ''}}">{{row.rightMain}}</small></div><b class="{{row.tone}}">{{row.delta}}</b></div>
     {{/each}}
   </div>
   <footer>技能顺序为普攻、闪避、支援、特殊、连携、核心　·　双方使用当前评分和伤害规则</footer>
