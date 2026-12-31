@@ -1,0 +1,27 @@
+@use '../common/style/guide' as *;
+body { width: 1000px; }
+.totals {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 20px;
+  background: linear-gradient(100deg, #33393e, $panel 65%);
+  border-radius: 18px; padding: 22px 0; text-align: center; color: $muted; font-size: 21px;
+  div + div { border-left: 2px solid #ffffff1a; }
+  b { display: block; font-size: 48px; color: $lime; }
+  div:nth-child(2) b { color: #ffbe54; }
+  div:last-child b { color: $mint; }
+}
+section { border-radius: 18px; background: $panel; overflow: hidden; }
+.row {
+  display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr 1.28fr; padding: 12px 28px;
+  align-items: center; text-align: center; font-size: 29px;
+  > :first-child { text-align: left; }
+  + .row { border-top: 1px solid #ffffff16; }
+  span { display: block; color: $muted; font-size: 20px; }
+  h3 { font-size: 26px; }
+  .gold { color: #ffbe54; }
+  small { font-size: 19px; color: $mint; margin-left: 6px; }
+  .warn { color: #ffb670; }
+}
+.labels { background: #34383f; }
+.notice { color: #ffb670; font-size: 22px; margin: 14px 4px; }
+footer { margin-top: 18px; text-align: center; color: $muted; font-size: 20px; }
+footer b { color: $mint; }

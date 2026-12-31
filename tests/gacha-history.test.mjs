@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fetchHistory, poolNames } from '../dist/lib/gacha/history.js'
-import { syncGacha } from '../dist/lib/gacha/sync.js'
+import { syncGacha, syncPage } from '../dist/lib/gacha/sync.js'
 import { buildGachaReport } from '../dist/lib/gacha/report.js'
 import { gacha_type_meta_data_ck } from '../dist/lib/gacha/const.js'
 
@@ -95,7 +95,12 @@ test('分池失败只回退失败池，开关控制额外补充，国际服和�
     await syncGacha({ ...options, read: client, save: assert.fail })
     assert.deepEqual(targets, poolNames)
   }
-  assert.match(await syncGacha({ ...options, details: async () => { throw Error('offline') } }), /明细更新失败/)
+  const partial = await syncGacha({ ...options, details: async () => { throw Error('offline') } })
+  const page = syncPage(partial, {}, saved)
+  assert.match(page.text, /明细更新失败/)
+  assert.equal(page.rows[0].source, '本地保留')
+  assert.equal(page.rows[1].source, '官方历史')
+  assert.equal(page.rows[1].status, '更新失败')
 })
 
 const pulls = ranks => [...ranks].map((rank_type, i) => ({

@@ -1,4 +1,6 @@
 import { fetchHistory, poolNames, type GachaHistory, type ReadHistory } from './history.js'
+import { buildGachaReport } from './report.js'
+import type { ZZZ } from '#interface'
 import type { GachaType } from './const.js'
 
 interface SyncOptions {
@@ -24,33 +26,51 @@ export async function syncGacha({ read, previous, save, supplement, details }: S
 
   const synced = poolNames.filter(name => !failed.includes(name))
   const targets = supplement ? poolNames : failed
-  const lines: string[] = []
-  if (synced.length) {
-    const total = synced.reduce((n, name) => n + history[name]!.count, 0)
-    const gold = synced.reduce((n, name) => n + history[name]!.hits.length, 0)
-    lines.push(`已同步国服调频历史 · ${synced.length} 个卡池\n共 ${total} 抽 · S 级 ${gold} 个`)
-    for (const name of synced) {
-      const pool = history[name]!
-      const added = pool.hits.length - (previous[name]?.hits.length ?? 0)
-      lines.push(`${name}  ${pool.count} 抽 · S ${pool.hits.length} · 已垫 ${pool.pity}${added ? ' · 新收录 S ' + added : ''}`)
-    }
-  }
-  if (read && failed.length) lines.push('官方历史暂不可用，改查逐抽记录：' + failed.join('、'))
+  let detailCounts: Partial<Record<GachaType, number>> = {}
+  let detailFailed = false
   if (targets.length) {
     try {
       const result = await details(targets)
-      const added = targets.reduce((n, name) => n + (result[name]?.added ?? 0), 0)
-      lines.push(`逐抽明细新增 ${added} 条`)
-      for (const name of failed) {
-        const row = result[name]
-        if (row) lines.push(`${name}  新增 ${row.added} 条 · 已收录 ${row.total} 条`)
-      }
+      detailCounts = Object.fromEntries(targets.map(name => [name, result[name]?.added ?? 0]))
     } catch (error) {
       if (!synced.length) throw error
-      lines.push('逐抽明细更新失败，已保留原有数据')
+      detailFailed = true
     }
-  } else {
-    lines.push('已关闭逐抽明细补充')
   }
-  return lines.join('\n')
+  return {
+    mode: read ? '国服同步' : '国际服同步',
+    official: synced, detailCounts, detailFailed,
+    newGold: Object.fromEntries(synced.map(name => [name, history[name]!.hits.length - (previous[name]?.hits.length ?? 0)]))
+  }
+}
+
+export type SyncResult = Awaited<ReturnType<typeof syncGacha>>
+
+export function syncPage(result: SyncResult, records: Partial<ZZZ.DBMap['gacha']>, history: GachaHistory, now = Date.now()) {
+  const report = buildGachaReport('抽卡分析', records, now, history)
+  const rows = poolNames.map(name => {
+    const pool = typeof report === 'string' ? undefined : report.pools.find(row => row.name === name)
+    const official = result.official.includes(name)
+    const failed = !official && result.detailFailed
+    const source = official ? '官方历史' : failed ? '本地保留' : result.mode === '国服同步' ? '逐抽回退'
+      : result.mode === '链接导入' ? '链接导入' : '逐抽接口'
+    const added = result.detailCounts[name]
+    const status = result.detailFailed ? '更新失败' : added === undefined ? '未补充'
+      : !history[name] ? '已收录' : pool?.complete ? '完整' : '部分'
+    const details = (records[name]?.length ?? 0)
+    return {
+      name, source, status, failed, count: pool?.count ?? 0, gold: pool?.sCount ?? 0, pity: pool?.pity ?? 0,
+      newGold: result.newGold[name], details, added
+    }
+  })
+  const time = new Date(now).toLocaleString('zh-CN', { hour12: false })
+  const count = rows.reduce((n, row) => n + row.count, 0)
+  const gold = rows.reduce((n, row) => n + row.gold, 0)
+  const added = rows.reduce((n, row) => n + (row.added ?? 0), 0)
+  const warning = result.detailFailed ? '逐抽明细更新失败，已保留原有数据'
+    : rows.some(row => row.source === '逐抽回退') ? '部分官方历史暂不可用，已改查逐抽记录' : ''
+  const text = [result.mode + ' · 已收录 ' + count + ' 抽 · S ' + gold + ' · 新增明细 ' + added,
+    ...rows.map(r => `${r.name} · ${r.source} · ${r.count} 抽 · S ${r.gold} · 已垫 ${r.pity} · 明细${r.status} ${r.details}`),
+    warning].filter(Boolean).join('\n')
+  return { mode: result.mode, rows, count, gold, added, time, warning, text }
 }

@@ -6,7 +6,7 @@ import { getGachaIcon } from '../model/gacha.js'
 import { getGachaLog, getGachaHistory, getPanelData } from '../lib/db.js'
 import { getZZZGachaLink, getZZZGachaLogByAuthkey, parseGachaLink } from '../lib/gacha/core.js'
 import { gacha_type_meta_data, type GachaType } from '../lib/gacha/const.js'
-import common from '../../../../lib/common/common.js'
+import { syncPage, type SyncResult } from '../lib/gacha/sync.js'
 import { getAuthKey } from '../lib/authkey.js'
 import { getRecallMsg, rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
@@ -124,7 +124,7 @@ export class GachaLog extends ZZZPlugin {
         await this.reply('抽卡记录获取中请稍等...可能需要一段时间，请耐心等待')
         return refreshGacha(api, uid, deviceFp, config.sync_details !== false)
       })
-      return this.reply(message)
+      return this.showSync(uid, message)
     } catch (error: any) {
       await this.reply(error.message)
     }
@@ -133,18 +133,17 @@ export class GachaLog extends ZZZPlugin {
   async getLog(key: string, linkUid?: string, region?: string, game_biz?: string) {
     const uid = linkUid ?? await this.getUID()
     if (!uid) return false
-    const { data, count } = await withGachaCooldown(uid, settings.getConfig('gacha').interval, () =>
+    const { count } = await withGachaCooldown(uid, settings.getConfig('gacha').interval, () =>
       updateGachaLog(key, uid, region, game_biz))
-    const msg: string[] = []
-    msg.push(`抽卡记录更新成功，共${Object.keys(data).length}个卡池`)
-    for (const name in data) {
-      msg.push(
-        `${name}新增${count[name as GachaType] || 0}条记录，一共${data[name as GachaType].length}条记录`
-      )
-    }
-    return this.reply(
-      await common.makeForwardMsg(this.e, msg, '抽卡记录更新成功')
-    )
+    return this.showSync(uid, { mode: '链接导入', official: [], detailCounts: count, detailFailed: false, newGold: {} })
+  }
+
+  private async showSync(uid: string, result: SyncResult) {
+    const page = syncPage(result, getGachaLog(uid) ?? {}, getGachaHistory(uid))
+    const image = await this.render('gachalog/sync.html', { ...page, uid, saveId: uid }, {
+      scale: ZZZPlugin.widePageScale, waitUntil: 'load', retType: 'base64'
+    }).catch(() => false)
+    return this.reply(image || page.text)
   }
 
   async getLogWithOutUID(key: string, region?: string, game_biz?: string) {
