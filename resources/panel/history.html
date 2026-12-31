@@ -1,0 +1,31 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}history.css">{{/block}}
+{{block 'main'}}
+<div class="report" style="--tone:{{theme?.accent || '#64f3d2'}};--base:{{theme?.base || '#37ae9a'}}">
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png">ZZZ-PLUGIN <span>AGENT ARCHIVE</span></div>
+  <h1>{{name}}<span>历史面板</span></h1>
+  <div class="subtitle"><b>UID {{uid}}</b>LOCAL DATA　·　北京时间</div>
+  {{if portrait}}<img class="face" src="{{portrait}}" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  <div class="guide"><h2>当前面板</h2>{{left.time}}</div>
+  <article>
+    <div class="details"><h3>Lv.{{left.level}}　{{left.rank}} 影　·　{{left.weapon}}</h3>{{left.sets}}</div>
+    <div class="value">驱动盘总分<b>{{left.score}}</b></div>
+    <div class="value">主技能期望<b>{{left.value || '—'}}</b></div>
+  </article>
+  <div class="guide"><h2>历史记录</h2>已保存 <b>{{rows.length}} / {{limit}}</b></div>
+  {{each rows row}}
+  <article>
+    <b class="number">#{{row.index}}</b>
+    <div class="details"><h3>{{row.time}}　·　{{row.rank}} 影</h3>{{row.weapon}}<div>{{row.sets}}</div></div>
+    <div class="value">驱动盘总分<b>{{row.score}}</b></div>
+    <div class="value">主技能期望<b>{{row.value || '—'}}</b></div>
+  </article>
+  {{/each}}
+  {{if !rows.length}}<div class="empty">尚无历史记录。下次成功更新{{name}}后，将保留当前面板用于对比。</div>{{/if}}
+  <footer>连续相同的历史面板合并保留　·　按当前规则重算</footer>
+</main>
+</div>
+{{/block}}

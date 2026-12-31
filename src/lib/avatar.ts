@@ -1,7 +1,7 @@
 import type MysZZZApi from './mysapi.js'
 import type { Mys } from '#interface'
 import { ZZZAvatarBasic, ZZZAvatarInfo } from '../model/avatar.js'
-import { getPanelData, savePanelData } from './db.js'
+import { getPanelData, savePanelData, recordPanelHistory } from './db.js'
 import settings from './settings.js'
 import { char } from './convert.js'
 import _ from 'lodash'
@@ -110,6 +110,7 @@ export const updatePanelData = (uid: string, newData: Mys.Avatar[]) => {
 
   // 保存数据
   savePanelData(uid, finalData)
+  recordPanelHistory(uid, originData, newData)
 
   // 标记新数据
   finalData.forEach(item => {

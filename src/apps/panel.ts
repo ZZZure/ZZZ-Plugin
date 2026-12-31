@@ -30,7 +30,7 @@ export class Panel extends ZZZPlugin {
       priority: _.get(settings.getConfig('priority'), 'panel', 70),
       rule: [
         {
-          reg: `${rulePrefix}(.*)面板(展柜)?(刷新|更新|列表)?$`,
+          reg: `${rulePrefix}(?!.*历史面板$)(.*)面板(展柜)?(刷新|更新|列表)?$`,
           fnc: 'handleRule'
         },
         {

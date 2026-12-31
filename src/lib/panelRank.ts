@@ -84,7 +84,7 @@ export async function getRegisteredGameAvatar(e: EventType, uid: string, user = 
 }
 
 /** 只计算排名所需的技能，保留面板的增益、复合技能及自定义规则。 */
-function mainDamage(panel: ZZZAvatarInfo): MainDamage | undefined {
+export function mainDamage(panel: ZZZAvatarInfo): MainDamage | undefined {
   try {
     const calc = avatar_calc(panel)
     const skill = calc?.find_main_skill()

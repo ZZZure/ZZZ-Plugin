@@ -1,0 +1,28 @@
+@use '../common/style/guide' as *;
+body { width: 1000px; }
+.hero {
+  border-color: var(--tone);
+  &::before { background: linear-gradient(120deg, var(--base), var(--tone)); }
+  &::after { background: var(--tone); box-shadow: 24px 0 0 -9px var(--tone); }
+  .brand span, h1 span { color: var(--tone); }
+  h1 { font-size: 55px; max-width: 600px; }
+}
+.face {
+  position: absolute; inset: 0 0 0 auto; width: 265px; height: 100%; object-fit: cover;
+  object-position: center 26%; mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+.guide { font-size: 21px; justify-content: flex-start; gap: 8px; h2 { margin-right: auto; } }
+.guide b, .guide h2::before, footer b, .value b { color: var(--tone); }
+article, .empty {
+  background: $panel; border-radius: 16px; padding: 17px 22px;
+  font-size: 20px; color: $muted; line-height: 1.55;
+  h3 { color: $paper; font-size: 23px; }
+}
+article {
+  display: flex; align-items: center; gap: 23px; margin-bottom: 10px;
+  &:first-of-type { background: linear-gradient(110deg, color-mix(in srgb, var(--base) 30%, $panel), $panel); }
+  .details { flex: 1; }
+  .number { font-size: 34px; color: var(--tone); }
+  .value { min-width: 145px; text-align: right; b { font-size: 31px; display: block; } }
+}
+footer { margin-top: 18px; line-height: 1.7; color: $muted; font-size: 19px; text-align: center; }

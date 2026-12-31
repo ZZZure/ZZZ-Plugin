@@ -189,6 +189,7 @@ export namespace ZZZ {
       邦布频段: Mys.Gacha['list']
     }
     panel: Mys.Avatar[]
+    panelHistory: import('../lib/panelHistory.js').PanelHistory
     monthly: Mys.Monthly[]
     abyss: {
       player: ZZZ.playerCard
