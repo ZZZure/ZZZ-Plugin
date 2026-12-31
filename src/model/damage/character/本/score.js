@@ -1,8 +1,10 @@
+import { getCritValue } from '../../../score/critValue.js'
+
 /** @type {import('#interface').scoreFunction} */
 export default function (avatar) {
   const props = avatar.initial_properties
   // (暴击率 * 2 + 爆伤 >= 200%) 时转为主C流规则
-  if (props.CRITRate * 2 + props.CRITDMG >= 2) {
+  if (getCritValue(props.CRITRate, props.CRITDMG) >= 2) {
     return [
       "你没戴安全帽！",
       {

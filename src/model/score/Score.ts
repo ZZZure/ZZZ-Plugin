@@ -7,6 +7,7 @@ import { getMapData } from '../../utils/file.js'
 import { scoreFnc } from '../damage/avatar.js'
 import settings from '../../lib/settings.js'
 import { char } from '../../lib/convert.js'
+import { getCritValue } from './critValue.js'
 
 export type Weight = { [propID: string]: number }
 
@@ -223,7 +224,7 @@ const predefinedWeights: Record<string, {
   主C·双爆: {
     rule: (avatar) => {
       const { ATK, CRITRate, CRITDMG, AnomalyMastery, AnomalyProficiency } = avatar.initial_properties
-      return ATK > 2400 && CRITRate * 2 + CRITDMG >= 2.2 && AnomalyMastery < 150 && AnomalyProficiency < 200
+      return ATK > 2400 && getCritValue(CRITRate, CRITDMG) >= 2.2 && AnomalyMastery < 150 && AnomalyProficiency < 200
     },
     value: {
       "生命值百分比": 0,
@@ -243,7 +244,7 @@ const predefinedWeights: Record<string, {
   主C·异常: {
     rule: (avatar) => {
       const { ATK, CRITRate, CRITDMG, AnomalyMastery, AnomalyProficiency } = avatar.initial_properties
-      if (CRITRate * 2 + CRITDMG >= 2) return false
+      if (getCritValue(CRITRate, CRITDMG) >= 2) return false
       if (ATK < 2400) return false
       if (AnomalyMastery >= 180 && AnomalyProficiency >= 200) return true
       if (AnomalyMastery >= 120 && AnomalyProficiency >= 300) return true
@@ -304,7 +305,7 @@ const predefinedWeights: Record<string, {
   辅助·双爆: {
     rule: (avatar) => {
       const { CRITRate, CRITDMG, AnomalyProficiency } = avatar.initial_properties
-      return CRITRate * 2 + CRITDMG >= 1.5 && AnomalyProficiency < 200
+      return getCritValue(CRITRate, CRITDMG) >= 1.5 && AnomalyProficiency < 200
     },
     value: {
       "生命值百分比": 0,
@@ -324,7 +325,7 @@ const predefinedWeights: Record<string, {
   辅助·攻击: {
     rule: (avatar) => {
       const { CRITRate, CRITDMG } = avatar.initial_properties
-      return CRITRate * 2 + CRITDMG >= 1.5
+      return getCritValue(CRITRate, CRITDMG) >= 1.5
     },
     value: {
       "生命值百分比": 0,
@@ -344,7 +345,7 @@ const predefinedWeights: Record<string, {
   辅助·异常: {
     rule: (avatar) => {
       const { CRITRate, CRITDMG, AnomalyProficiency } = avatar.initial_properties
-      return CRITRate * 2 + CRITDMG < 2 && AnomalyProficiency >= 200
+      return getCritValue(CRITRate, CRITDMG) < 2 && AnomalyProficiency >= 200
     },
     value: {
       "生命值百分比": 0,
@@ -364,7 +365,7 @@ const predefinedWeights: Record<string, {
   冲击·双爆: {
     rule: (avatar) => {
       const { CRITRate, CRITDMG, AnomalyMastery, AnomalyProficiency } = avatar.initial_properties
-      return CRITRate * 2 + CRITDMG >= 1.5 && AnomalyMastery < 150 && AnomalyProficiency < 200
+      return getCritValue(CRITRate, CRITDMG) >= 1.5 && AnomalyMastery < 150 && AnomalyProficiency < 200
     },
     value: {
       "生命值百分比": 0,
@@ -384,7 +385,7 @@ const predefinedWeights: Record<string, {
   冲击·攻击: {
     rule: (avatar) => {
       const { ATK, CRITRate, CRITDMG, AnomalyMastery, AnomalyProficiency } = avatar.initial_properties
-      return ATK > 2000 && CRITRate * 2 + CRITDMG >= 1 && AnomalyMastery < 150 && AnomalyProficiency < 200
+      return ATK > 2000 && getCritValue(CRITRate, CRITDMG) >= 1 && AnomalyMastery < 150 && AnomalyProficiency < 200
     },
     value: {
       "生命值百分比": 0,
@@ -404,7 +405,7 @@ const predefinedWeights: Record<string, {
   冲击·异常: {
     rule: (avatar) => {
       const { CRITRate, CRITDMG, AnomalyMastery, AnomalyProficiency } = avatar.initial_properties
-      return CRITRate * 2 + CRITDMG < 2 && (AnomalyMastery >= 150 || AnomalyProficiency >= 200)
+      return getCritValue(CRITRate, CRITDMG) < 2 && (AnomalyMastery >= 150 || AnomalyProficiency >= 200)
     },
     value: {
       "生命值百分比": 0,
