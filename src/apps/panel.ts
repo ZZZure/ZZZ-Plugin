@@ -130,13 +130,17 @@ export class Panel extends ZZZPlugin {
         return this.reply(`Enka服务调用失败：${data.message}`)
       }
       if (typeof data === 'object') {
-        await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now())
         const { playerInfo, panelList } = data
         profile = { profileId: data.profileId }
         if (!panelList.length) {
           return this.reply('面板列表为空，请确保已于游戏中展示角色')
         }
-        result = await mergePanel(uid, panelList)
+        try {
+          result = await mergePanel(uid, panelList)
+        } catch (error) {
+          logger.error('展柜面板保存或处理失败', error)
+          return this.reply('展柜面板保存或处理失败，请检查数据目录或稍后再试')
+        }
         await this.getPlayerInfo(playerInfo)
       } else if (typeof data === 'number') {
         return this.reply(`Enka服务调用失败，状态码：${data}`)
@@ -153,7 +157,6 @@ export class Panel extends ZZZPlugin {
         profile = { api, deviceFp }
         await oriReply(targets?.length ? `正在更新${targetLabel}面板，请稍候...` : '正在更新面板列表，请稍候...')
         await this.getPlayerInfo()
-        await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now())
         result = await refreshPanelFunction(api, deviceFp, targets?.map(item => item.id))
         if (targets?.length && !result) {
           errorMsg = `未能获取角色${targetLabel}的面板数据，请确认已拥有该角色` + errorMsg
@@ -169,6 +172,7 @@ export class Panel extends ZZZPlugin {
     }
     if (!result) return false
     const newChar = result.filter(item => item.isNew)
+    if (newChar.length) await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now())
     let gameAvatar
     if (sender && String(sender) === String(this.e.user_id) && newChar.length) {
       gameAvatar = await registerPanelRank(this.e, uid, profile).catch(err => {

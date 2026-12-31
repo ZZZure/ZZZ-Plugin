@@ -111,10 +111,14 @@ export async function fixture(options = {}) {
       getRegisteredGameAvatar: options.getRegisteredGameAvatar ?? (async () => {})
     },
     '../lib/avatar.js': {
-      mergePanel: async () => characters,
+      mergePanel: async () => {
+        if (options.saveFailure) throw new ContextError('面板保存失败')
+        return characters
+      },
       getPanelList: () => characters,
       refreshPanel: async (_api, _deviceFp, charIds) => {
         refreshCalls.push(charIds)
+        if (options.saveFailure) throw new ContextError('面板保存失败')
         if (options.mysFailure) {
           await panel.reply('fixture MYS failure')
           return null

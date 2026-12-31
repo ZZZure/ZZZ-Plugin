@@ -862,3 +862,14 @@ test('清榜只移除指定群指定榜单，个人隐藏状态不会被重新�
   await r.addUserToGroupRank('ABYSS', '10000001', 100)
   assert.equal(await r.isUserRankAllowed('ABYSS', '10000001', 100), 0)
 })
+
+test('展柜或米游社保存失败不参榜、不计冷却、不给成功图片', async () => {
+  const { update, hashes } = await ranking()
+  for (const hasCk of [false, true]) {
+    const { renders, writes, sent } = await update({ hasCk, saveFailure: true })
+    assert.equal(renders.length, 0)
+    assert.equal(writes.length, 0)
+    assert.match(sent.at(-1), /失败/)
+    assert.equal(hashes.size, 0)
+  }
+})

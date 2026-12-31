@@ -39,7 +39,7 @@ export function getPanelData(uid: string) {
  * 保存面板数据
  */
 export function savePanelData(uid: string, data: ZZZ.DBMap['panel']) {
-  setDB('panel', uid, data)
+  if (!setDB('panel', uid, data)) throw new Error('面板保存失败，请检查数据目录权限及磁盘空间')
 }
 
 /**
