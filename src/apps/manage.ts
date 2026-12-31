@@ -141,7 +141,7 @@ export class Manage extends ZZZPlugin {
           fnc: 'setCheckUpdateCron'
         },
         {
-          reg: `${rulePrefix}(重置|清空)(式舆防卫战|式舆|深渊|防卫战|防卫)排名$`,
+          reg: `${rulePrefix}(重置|清空)(式舆防卫战|式舆|深渊|防卫战|防卫|角色|面板|全部|活动|危局|临界|拟境|爬塔(?:[Ss][1-4])?)排名$`,
           fnc: 'resetGroupRank'
         }
       ]

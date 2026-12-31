@@ -25,6 +25,17 @@ export function panelRankPageSize(config = settings.getConfig('rank')) {
 const switchKey = (group: GroupId) => `ZZZ:PANEL:RANK:ENABLED:${group}`
 const rosterKey = (group: GroupId) => `ZZZ:PANEL:RANK:GROUP:${group}`
 
+const hiddenKey = (group: GroupId, uid: string) => `ZZZ:PANEL:RANK:HIDDEN:${group}:${uid}`
+
+export async function setPanelRankVisible(group: GroupId, uid: string, visible: boolean) {
+  if (visible) await redis.del(hiddenKey(group, uid))
+  else await redis.set(hiddenKey(group, uid), '1')
+}
+
+export async function resetPanelRank(group: GroupId) {
+  await redis.del(rosterKey(group))
+}
+
 export async function panelRankEnabled(group: GroupId) {
   return isRankEnabled() && await redis.get(switchKey(group)) !== '0'
 }
@@ -124,11 +135,18 @@ export async function getPanelRank(e: EventType, id: number, page: number) {
   const records: Record<string, string> = await redis.hGetAll(rosterKey(e.group_id))
   if (!Object.keys(records).length) return
   const members = await currentMembers(e)
+  const uids = Object.keys(records).filter(uid => /^\d+$/.test(uid))
+  const hidden = new Set<string>()
+  for (let i = 0; i < uids.length; i += 100) {
+    const part = uids.slice(i, i + 100)
+    const flags = await redis.mGet(part.map(uid => hiddenKey(e.group_id!, uid)))
+    part.forEach((uid, index) => { if (flags[index]) hidden.add(uid) })
+  }
   await damageReady
   const rows: Entry[] = []
   let readCount = 0
   for (const [uid, record] of Object.entries(records)) {
-    if (!/^\d+$/.test(uid)) continue
+    if (!/^\d+$/.test(uid) || hidden.has(uid)) continue
     try {
       const player: Player = JSON.parse(record)
       if (!player.user || !player.nickname || (members && !members.has(String(player.user)))) continue

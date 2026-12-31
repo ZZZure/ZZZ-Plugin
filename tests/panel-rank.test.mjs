@@ -37,9 +37,10 @@ async function ranking(options = {}) {
         rankQueries.push(pattern)
         return [...switches.keys()].filter(key => key.startsWith(pattern.slice(0, -1)))
       },
-      del: async keys => [keys].flat().forEach(key => switches.delete(key)),
+      del: async keys => [keys].flat().forEach(key => { switches.delete(key); hashes.delete(key) }),
+      mGet: async keys => keys.map(key => switches.get(key)),
       get: async key => switches.get(key),
-      set: async (key, value, opts) => { if (!opts?.NX || !switches.has(key)) switches.set(key, value) },
+      set: async (key, value, opts) => { if ((!opts?.XX || switches.has(key)) && (!opts?.NX || !switches.has(key))) switches.set(key, value) },
       hSet: async (key, field, value) => {
         if (!hashes.has(key)) hashes.set(key, {})
         hashes.get(key)[field] = value
@@ -838,4 +839,26 @@ test('活动榜接受国服和四种国际服 UID，过滤异常记录', async (
   const uids = ['10000001', '1000000001', '1300000001', '1500000001', '1700000001']
   for (const uid of [...uids, 'abcd', '9900000001', '123']) await activityRank.addUserToGroupRank('ABYSS', uid, 100)
   assert.deepEqual(Array.from(await activityRank.getUsersInGroupRank('ABYSS', 100)), uids)
+})
+
+test('清榜只移除指定群指定榜单，个人隐藏状态不会被重新登记覆盖', async () => {
+  const { command, panels, update, resetPanelRank, activityRank: r } = await ranking()
+  panels.set('10000001', [panel(200)])
+  await update()
+  await command('#zzz隐藏角色排名')
+  await update()
+  const query = async () => (await command('#zzz雅排名')).replies[0]
+  assert.match(await query(), /暂无/)
+  await resetPanelRank(100)
+  await command('#zzz显示角色排名')
+  assert.match(await query(), /暂无/)
+  await update()
+  assert.equal((await query()).data.total, 1)
+  for (const group of [100, 200]) await r.addUserToGroupRank('ABYSS', '10000001', group)
+  await command('#zzz隐藏深渊排名')
+  await r.removeGroupRank('ABYSS', 100)
+  assert.equal((await r.getUsersInGroupRank('ABYSS', 100)).length, 0)
+  assert.equal((await r.getUsersInGroupRank('ABYSS', 200)).length, 1)
+  await r.addUserToGroupRank('ABYSS', '10000001', 100)
+  assert.equal(await r.isUserRankAllowed('ABYSS', '10000001', 100), 0)
 })

@@ -23,7 +23,12 @@ export function isGroupRankAllowed(this: { e: EventType }): boolean {
 }
 
 export async function setUserRankAllowed(rank_type: string, uid: string, group_id: string | number, allowed: number) {
-  await redis.set(`ZZZ:RANK:${rank_type}:${group_id}:${uid}`, Number(allowed))
+  const key = `ZZZ:RANK:${rank_type}:${group_id}:${uid}`
+  // 显示设置独立于报名记录。清榜后仅查询本人战绩才能重新参榜。
+  const pref = `ZZZ:RANK:HIDDEN:${rank_type}:${group_id}:${uid}`
+  if (allowed) await redis.del(pref)
+  else await redis.set(pref, '1')
+  await redis.set(key, Number(allowed), { XX: true })
 }
 
 export async function addUserToGroupRank(rank_type: string, uid: string, group_id: string | number) {
@@ -34,11 +39,8 @@ export async function isUserRankAllowed(rank_type: string, uid: string, group_id
   const rankPermissionStr = await redis.get(`ZZZ:RANK:${rank_type}:${group_id}:${uid}`)
   if (rankPermissionStr == '0') {
     return 0
-  } else if (rankPermissionStr == '1') {
-    return 1
-  } else {
-    return DEFAULT_RANK_ALLOWED
   }
+  return (await redis.get(`ZZZ:RANK:HIDDEN:${rank_type}:${group_id}:${uid}`)) ? 0 : DEFAULT_RANK_ALLOWED
 }
 
 export async function getUsersInGroupRank(rank_type: string, group_id: string | number): Promise<string[]> {
@@ -83,7 +85,13 @@ export async function activityRecords<T extends { player: ZZZ.playerCard }>(
 }
 
 export async function removeGroupRank(rank_type: string, group_id: string | number) {
-  await redis.del(`ZZZ:RANK:${rank_type}:${group_id}`)
+  const users = await getUsersInGroupRank(rank_type, group_id)
+  for (const uid of users) {
+    const key = `ZZZ:RANK:${rank_type}:${group_id}:${uid}`
+    // 兼容旧版直接存放在报名键里的隐藏状态。
+    if (await redis.get(key) == '0') await redis.set(`ZZZ:RANK:HIDDEN:${rank_type}:${group_id}:${uid}`, '1')
+    await redis.del(key)
+  }
 }
 
 export async function removeUserRankRecord(rank_type: string, group_id: string | number, uid: string) {

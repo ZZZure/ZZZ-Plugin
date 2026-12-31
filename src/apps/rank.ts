@@ -7,7 +7,7 @@ import {
 } from '../lib/rank.js'
 import { getAbyssDataInGroupRank, getDeadlyDataInGroupRank, getVoidFrontBattleDataInGroupRank, getClimbingTowerDataInGroupRank, getHoloBossDataInGroupRank } from '../lib/db.js'
 import { rulePrefix } from '../lib/common.js'
-import { getPanelRank, MAX_PANEL_RANK_PAGE_SIZE, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
+import { getPanelRank, setPanelRankVisible, MAX_PANEL_RANK_PAGE_SIZE, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
 import { resolvePanelChar } from '../lib/avatar.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { activityBoards, activityRankData, towerStats, type ActivityBoard, type ActivityRow, type TowerSeason } from '../lib/activityRank.js'
@@ -99,6 +99,10 @@ export class Rank extends ZZZPlugin {
           fnc: 'switchPanelRank'
         },
         {
+          reg: `${rulePrefix}(显示|隐藏|取消显示)(?:角色|面板)排名$`,
+          fnc: 'switchPanelVisibility'
+        },
+        {
           reg: panelPageSizeCommand,
           fnc: 'setPanelRankPageSize'
         },
@@ -110,6 +114,18 @@ export class Rank extends ZZZPlugin {
       ]
     })
     this.isGroupRankAllowed = isGroupRankAllowed
+  }
+
+  async switchPanelVisibility() {
+    const group = this.e.group_id
+    if (!group || this.e.isPrivate) return this.reply('请在群聊中设置角色排名')
+    if (!await panelRankEnabled(group)) return true
+    if (this.e.at && !this.e.atBot) return this.reply('只能设置自己的排名显示状态')
+    const uid = await this.getUID()
+    if (!uid) return false
+    const visible = this.parseMsgPrefix().startsWith('显示')
+    await setPanelRankVisible(group, uid, visible)
+    return this.reply(visible ? '已允许当前 UID 在本群显示角色排名，参榜需在本群更新过面板' : '已隐藏当前 UID 在本群的角色排名')
   }
 
   async switchGlobalRank() {

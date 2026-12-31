@@ -93,6 +93,7 @@ const sections: HelpSection[] = [
       { command: '爬塔排名', description: '查看爬塔赛季，可直接指定 S1 到 S4', hint: '%爬塔S1排名  %爬塔S2排名（末路）' },
       { command: '爬塔S3排名', description: '鏖战试炼荣耀，狂澜用 %爬塔S4排名' },
       { command: '显示深渊排名', description: '加入活动榜，再发送 %深渊 更新成绩', hint: '可将「深渊」换成「危局」「拟境」「临界」' },
+      { command: '隐藏角色排名', description: '隐藏当前 UID 的本群角色榜，发送 %显示角色排名 恢复' },
       { command: '隐藏深渊排名', description: '隐藏自己在对应活动榜上的成绩' }
     ]
   },
@@ -168,7 +169,7 @@ const sections: HelpSection[] = [
       { command: '关闭角色排名', description: '仅本群生效，%开启角色排名 恢复' },
       { command: '设置角色排名每页20条', description: '所有群共用，范围 1 至 30 条，默认 15 条' },
       { command: '关闭群深渊排名', description: '活动榜限白名单，%开启群深渊排名 恢复' },
-      { command: '重置深渊排名', description: '清空本群深渊排名，请谨慎操作' },
+      { command: '重置深渊排名', description: '清空指定活动榜，也可重置角色排名、全部排名' },
       { command: '开启全局挑战提醒', description: '全局开关，关闭用 %关闭全局挑战提醒' },
       { command: '设置全局提醒时间每日20时', description: '未单独设置个人时间时使用，也可改为每周六20时10分' },
       { command: '设置全局式舆阈值5', description: '式舆默认阈值为 0 至 6，0 不提醒' },
