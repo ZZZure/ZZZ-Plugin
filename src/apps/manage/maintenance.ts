@@ -25,9 +25,9 @@ export async function maintenance(this: { e: EventType }, e = this.e) {
   if (!e.isMaster) return e.reply('仅限机器人主人操作')
   const cache = /清(?:除|理)(排名|图片|日历|帮助|插件)缓存$/.exec(e.msg)?.[1] as keyof typeof caches | '插件'
   if (cache) {
-    if (cache === '插件') Object.values(caches).forEach(clear => clear())
-    else caches[cache]()
-    return e.reply(`已清理${cache}内存缓存，保留本地资源和用户数据`)
+    if (cache === '插件') await Promise.all(Object.values(caches).map(clear => clear()))
+    else await caches[cache]()
+    return e.reply(`已清理${cache}缓存，保留本地资源和用户数据`)
   }
   const match = /(确认)?恢复(渲染|排名|抽卡|面板)默认设置$/.exec(e.msg)
   if (!match) return false

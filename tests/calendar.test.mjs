@@ -1,3 +1,4 @@
+import { loadSource } from './helpers/isolated-source.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -135,4 +136,36 @@ test('日历先按剩余时间再按预告与结束时间排列，摘要只取�
   assert.deepEqual(page.ending.map(row => row.title), ['1', '2', '3'])
   assert.equal(calendarPage(data, start + 3601).ending[0].title, '2')
   assert.equal(calendarPage(data, end + 1).ending.length, 0)
+})
+
+test('跨进程恢复日历，失败沿用本期数据，清理后不再恢复', async () => {
+  let requests = 0, now = 100, saved
+  const redis = {
+    async get() { return saved },
+    async set(key, value, opts) {
+      saved = value
+      assert.equal(opts.EX, end - Number(fixture().cur_time))
+    },
+    async del() { saved = undefined }
+  }
+  const boot = () => loadSource(vm.createContext({
+    redis, URLSearchParams, AbortSignal, Date: { now: () => now }, logger: { warn() {} }
+  }), 'lib/officialCalendar.ts', {
+    './calendar.js': { calendarPage },
+    'node-fetch': { default: async () => {
+      if (++requests > 1) throw Error('offline')
+      return { ok: true, json: async () => ({ retcode: 0, data: fixture() }) }
+    } }
+  })
+  await boot().officialCalendar()
+  now += 10000
+  const restored = await boot().officialCalendar()
+  assert.equal(restored.now, Number(fixture().cur_time) + 10)
+  assert.equal(requests, 1)
+  now += 600000
+  const app = boot()
+  assert.equal((await app.officialCalendar()).stale, true)
+  await app.clearCalendarCache()
+  assert.equal(await boot().officialCalendar(), undefined)
+  assert.equal(requests, 3)
 })
