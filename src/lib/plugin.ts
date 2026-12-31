@@ -317,6 +317,7 @@ export class ZZZPlugin extends plugin {
             playerAvatar: path.join(layoutPathFull, 'avatar.html'),
             rating: battleRating, isFullScore,
             battleRating: path.join(layoutPathFull, 'rating.html'),
+            fullScore: path.join(layoutPathFull, 'full-score.html'),
             // 特殊标题模块
             specialTitle: path.join(layoutPathFull, 'specialtitle.html'),
             // 版权信息

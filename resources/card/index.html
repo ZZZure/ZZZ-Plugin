@@ -18,7 +18,7 @@
       <div>
         <div class="value">
           {{if item.full}}
-          <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{item.value}}.png" alt="{{item.value}}" onerror="this.remove()">
+          <% include(sys.fullScore, { sys, score: item.value, fallback: false }) %>
           {{/if}}
           <strong>{{item.value ?? '—'}}</strong>
           {{if item.rating}}

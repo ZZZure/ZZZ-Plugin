@@ -177,12 +177,6 @@
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
-
-  @each $i in (50000, 65000, 149500, 150000, 182000, 195000, 481000, 663000) {
-    &.score#{$i} {
-      background-image: url('../images/max_score/#{$i}.png');
-    }
-  }
 }
 
 .rarity-icon {
@@ -511,7 +505,7 @@
   .battle-rating { width: 100%; height: 100%; justify-content: center; }
   .battle-rating img { width: 100%; height: 100%; object-fit: contain; margin: 0; }
 }
-img.max-score-icon { object-fit: contain; background-image: none !important; }
+img.max-score-icon { object-fit: contain; max-width: 100%; }
 .max-score-icon + .full-fallback { display: none; }
 .full-fallback { color: #ffdf79; font-style: italic; }
 .full-fallback::after { content: ' 满分'; font-size: .6em; }

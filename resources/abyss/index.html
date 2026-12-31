@@ -22,7 +22,7 @@
           <h3 class="layer-title">剧变节点第五防线</h3>
           <div class="total-score-section">
             {{if sys.isFullScore(abyss.brief.score, abyss.brief.max_score, 150000)}}
-              <img class="max-score-icon score{{abyss.brief.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{abyss.brief.score}}.png" alt="{{abyss.brief.score}}" onerror="this.remove()"><b class="full-fallback">{{abyss.brief.score}}</b>
+              <% include(sys.fullScore, { sys, score: abyss.brief.score, fallback: true }) %>
             {{else}}
               <div class="total-score">{{abyss.brief.score}}</div>
             {{/if}}
@@ -62,7 +62,7 @@
           <div class="team team-icon team0{{i + 1}}"></div>
           <div class="value">
             {{if sys.isFullScore(item.score, item.max_score, 50000)}}
-              <img class="max-score-icon score{{item.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{item.score}}.png" alt="{{item.score}}" onerror="this.remove()"><b class="full-fallback">{{item.score}}</b>
+              <% include(sys.fullScore, { sys, score: item.score, fallback: true }) %>
             {{else}}
               <div class="val">{{item.score}}</div>
             {{/if}}

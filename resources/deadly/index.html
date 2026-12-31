@@ -16,7 +16,7 @@
     <div class="content">
       <div class="left">
         {{if sys.isFullScore(deadly.total_score, deadly.total_max_score, 195000)}}
-          <img class="max-score-icon score{{deadly.total_score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{deadly.total_score}}.png" alt="{{deadly.total_score}}" onerror="this.remove()"><b class="full-fallback">{{deadly.total_score}}</b>
+          <% include(sys.fullScore, { sys, score: deadly.total_score, fallback: true }) %>
         {{else}}
           <div class="value">{{deadly.total_score}}</div>
         {{/if}}
@@ -66,7 +66,7 @@
       </div>
       <div class="value">
         {{if sys.isFullScore(item.score, deadly.room_max_score, 65000)}}
-          <img class="max-score-icon score{{item.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{item.score}}.png" alt="{{item.score}}" onerror="this.remove()"><b class="full-fallback">{{item.score}}</b>
+          <% include(sys.fullScore, { sys, score: item.score, fallback: true }) %>
         {{else}}
           <div class="val">{{item.score}}</div>
         {{/if}}
@@ -136,7 +136,7 @@
       <div class="name">{{item.boss && item.boss[0] ? item.boss[0].name : ''}}</div>
       <div class="value">
         {{if sys.isFullScore(item.score, deadly.room_max_score, 65000)}}
-          <img class="max-score-icon score{{item.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{item.score}}.png" alt="{{item.score}}" onerror="this.remove()"><b class="full-fallback">{{item.score}}</b>
+          <% include(sys.fullScore, { sys, score: item.score, fallback: true }) %>
         {{else}}
           <div class="val">{{item.score}}</div>
         {{/if}}

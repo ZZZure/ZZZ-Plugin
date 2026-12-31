@@ -27,7 +27,7 @@
       <div class="total-info-row">
         <div class="total-score-section">
           {{if sys.isFullScore(abstractInfo.total_score, abstractInfo.max_score, 481000, 663000)}}
-          <img class="max-score-icon score{{abstractInfo.total_score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{abstractInfo.total_score}}.png" alt="{{abstractInfo.total_score}}" onerror="this.remove()"><b class="full-fallback">{{abstractInfo.total_score}}</b>
+          <% include(sys.fullScore, { sys, score: abstractInfo.total_score, fallback: true }) %>
           {{else}}
           <div class="total-score">{{abstractInfo.total_score}}</div>
           {{/if}}
@@ -68,7 +68,7 @@
         <div class="boss-row boss-score-row">
           <div class="score-section">
             {{if sys.isFullScore(mainRecord.score, mainRecord.max_score)}}
-            <img class="max-score-icon score{{mainRecord.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{mainRecord.score}}.png" alt="{{mainRecord.score}}" onerror="this.remove()"><b class="full-fallback">{{mainRecord.score}}</b>
+            <% include(sys.fullScore, { sys, score: mainRecord.score, fallback: true }) %>
             {{else}}
             <div class="score-value">{{mainRecord.score}}</div>
             {{/if}}
@@ -210,7 +210,7 @@
         <div class="boss-row boss-score-row">
           <div class="score-section">
             {{if sys.isFullScore(stageItem.score, stageItem.max_score)}}
-            <img class="max-score-icon score{{stageItem.score}}" src="{{@sys.resourcesPath}}common/images/max_score/{{stageItem.score}}.png" alt="{{stageItem.score}}" onerror="this.remove()"><b class="full-fallback">{{stageItem.score}}</b>
+            <% include(sys.fullScore, { sys, score: stageItem.score, fallback: true }) %>
             {{else}}
             <div class="score-value">{{stageItem.score}}</div>
             {{/if}}

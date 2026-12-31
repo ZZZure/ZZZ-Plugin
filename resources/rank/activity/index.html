@@ -49,7 +49,7 @@
         <% include(sys.battleRating, { sys, rating: metric.rating }) %>
         {{else}}
         {{if metric.full}}
-        <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{metric.value}}.png" alt="{{metric.value}}" onerror="this.remove()">
+        <% include(sys.fullScore, { sys, score: metric.value, fallback: false }) %>
         {{/if}}
         <b>{{header.theme === 'tower' ? metric.value.toLocaleString('zh-CN') : metric.value}}</b>
         {{/if}}
@@ -68,7 +68,7 @@
         <div class="result">
           {{if header.theme !== 'hard' || row.teams.length > 1}}
           {{if team.full}}
-          <img class="max-score-icon" src="{{@sys.resourcesPath}}common/images/max_score/{{team.value}}.png" alt="{{team.value}}" onerror="this.remove()">
+          <% include(sys.fullScore, { sys, score: team.value, fallback: false }) %>
           {{/if}}
           <b>{{team.value}}</b>
           {{/if}}
