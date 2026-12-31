@@ -44,3 +44,21 @@ test('training handles a roster with no weapons and a missing local panel', asyn
   assert.equal(empty.renders.length, 0)
   assert.match(empty.sent[0], /未找到面板数据.*%更新面板/)
 })
+
+test('冷启动并行准备素材时最多四个角色在途，保留原始顺序', async () => {
+  const { rosterAssets } = await import('../dist/lib/rosterAssets.js')
+  let busy = 0, peak = 0
+  const ids = Array.from({ length: 13 }, (_, i) => i)
+  const items = ids.map(id => ({
+    id,
+    async get_basic_assets() {
+      peak = Math.max(peak, ++busy)
+      await new Promise(resolve => setImmediate(resolve))
+      busy--
+      this.done = true
+    }
+  }))
+  await rosterAssets(items)
+  assert.equal(peak, 4)
+  assert.deepEqual(items.filter(item => item.done).map(item => item.id), ids)
+})

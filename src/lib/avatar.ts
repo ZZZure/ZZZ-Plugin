@@ -1,3 +1,4 @@
+import { rosterAssets } from './rosterAssets.js'
 import type MysZZZApi from './mysapi.js'
 import type { Mys } from '#interface'
 import { ZZZAvatarBasic, ZZZAvatarInfo } from '../model/avatar.js'
@@ -142,10 +143,7 @@ export const mergePanel = async (uid: string, newData: Mys.Avatar[]) => {
   // 合并新旧数据
   const finalData = updatePanelData(uid, newData)
   const formattedData = finalData.map(item => new ZZZAvatarInfo(item))
-  for (const item of formattedData) {
-    // 下载图片资源
-    await item.get_basic_assets()
-  }
+  await rosterAssets(formattedData)
   return formattedData
 }
 

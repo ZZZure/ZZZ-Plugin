@@ -1,3 +1,4 @@
+import { rosterAssets } from '../../dist/lib/rosterAssets.js'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { loadSource } from './isolated-source.mjs'
@@ -99,6 +100,7 @@ export async function fixture(options = {}) {
       registerPanelRank: options.registerPanelRank ?? (async () => {}),
       getRegisteredGameAvatar: options.getRegisteredGameAvatar ?? (async () => {})
     },
+    '../lib/rosterAssets.js': { rosterAssets },
     '../lib/avatar.js': {
       mergePanel: async () => {
         if (options.saveFailure) throw new ContextError('面板保存失败')

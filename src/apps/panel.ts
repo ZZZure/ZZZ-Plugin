@@ -1,3 +1,4 @@
+import { rosterAssets } from '../lib/rosterAssets.js'
 import {
   mergePanel,
   getPanelList,
@@ -214,10 +215,7 @@ export class Panel extends ZZZPlugin {
       this.reply('查询成功，正在下载图片资源，请稍候。')
     }, 5000)
     try {
-      for (const item of list) {
-        await item.get_basic_assets()
-        if (withWeapons) await item.weapon?.get_assets()
-      }
+      await rosterAssets(list, withWeapons)
     } finally {
       clearTimeout(timer)
     }
