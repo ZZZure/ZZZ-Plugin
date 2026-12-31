@@ -832,3 +832,10 @@ test('隐藏后再次查战绩仍保持隐藏，不能替其他成员修改', as
   await command('#zzz显示深渊排名')
   assert.equal((await query()).renders[0].data.userRankAllowed, true)
 })
+
+test('活动榜接受国服和四种国际服 UID，过滤异常记录', async () => {
+  const { activityRank } = await ranking()
+  const uids = ['10000001', '1000000001', '1300000001', '1500000001', '1700000001']
+  for (const uid of [...uids, 'abcd', '9900000001', '123']) await activityRank.addUserToGroupRank('ABYSS', uid, 100)
+  assert.deepEqual(Array.from(await activityRank.getUsersInGroupRank('ABYSS', 100)), uids)
+})
