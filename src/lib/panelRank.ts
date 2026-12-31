@@ -120,6 +120,10 @@ function rankMetrics(raw?: RawPanel) {
 
 // 不缓存群成员、资格、头像或排序。只复用同一 UID 下未变化的角色计算结果。
 const metrics = new Map<string, { revision: string, expires: number, data: ReturnType<typeof rankMetrics> }>()
+export function rankCacheSize() {
+  const now = Date.now()
+  return [...metrics.values()].filter(item => item.expires > now).length
+}
 export function clearRankCache() {
   metrics.clear()
 }

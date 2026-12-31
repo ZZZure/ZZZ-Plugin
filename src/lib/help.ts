@@ -147,6 +147,7 @@ const sections: HelpSection[] = [
     id: 9, title: '插件设置', aliases: ['设置'], icon: 'Electric', masterOnly: true,
     tip: '仅主人可用。数字是示例值，发送前请按需调整。',
     items: [
+      { command: '插件状态', description: '查看运行环境、数据存储、缓存及服务状态' },
       { command: '插件设置', description: '查看当前配置、排名管理、缓存清理与恢复默认设置入口', hint: '也可发送 %设置' },
       { command: '插件更新', description: '更新插件，强制更新用 %强制更新' },
       { command: '开启更新推送', description: '仅推送给第一主人', hint: '发送 %关闭更新推送 停止推送' },

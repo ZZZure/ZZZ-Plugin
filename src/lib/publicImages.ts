@@ -7,6 +7,11 @@ const inline = new Map<string, { expires: number, value: string }>()
 const queue: (() => void)[] = []
 let active = 0
 
+export function imageStats() {
+  const now = Date.now()
+  return { cached: [...inline.values()].filter(item => item.expires > now).length, active, waiting: queue.length }
+}
+
 export function clearImageCache() {
   failures.clear()
   inline.clear()

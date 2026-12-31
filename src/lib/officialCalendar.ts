@@ -47,6 +47,14 @@ export async function officialCalendar() {
   return { data: cache.data, now: serverTime(cache), stale }
 }
 
+export function calendarStatus() {
+  if (loading) return '刷新中'
+  if (Date.now() < retryAt) return '刷新失败'
+  if (!cache) return '暂无缓存'
+  if (serverTime(cache) >= Number(cache.data.version_info.end_time)) return '已过期'
+  return Math.floor((Date.now() - cache.fetched) / 60000) + ' 分钟前'
+}
+
 export function clearCalendarCache() {
   retryAt = 0
   cache = undefined
