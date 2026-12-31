@@ -52,8 +52,8 @@ try {
 }
 
 // 只匹配当前日志已有的分类名，以免接管其他查询。
-const names = new Set(changelogs[0]?.logs.map(log => log.section).filter(Boolean))
-const filters = [...names].map(name => name.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'))
+const names = changelogs[0] ? sectionsFor(changelogs[0]).map(section => section.title) : []
+const filters = names.map(name => name.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'))
 export const versionPattern = '(?:插件)?(?:历史版本|版本\\s*(?:' +
   ['历史', '列表', '\\d+(?:\\.\\d+)*(?:\\s+\\d+)?', ...filters].join('|') + ')?)$'
 
@@ -64,6 +64,18 @@ function sectionsFor(release: Release) {
     const previous = sections.at(-1)
     if (previous?.title === title && previous.logs.length < 9) previous.logs.push(log)
     else sections.push({ title, logs: [log] })
+  }
+  // 保留首段原名，续页提供唯一的分类名，确保按名和按编号都能访问。
+  const titles = new Set(sections.map(section => section.title))
+  const counts = new Map<string, number>()
+  for (const section of sections) {
+    const base = section.title
+    let n = (counts.get(base) ?? 0) + 1
+    if (n > 1) {
+      while (titles.has(base + '（' + n + '）')) n++
+      section.title = base + '（' + n + '）'
+    }
+    counts.set(base, n)
   }
   return sections
 }

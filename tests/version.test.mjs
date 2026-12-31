@@ -94,3 +94,13 @@ test('旧版无分类的长日志分段显示，保留子项，切换版本后�
   const children = page.categories.map(g => getVersionPage(g.command.slice(1), releases))
   assert.deepEqual(children.flatMap(group => group.section.logs), releases[1].logs)
 })
+
+test('日志超过九条时续页可按名查询，避免覆盖现有分类', () => {
+  const releases = parseChangelogs(['# 3.0.0', '## 角色排名',
+    ...Array.from({ length: 19 }, (_, i) => '- 更新' + i), '## 角色排名（2）', '- 其他'].join('\n'))
+  const home = getVersionPage('版本', releases)
+  assert.deepEqual(home.categories.map(group => group.title), ['角色排名', '角色排名（3）', '角色排名（4）', '角色排名（2）'])
+  for (const group of home.categories) {
+    assert.deepEqual(getVersionPage('版本' + group.title, releases), getVersionPage(group.command.slice(1), releases))
+  }
+})
