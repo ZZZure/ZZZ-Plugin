@@ -48,14 +48,14 @@ export function savePanelData(uid: string, data: ZZZ.DBMap['panel']) {
   if (!setDB('panel', uid, data)) throw new Error('面板保存失败，请检查数据目录权限及磁盘空间')
 }
 
-const historyRoot = path.join(dataPath, 'panelHistory')
+const userHistory = (uid: string) => historyStore(path.join(dataPath, 'panelHistory'), uid)
 export function getPanelHistory(uid: string, id: number) {
-  return historyStore(historyRoot, uid).get(id)
+  return userHistory(uid).get(id)
 }
 
 export function savePanelHistory(uid: string, id: number, value: ZZZ.DBMap['panelHistory'][number]) {
   try {
-    historyStore(historyRoot, uid).update(id, () => value)
+    userHistory(uid).update(id, () => value)
     return true
   } catch (err) {
     logger.warn('[ZZZ-Plugin] 历史面板写入失败', err)
@@ -69,7 +69,7 @@ export function recordPanelHistory(uid: string, previous: ZZZ.DBMap['panel'], up
   const old = new Map(previous.map(p => [p.id, p]))
   const now = Date.now()
   const limit = retention(settings.getConfig('panel').historyLimit)
-  const store = historyStore(historyRoot, uid)
+  const store = userHistory(uid)
   for (const panel of updated) {
     const { id } = panel
     const before = old.get(id)

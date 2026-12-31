@@ -55,10 +55,10 @@ export class PanelHistory extends ZZZPlugin {
     if (!/^\d+$/.test(uid)) return this.reply('请先绑定自己的绝区零 UID')
     let saved
     try {
-      if (!target) saved = getPanelHistory(uid, id)
+      saved = getPanelHistory(uid, id)
     } catch (err) {
       logger.warn('[ZZZ-Plugin] 历史面板不可读', err)
-      return this.reply('历史面板文件不可读，已保留原文件，请联系机器人主人检查')
+      if (!target) return this.reply('历史面板文件不可读，已保留原文件，请联系机器人主人检查')
     }
     const entries = saved?.entries ?? []
     const limit = retention(settings.getConfig('panel')?.historyLimit)
