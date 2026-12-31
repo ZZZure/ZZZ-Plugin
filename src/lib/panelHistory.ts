@@ -21,23 +21,51 @@ function compact(data: Mys.Avatar): Mys.Avatar {
   }
 }
 
+// 只比较养成数值，忽略皮肤、立绘、描述、推荐方案和接口顺序。
+function buildKey(panel: Mys.Avatar) {
+  const value = (raw: string) => {
+    const text = String(raw ?? '').replaceAll(',', '').trim()
+    if (!text) return ''
+    const n = Number(text.replace(/%$/, ''))
+    return Number.isFinite(n) ? String(n) + (text.endsWith('%') ? '%' : '') : text
+  }
+  const properties = (list: Mys.Property[] = []) =>
+    list.map(p => [p.property_id, value(p.base)]).sort()
+  const weapon = panel.weapon
+  return JSON.stringify([
+    panel.id, panel.level, panel.rank, panel.skill_awaken?.awaken_level ?? 0,
+    (panel.skills ?? []).map(skill => [skill.skill_type, skill.level]).sort(),
+    (panel.properties ?? []).map(p => [p.property_id, value(p.base), value(p.add), value(p.final)]).sort(),
+    weapon && [weapon.id, weapon.level, weapon.star, properties(weapon.main_properties), properties(weapon.properties)],
+    (panel.equip ?? []).map(d => [
+      d.equipment_type, d.equip_suit?.suit_id ?? d.id, d.rarity, d.level,
+      properties(d.main_properties), properties(d.properties)
+    ]).sort()
+  ])
+}
+
+// 兼容旧档中最后一次快照与当前面板重合的情况，不改变用户可操作的历史编号。
+export function sameBuild(a: Mys.Avatar, b: Mys.Avatar) {
+  return buildKey(a) === buildKey(b)
+}
+
 export function archivePanels(saved: PanelHistory, previous: Mys.Avatar[], updated: Mys.Avatar[], now: number, limit = historyLimit) {
   const result = { ...saved }
   const old = new Map(previous.map(panel => [panel.id, panel]))
-  for (const { id } of updated) {
+  for (const next of updated) {
+    const { id } = next
     const current = saved[id]
     const entries = [...(current?.entries ?? [])]
-    const panel = old.get(id)
-    if (panel) {
-      const snapshot = compact(panel)
-      // 连续相同的历史记录只保留最近一次，首项始终是上次保存的面板。
-      const same = entries.length && JSON.stringify(snapshot) === JSON.stringify(entries[0].panel)
-      if (!same || !entries[0].locked) {
-        if (same) entries.shift()
-        entries.unshift({ time: current?.updated, panel: snapshot })
-      }
+    const before = old.get(id)
+    const changed = before && !sameBuild(before, next)
+    // 当前面板的时间单独存在 updated。仅发生实际变化时才将被替换的面板移入历史。
+    // 兼容旧版首条已是当前面板的情况，刷新时间时保留锁定状态和原始快照。
+    if (entries.length && sameBuild(entries[0].panel, before ?? next)) {
+      entries[0] = { ...entries[0], time: changed ? current.updated ?? entries[0].time : now }
+    } else if (changed) {
+      entries.unshift({ time: current?.updated, panel: compact(before) })
     }
-    result[id] = { updated: now, entries: trimHistory(entries, limit) }
+    result[id] = { updated: now, entries: changed ? trimHistory(entries, limit) : entries }
   }
   return result
 }
@@ -101,5 +129,5 @@ export function trend(rows: Snapshot[], damage: boolean) {
     move = false
     return [{ x: p.x, y, peak: p.n === max }]
   })
-  return { min, max, dots, path, label: damage ? rows[0].skill + ' · 期望伤害' : '驱动盘总分' }
+  return { min, max, dots, path, first: rows.at(-1)?.index, size: rows.length, label: damage ? rows[0].skill + ' · 期望伤害' : '驱动盘总分' }
 }

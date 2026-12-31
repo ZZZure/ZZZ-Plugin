@@ -5,7 +5,7 @@ import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { getPanelHistory, savePanelHistory, getPanelData } from '../lib/db.js'
 import { formatPanelData, resolvePanelChar } from '../lib/avatar.js'
-import { comparePanels, compareValue, retention, trend, panelTime } from '../lib/panelHistory.js'
+import { comparePanels, compareValue, retention, trend, panelTime, sameBuild } from '../lib/panelHistory.js'
 import { mainDamage } from '../lib/panelRank.js'
 import { getSquareAvatar } from '../lib/download.js'
 import { optionalImage, playerAvatar } from '../lib/playerAvatar.js'
@@ -111,10 +111,11 @@ export class PanelHistory extends ZZZPlugin {
         if (!best) return this.reply('暂无可比较的历史' + ref)
         number = best.index
       } else {
-        const points = [{ ...left, index: 0 }, ...rows.slice(0, 9)]
-        const charts = mode === '成长记录' && rows.length ? [trend(points, false), trend(points, true)].filter(Boolean) : []
+        const repeatsCurrent = !!entries.length && sameBuild(raw, entries[0].panel)
+        const points = [{ ...left, index: 0 }, ...rows.slice(repeatsCurrent ? 1 : 0).slice(0, 9)]
+        const charts = mode === '成长记录' && points.length > 1 ? [trend(points, false), trend(points, true)].filter(Boolean) : []
         return this.render('panel/history.html', {
-          ...common, rows, charts, growth: mode === '成长记录', locked: rows.filter(r => r.locked).length
+          ...common, saveId: common.saveId + '-' + mode, rows, charts, repeatsCurrent, growth: mode === '成长记录', locked: rows.filter(r => r.locked).length
         }, options)
       }
     }
@@ -132,7 +133,7 @@ export class PanelHistory extends ZZZPlugin {
     }
     if (!other) {
       return this.reply(entries.length ? '没有该编号，请发送 %' + name + '历史面板 查看可选记录'
-        : '暂无上次保存的' + name + '面板。下次成功更新该角色后即可对比，也可以发送 %' + name + '面板对比 @群友')
+        : '暂无上次保存的' + name + '面板。养成数据变化并更新后即可对比，也可以发送 %' + name + '面板对比 @群友')
     }
     const reference = formatPanelData(other)
     const right = summary(reference, target ? undefined : entry.time)

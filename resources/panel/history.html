@@ -23,20 +23,20 @@
       <path d="{{chart.path}}" stroke="var(--tone)" stroke-width="4" fill="none"/>
       {{each chart.dots dot}}<circle cx="{{dot.x}}" cy="{{dot.y}}" r="7" fill="{{dot.peak ? '#ffda67' : 'var(--tone)'}}" stroke="#191b20" stroke-width="3"/>{{/each}}
     </svg>
-    <div>历史 #{{rows.length > 9 ? 9 : rows.length}}<span>最近 {{rows.length > 9 ? 10 : rows.length + 1}} 次 · 按保存顺序</span>当前</div>
+    <div>历史 #{{chart.first}}<span>最近 {{chart.size}} 次 · 按保存顺序</span>当前</div>
   </section>
   {{/each}}
   <div class="guide"><h2>历史记录</h2>普通 <b>{{rows.length - locked}} / {{limit}}</b>　锁定 <b>{{locked}}</b></div>
   {{each rows row}}
   <article>
     <b class="number">#{{row.index}}{{if row.locked}}<small>锁定</small>{{/if}}</b>
-    <div class="details"><h3>{{row.time}}　·　{{row.rank}} 影</h3>{{row.weapon}}<div>{{row.sets}}</div></div>
+    <div class="details"><h3>{{row.time}}　·　{{row.rank}} 影{{if row.index === 1 && repeatsCurrent}}　与当前相同{{/if}}</h3>{{row.weapon}}<div>{{row.sets}}</div></div>
     <div class="value">驱动盘总分<b>{{row.score}}</b></div>
     <div class="value">主技能期望<b>{{row.value || '—'}}</b></div>
   </article>
   {{/each}}
-  {{if !rows.length}}<div class="empty">尚无历史记录。下次成功更新{{name}}后，将保留当前面板用于对比。</div>{{/if}}
-  <footer>连续相同的历史面板合并保留　·　按当前规则重算<br>发送 <b>%{{name}}面板对比</b> 对比上一次　<b>%{{name}}历史面板详情1</b> 查看完整面板<br><b>%锁定{{name}}历史面板1</b> 保留记录　<b>%{{name}}成长记录</b> 查看趋势</footer>
+  {{if !rows.length}}<div class="empty">尚无历史记录。{{name}}的养成数据发生变化后，将保留本次面板用于对比。</div>{{/if}}
+  <footer>仅在养成数据变化时存档　·　按当前规则重算<br>发送 <b>%{{name}}面板对比</b> 对比上一次　<b>%{{name}}历史面板详情1</b> 查看完整面板<br><b>%锁定{{name}}历史面板1</b> 保留记录　<b>%{{name}}成长记录</b> 查看趋势</footer>
 </main>
 </div>
 {{/block}}

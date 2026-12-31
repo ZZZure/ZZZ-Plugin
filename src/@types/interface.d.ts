@@ -647,6 +647,7 @@ export namespace Mys {
     }[]
     role_vertical_painting_url: string
     equip_plan_info: EquipPlanInfo | null
+    skill_awaken?: { awaken_level: number }
     us_full_name: string
     vertical_painting_color?: string | null
     sub_element_type: number
