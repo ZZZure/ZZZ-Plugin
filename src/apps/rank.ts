@@ -425,6 +425,7 @@ export class Rank extends ZZZPlugin {
       return this.reply('请在群聊中使用该命令！')
     }
 
+    if (this.e.at && !this.e.atBot) return this.reply('只能设置自己的排名显示状态')
     const uid = await this.getUID()
     if (!uid) {
       return this.reply('未绑定UID，请先绑定')

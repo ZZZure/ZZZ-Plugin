@@ -27,7 +27,7 @@ export async function setUserRankAllowed(rank_type: string, uid: string, group_i
 }
 
 export async function addUserToGroupRank(rank_type: string, uid: string, group_id: string | number) {
-  await setUserRankAllowed(rank_type, uid, group_id, DEFAULT_RANK_ALLOWED)
+  await redis.set(`ZZZ:RANK:${rank_type}:${group_id}:${uid}`, DEFAULT_RANK_ALLOWED, { NX: true })
 }
 
 export async function isUserRankAllowed(rank_type: string, uid: string, group_id: string | number): Promise<number> {
@@ -37,8 +37,6 @@ export async function isUserRankAllowed(rank_type: string, uid: string, group_id
   } else if (rankPermissionStr == '1') {
     return 1
   } else {
-    // Add user to group rank
-    await setUserRankAllowed(rank_type, uid, group_id, DEFAULT_RANK_ALLOWED)
     return DEFAULT_RANK_ALLOWED
   }
 }

@@ -39,7 +39,7 @@ async function ranking(options = {}) {
       },
       del: async keys => [keys].flat().forEach(key => switches.delete(key)),
       get: async key => switches.get(key),
-      set: async (key, value) => switches.set(key, value),
+      set: async (key, value, opts) => { if (!opts?.NX || !switches.has(key)) switches.set(key, value) },
       hSet: async (key, field, value) => {
         if (!hashes.has(key)) hashes.set(key, {})
         hashes.get(key)[field] = value
@@ -198,7 +198,7 @@ async function ranking(options = {}) {
     await app[app.rule[0].fnc]()
     return { renders, saves }
   }
-  return { ...rank, event, command, update, reads, config, panels, hashes, guoba, activity, rankQueries, switches }
+  return { ...rank, activityRank, event, command, update, reads, config, panels, hashes, guoba, activity, rankQueries, switches }
 }
 
 const panel = (equip_score, skills) => ({ id: 1091, equip_score, skills, equip: [] })
@@ -821,4 +821,14 @@ test('the four tower seasons keep their own ranking keys, metrics and visibility
   await command('#zzz取消显示爬塔 S4排名')
   assert.equal((await command('#zzz爬塔S4排名')).replies[0].data.total, 1)
   assert.equal((await command('#zzz爬塔S3排名')).replies[0].data.total, 2)
+})
+
+test('隐藏后再次查战绩仍保持隐藏，不能替其他成员修改', async () => {
+  const { command, activity } = await ranking()
+  await command('#zzz隐藏深渊排名')
+  const query = () => activity('abyss', '深渊', { hadal_ver: 'v2', hadal_info_v2: { first_layer_detail: {} } })
+  assert.match((await command('#zzz显示深渊排名', { at: 22 })).replies[0], /自己/)
+  assert.equal((await query()).renders[0].data.userRankAllowed, false)
+  await command('#zzz显示深渊排名')
+  assert.equal((await query()).renders[0].data.userRankAllowed, true)
 })
