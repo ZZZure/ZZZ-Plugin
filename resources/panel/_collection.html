@@ -8,6 +8,13 @@
 }) %>
 
 <main class="collection">
+  {{if updating && highlights}}
+  <section class="changes">
+    <div>首次收录 <b>{{highlights.added.length}} 名</b><span>{{highlights.added.slice(0, 2).join('、')}}{{if highlights.added.length > 2}} 等{{/if}}</span></div>
+    <div>盘分提升最多{{if highlights.score}}<b>+{{highlights.score.gain.toFixed(2)}}</b><span>{{highlights.score.name}}</span>{{else}}<b>—</b>{{/if}}</div>
+    <div>主技能期望提升最多{{if highlights.damage}}<b>+{{highlights.damage.gain.toLocaleString('en-US')}}</b><span>{{highlights.damage.name}}</span>{{else}}<b>—</b>{{/if}}</div>
+  </section>
+  {{/if}}
   {{set groups = updating ? [list.filter(item => item.isNew), list.filter(item => !item.isNew)] : [list]}}
   {{set tiers = ['S', 'A']}}
   {{each groups group index}}

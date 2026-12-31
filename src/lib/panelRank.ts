@@ -98,6 +98,34 @@ export function mainDamage(panel: ZZZAvatarInfo): MainDamage | undefined {
 
 type RawPanel = ReturnType<typeof getPanelData>[number]
 
+export async function refreshHighlights(previous: RawPanel[], updated: ZZZAvatarInfo[]) {
+  const old = new Map(previous.map(p => [p.id, p]))
+  const added: string[] = []
+  let score, damage
+  await damageReady
+  for (const [i, panel] of updated.entries()) {
+    const name = panel.name_mi18n || panel.full_name_mi18n
+    const raw = old.get(panel.id)
+    if (!raw) {
+      added.push(name)
+      continue
+    }
+    if (i % 8 === 7) await setImmediate()
+    try {
+      const before = formatPanelData(raw)
+      const gain = Number((panel.equip_score - before.equip_score).toFixed(2))
+      if (gain > (score?.gain ?? 0)) score = { name, gain }
+      const a = mainDamage(before), b = mainDamage(panel)
+      if (!a || !b || a.name !== b.name) continue
+      const diff = Math.round(b.value) - Math.round(a.value)
+      if (diff > (damage?.gain ?? 0)) damage = { name, gain: diff }
+    } catch (err) {
+      logger.warn('[ZZZ-Plugin] 跳过无法比较的旧面板', err)
+    }
+  }
+  return { added, score, damage }
+}
+
 function rankMetrics(raw?: RawPanel) {
   if (!raw) return
   const panel = formatPanelData(raw)

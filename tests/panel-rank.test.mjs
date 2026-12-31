@@ -930,3 +930,17 @@ test('活动榜同一 UID 归属不随查询者变化，重新登记后优先采
   await activityRank.setUidAndQQ(100, uid, 22)
   assert.equal(String(await owner(11)), '22')
 })
+
+test('更新摘要独立比较盘分与同技能期望，首次收录不参加提升榜', async () => {
+  const { refreshHighlights } = await ranking()
+  const before = [panel(200, [main(30)]), { ...panel(220, [main(50)]), id: 2 }]
+  const after = [
+    { ...panel(210, [main(40)]), name_mi18n: '雅' },
+    { ...panel(221, [main(80)]), id: 2, name_mi18n: '乙' },
+    { ...panel(280, [main(100)]), id: 3, name_mi18n: '丙' }
+  ]
+  const result = await refreshHighlights(before, after)
+  assert.equal(result.score.name, '雅')
+  assert.equal(result.damage.gain, 30)
+  assert.deepEqual([...result.added], ['丙'])
+})

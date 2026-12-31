@@ -11,7 +11,7 @@ import {
 } from '../lib/avatar.js'
 import { parsePlayerInfo, refreshPanelFromEnka } from '../model/Enka/enkaApi.js'
 import { rulePrefix } from '../lib/common.js'
-import { getRegisteredGameAvatar, registerPanelRank, type RankProfile } from '../lib/panelRank.js'
+import { refreshHighlights, getRegisteredGameAvatar, registerPanelRank, type RankProfile } from '../lib/panelRank.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { PanelButtons, appendPanelButtons, type PanelButtonMessage } from '../lib/panelButtons.js'
 import settings from '../lib/settings.js'
@@ -118,6 +118,7 @@ export class Panel extends ZZZPlugin {
     if (targets?.length && !hasCk) {
       return this.reply('指定角色更新需要绑定Cookie，请先绑定后重试，或使用%更新展柜面板 更新展柜角色')
     }
+    const previous = getPanelListOrigin(uid)
     const isEnka = this.e.msg.includes('展柜') || !hasCk
     const targetLabel = targets?.map(item => item.name).join('、')
     let result: any[] | null = null
@@ -181,6 +182,7 @@ export class Panel extends ZZZPlugin {
     }
     const finalData = {
       gameAvatar: gameAvatar || newChar[0]?.square_icon,
+      highlights: await refreshHighlights(previous, newChar),
       newChar: newChar.length,
       list: result
     }

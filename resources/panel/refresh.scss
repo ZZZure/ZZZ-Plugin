@@ -123,3 +123,11 @@
     .cinema { font-size: 20px; }
   }
 }
+
+.changes {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px;
+  > div { background: #23252b; border-radius: 16px; padding: 15px 20px; font-size: 19px; color: r.$muted; }
+  b { display: block; font-size: 35px; color: r.$mint; }
+  > div:first-child b { color: r.$lime; }
+  span { display: block; height: 27px; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
+}
