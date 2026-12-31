@@ -880,3 +880,33 @@ test('翻页复用计算，单 UID 更新、隐藏和手动清缓存即时生效
   await getPanelRank(event, 1091, 1)
   assert.equal(reads.length, 4)
 })
+
+test('我的排名复用完整群榜顺序，隐藏、跨群、离群和开关独立生效', async () => {
+  const tower = [5, 9, 2].map((floor, i) => activityRow(i, { climbing_tower_s1: { climbing_tower_layer: floor } }))
+  const { config, command, panels, event, registerPanelRank, reads, setPanelRankEnabled } = await ranking({ tower })
+  config.max_display = config.panel_page_size = 1
+  for (let i = 0; i < 3; i++) {
+    const uid = String(10000001 + i)
+    panels.set(uid, [panel(220 + i), { ...panel(198 - i), id: 1011 }])
+    await registerPanelRank({ ...event, user_id: 11 + i }, uid)
+  }
+  const mine = async extra => (await command('#zzz我的排名', extra)).replies[0]?.data
+  const data = await mine()
+  assert.equal(reads.length, 3)
+  assert.equal(data.activities.length, 1)
+  assert.equal(data.activities[0].position, 2)
+  assert.equal(data.activities[0].total, 3)
+  assert.deepEqual(Array.from(data.panels, p => p.position), [1, 3])
+  assert.equal((await mine({ group_id: 200 })).panels.length, 0)
+  const group = { getMemberMap: async () => new Map([[11, {}], [12, {}]]) }
+  assert.equal((await mine({ group })).panels[1].position, 2)
+  await command('#zzz隐藏角色排名')
+  assert.equal((await mine()).panels.length, 0)
+  await command('#zzz隐藏爬塔S1排名')
+  assert.equal((await mine()).activities.length, 0)
+  config.allow_group = false
+  await setPanelRankEnabled(100, false)
+  assert.equal(await mine(), undefined)
+  config.enable = false
+  assert.equal((await command('#zzz我的排名')).replies.length, 0)
+})

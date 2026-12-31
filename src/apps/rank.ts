@@ -2,12 +2,12 @@ import type { EventType, Mys } from '#interface'
 import {
   isRankEnabled,
   isGroupRankAllowed,
-  activityRecords,
+  activityRecords, activityContext, type ActivityContext,
   setUserRankAllowed,
 } from '../lib/rank.js'
 import { getAbyssDataInGroupRank, getDeadlyDataInGroupRank, getVoidFrontBattleDataInGroupRank, getClimbingTowerDataInGroupRank, getHoloBossDataInGroupRank } from '../lib/db.js'
 import { rulePrefix } from '../lib/common.js'
-import { getPanelRank, setPanelRankVisible, MAX_PANEL_RANK_PAGE_SIZE, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
+import { myPanelRanks, getPanelRank, setPanelRankVisible, MAX_PANEL_RANK_PAGE_SIZE, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
 import { resolvePanelChar } from '../lib/avatar.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { activityBoards, activityRankData, towerStats, type ActivityBoard, type ActivityRow, type TowerSeason } from '../lib/activityRank.js'
@@ -46,6 +46,7 @@ export class Rank extends ZZZPlugin {
       event: 'message',
       priority: _.get(settings.getConfig('priority'), 'rank', 70),
       rule: [
+        { reg: rulePrefix + '我的排名$', fnc: 'myRanks' },
         {
           reg: `${rulePrefix}(开启|关闭|启用|禁用)(?:全局(?:群内?)?排名|所有群排名|群排名总开关)$`,
           fnc: 'switchGlobalRank'
@@ -177,6 +178,48 @@ export class Rank extends ZZZPlugin {
     await this.render('rank/panel/index.html', { ...data, name: role.name }, { scale: ZZZPlugin.widePageScale, waitUntil: 'networkidle0' })
   }
 
+  private async myActivityRanks(group: string | number) {
+    const context = await activityContext(this.e, group)
+    const mine = async <T>(result: Promise<{
+      board: ActivityBoard<T>, scoredData: ActivityRow<T>[], owners: Map<string, EventType['user_id']>
+    }>) => {
+      const { board, scoredData, owners } = await result
+      const index = scoredData.findIndex(row =>
+        String(owners.get(String(row.player.player.game_uid))) === String(this.e.user_id))
+      if (index < 0) return []
+      const { metrics } = board.details(scoredData[index].result)
+      return [{
+        name: board.title, tag: board.tag, position: index + 1, total: scoredData.length,
+        summary: metrics.map(item => item.label + ' ' + item.value).join(' · ')
+      }]
+    }
+    const results = await Promise.all([
+      mine(this.loadAbyss(group, context)), mine(this.loadDeadly(group, context)),
+      mine(this.loadDeadlyHard(group, context)), mine(this.loadHoloBoss(group, context)),
+      mine(this.loadVoidFrontBattle(group, context)),
+      ...([1, 2, 3, 4] as const).map(season => mine(this.loadClimbingTower(group, season, context)))
+    ])
+    return results.flat()
+  }
+
+  async myRanks() {
+    if (!isRankEnabled()) return true
+    const group = this.e.group_id
+    if (!group || this.e.isPrivate) return this.reply('请在群聊中查看我的排名')
+    const panelsEnabled = await panelRankEnabled(group)
+    const activitiesEnabled = this.isGroupRankAllowed()
+    if (!panelsEnabled && !activitiesEnabled) return true
+    const [panels, activities] = await Promise.all([
+      panelsEnabled ? myPanelRanks(this.e) : [],
+      activitiesEnabled ? this.myActivityRanks(group) : []
+    ])
+    const podium = [...panels, ...activities].filter(item => item.position <= 3).length
+    return this.render('rank/mine.html', {
+      panels, activities, podium, panelsEnabled, activitiesEnabled, saveId: group + '-' + this.e.user_id,
+      nickname: this.e.sender?.card || this.e.sender?.nickname || '绳匠'
+    }, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
+  }
+
   private rankClosed(name: string) {
     if (!isRankEnabled()) return true
     return this.reply(`当前群${name}排名功能已关闭！`)
@@ -189,14 +232,21 @@ export class Rank extends ZZZPlugin {
   }
 
   async abyssRank() {
-    const rank_type = 'ABYSS'
-
     if (!(this.e?.group_id)) {
       return this.reply('请在群聊中使用该命令！')
     }
 
     if (!this.isGroupRankAllowed()) return this.rankClosed('深渊')
-    const { records, owners } = await activityRecords(this.e, rank_type, this.e.group_id, getAbyssDataInGroupRank)
+    const { board, scoredData, owners } = await this.loadAbyss(this.e.group_id)
+    if (scoredData.length === 0) {
+      return this.reply('没有式舆防卫战排名，请先 %显示深渊排名，并且用 %深渊 查询战绩')
+    }
+    await this.renderActivity(board, scoredData, owners)
+  }
+
+  private async loadAbyss(group: string | number, context?: ActivityContext) {
+    const rank_type = 'ABYSS'
+    const { records, owners } = await activityRecords(this.e, rank_type, group, getAbyssDataInGroupRank, context)
     const currentTimestamp = Math.floor(Date.now() / 1000)
     const scoredData = records
       .filter(({ result }) => {
@@ -211,10 +261,6 @@ export class Rank extends ZZZPlugin {
         return { ...item, score: { score, rating, updateTime } }
       })
 
-    if (scoredData.length === 0) {
-      return this.reply('没有式舆防卫战排名，请先 %显示深渊排名，并且用 %深渊 查询战绩')
-    }
-
     // 使用自定义比较函数排序
     scoredData.sort((a, b) => {
       // 首先比较得分，降序
@@ -228,18 +274,25 @@ export class Rank extends ZZZPlugin {
       // 如果评级相同，比较更新时间，升序
       return a.score.updateTime - b.score.updateTime
     })
-    await this.renderActivity(activityBoards.abyss, scoredData, owners)
+    return { board: activityBoards.abyss, scoredData, owners }
   }
 
   async deadlyRank() {
-    const rank_type = 'DEADLY'
-
     if (!(this.e?.group_id)) {
       return this.reply('请在群聊中使用该命令！')
     }
 
     if (!this.isGroupRankAllowed()) return this.rankClosed('危局强袭战')
-    const { records, owners } = await activityRecords(this.e, rank_type, this.e.group_id, getDeadlyDataInGroupRank)
+    const { board, scoredData, owners } = await this.loadDeadly(this.e.group_id)
+    if (scoredData.length === 0) {
+      return this.reply('没有危局强袭战排名，请先 %显示危局排名，并且用 %危局 查询战绩')
+    }
+    await this.renderActivity(board, scoredData, owners)
+  }
+
+  private async loadDeadly(group: string | number, context?: ActivityContext) {
+    const rank_type = 'DEADLY'
+    const { records, owners } = await activityRecords(this.e, rank_type, group, getDeadlyDataInGroupRank, context)
     const currentTimestamp = Math.floor(Date.now() / 1000)
     const scoredData = records
       .filter(({ result }) => result.has_data && inPeriod(result, currentTimestamp))
@@ -251,10 +304,6 @@ export class Rank extends ZZZPlugin {
           updateTime: latestChallenge(item.result.list ?? [], currentTimestamp)
         }
       }))
-
-    if (scoredData.length === 0) {
-      return this.reply('没有危局强袭战排名，请先 %显示危局排名，并且用 %危局 查询战绩')
-    }
 
     // 使用自定义比较函数排序，避免溢出问题
     scoredData.sort((a, b) => {
@@ -269,18 +318,25 @@ export class Rank extends ZZZPlugin {
       // 如果得分相同，比较更新时间，升序
       return a.score.updateTime - b.score.updateTime
     })
-    await this.renderActivity(activityBoards.deadly, scoredData, owners)
+    return { board: activityBoards.deadly, scoredData, owners }
   }
 
   async deadlyHardRank() {
-    const rank_type = 'DEADLY'
-
     if (!(this.e?.group_id)) {
       return this.reply('请在群聊中使用该命令！')
     }
 
     if (!this.isGroupRankAllowed()) return this.rankClosed('危局强袭战')
-    const { records, owners } = await activityRecords(this.e, rank_type, this.e.group_id, getDeadlyDataInGroupRank)
+    const { board, scoredData, owners } = await this.loadDeadlyHard(this.e.group_id)
+    if (scoredData.length === 0) {
+      return this.reply('没有危局强袭战绝境排名，请先 %显示危局排名，并且用 %危局 查询战绩')
+    }
+    await this.renderActivity(board, scoredData, owners)
+  }
+
+  private async loadDeadlyHard(group: string | number, context?: ActivityContext) {
+    const rank_type = 'DEADLY'
+    const { records, owners } = await activityRecords(this.e, rank_type, group, getDeadlyDataInGroupRank, context)
     const currentTimestamp = Math.floor(Date.now() / 1000)
     const scoredData = records
       .filter(({ result }) => result.has_data && result.has_hard && result.hard_list?.length && inPeriod(result, currentTimestamp))
@@ -291,10 +347,6 @@ export class Rank extends ZZZPlugin {
         return { ...item, score: { score, updateTime } }
       })
 
-    if (scoredData.length === 0) {
-      return this.reply('没有危局强袭战绝境排名，请先 %显示危局排名，并且用 %危局 查询战绩')
-    }
-
     // 排名指标：1. 分数（降序） 2. 更新时间（升序）
     scoredData.sort((a, b) => {
       if (a.score.score !== b.score.score) {
@@ -302,18 +354,25 @@ export class Rank extends ZZZPlugin {
       }
       return a.score.updateTime - b.score.updateTime
     })
-    await this.renderActivity(activityBoards.deadlyHard, scoredData, owners)
+    return { board: activityBoards.deadlyHard, scoredData, owners }
   }
 
   async holoBossRank() {
-    const rank_type = 'HOLO_BOSS'
-
     if (!(this.e?.group_id)) {
       return this.reply('请在群聊中使用该命令！')
     }
 
     if (!this.isGroupRankAllowed()) return this.rankClosed('拟境湮灭战')
-    const { records, owners } = await activityRecords(this.e, rank_type, this.e.group_id, getHoloBossDataInGroupRank)
+    const { board, scoredData, owners } = await this.loadHoloBoss(this.e.group_id)
+    if (scoredData.length === 0) {
+      return this.reply('没有拟境湮灭战排名，请先 %显示拟境排名，并且用 %拟境 查询战绩')
+    }
+    await this.renderActivity(board, scoredData, owners)
+  }
+
+  private async loadHoloBoss(group: string | number, context?: ActivityContext) {
+    const rank_type = 'HOLO_BOSS'
+    const { records, owners } = await activityRecords(this.e, rank_type, group, getHoloBossDataInGroupRank, context)
     const currentTimestamp = Math.floor(Date.now() / 1000)
     const scoredData = records
       .filter(({ result }) => result.unlock && Array.isArray(result.list) && inPeriod(result, currentTimestamp))
@@ -329,10 +388,6 @@ export class Rank extends ZZZPlugin {
           }
         }
       })
-
-    if (scoredData.length === 0) {
-      return this.reply('没有拟境湮灭战排名，请先 %显示拟境排名，并且用 %拟境 查询战绩')
-    }
 
     // 排名依据：
     // 1. 第一关键字：星数，星数更多，排名更前；
@@ -351,18 +406,25 @@ export class Rank extends ZZZPlugin {
       }
       return a.score.updateTime - b.score.updateTime
     })
-    await this.renderActivity(activityBoards.holoBoss, scoredData, owners)
+    return { board: activityBoards.holoBoss, scoredData, owners }
   }
 
   async voidFrontBattleRank() {
-    const rank_type = 'VOID_FRONT_BATTLE'
-
     if (!(this.e?.group_id)) {
       return this.reply('请在群聊中使用该命令！')
     }
 
     if (!this.isGroupRankAllowed()) return this.rankClosed('临界推演')
-    const { records, owners } = await activityRecords(this.e, rank_type, this.e.group_id, getVoidFrontBattleDataInGroupRank)
+    const { board, scoredData, owners } = await this.loadVoidFrontBattle(this.e.group_id)
+    if (scoredData.length === 0) {
+      return this.reply('没有临界推演排名，请先 %显示临界排名，并且用 %临界 查询战绩')
+    }
+    await this.renderActivity(board, scoredData, owners)
+  }
+
+  private async loadVoidFrontBattle(group: string | number, context?: ActivityContext) {
+    const rank_type = 'VOID_FRONT_BATTLE'
+    const { records, owners } = await activityRecords(this.e, rank_type, group, getVoidFrontBattleDataInGroupRank, context)
     const currentTimestamp = Math.floor(Date.now() / 1000)
     const scoredData = records
       .filter(item => {
@@ -379,10 +441,6 @@ export class Rank extends ZZZPlugin {
         return { ...item, score: { totalScore, updateTime: latestChallenge(stages, currentTimestamp) } }
       })
 
-    if (scoredData.length === 0) {
-      return this.reply('没有临界推演排名，请先 %显示临界排名，并且用 %临界 查询战绩')
-    }
-
     // 使用自定义比较函数排序，避免溢出问题
     scoredData.sort((a, b) => {
       // 比较得分，降序
@@ -392,7 +450,7 @@ export class Rank extends ZZZPlugin {
       // 如果得分相同，比较更新时间，升序
       return a.score.updateTime - b.score.updateTime
     })
-    await this.renderActivity(activityBoards.voidFrontBattle, scoredData, owners)
+    return { board: activityBoards.voidFrontBattle, scoredData, owners }
   }
 
   async climbingTowerHelp() {
@@ -419,20 +477,24 @@ export class Rank extends ZZZPlugin {
     const group = this.e?.group_id
     if (!group) return this.reply('请在群聊中使用该命令！')
     if (!this.isGroupRankAllowed()) return this.rankClosed(`爬塔S${season}`)
-    const { records, owners } = await activityRecords(this.e, `CLIMBING_TOWER_S${season}`, group, getClimbingTowerDataInGroupRank)
+    const { board, scoredData, owners } = await this.loadClimbingTower(group, season)
+    if (!scoredData.length) {
+      return this.reply(`没有爬塔S${season}排名，请先 %显示爬塔S${season}排名，并且用 %爬塔 查询战绩`)
+    }
+    await this.renderActivity(board, scoredData, owners)
+  }
+
+  private async loadClimbingTower(group: string | number, season: TowerSeason, context?: ActivityContext) {
+    const { records, owners } = await activityRecords(this.e, `CLIMBING_TOWER_S${season}`, group, getClimbingTowerDataInGroupRank, context)
     const scoredData = records.flatMap(row => {
       const result = towerStats(row.result, season)
       return result ? [{ player: row.player, result }] : []
     })
-    if (!scoredData.length) {
-      return this.reply(`没有爬塔S${season}排名，请先 %显示爬塔S${season}排名，并且用 %爬塔 查询战绩`)
-    }
-
     // S1 只比较层数，S2 新增无伤数，S3 起总分优先。未采用的指标均为 0。
     scoredData.sort((a, b) => b.result.totalScore - a.result.totalScore
       || b.result.maxFloor - a.result.maxFloor
       || b.result.noDamageCount - a.result.noDamageCount)
-    await this.renderActivity(activityBoards[`towerS${season}`], scoredData, owners)
+    return { board: activityBoards[`towerS${season}`], scoredData, owners }
   }
 
   async switchRank() {

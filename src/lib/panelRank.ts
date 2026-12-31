@@ -96,8 +96,9 @@ function mainDamage(panel: ZZZAvatarInfo): MainDamage | undefined {
   }
 }
 
-function rankMetrics(id: number, uid: string) {
-  const raw = getPanelData(uid).find(item => item.id === id)
+type RawPanel = ReturnType<typeof getPanelData>[number]
+
+function rankMetrics(raw?: RawPanel) {
   if (!raw) return
   const panel = formatPanelData(raw)
   const score = panel.equip_score
@@ -123,8 +124,7 @@ export function clearRankCache() {
   metrics.clear()
 }
 
-function rankEntry(id: number, uid: string, player: Player) {
-  const stamp = panelRevision(uid)
+function rankEntry(id: number, uid: string, player: Player, stamp = panelRevision(uid), panel?: RawPanel) {
   const revision = stamp + ':' + damageRevision
   const key = uid + ':' + id
   const cached = metrics.get(key)
@@ -133,7 +133,7 @@ function rankEntry(id: number, uid: string, player: Player) {
   if (stamp && cached?.revision === revision && cached.expires > now) {
     data = cached.data
   } else {
-    data = rankMetrics(id, uid)
+    data = rankMetrics(panel ?? getPanelData(uid).find(item => item.id === id))
     if (stamp) {
       metrics.delete(key)
       if (metrics.size >= 5000) metrics.delete(metrics.keys().next().value!)
@@ -153,11 +153,11 @@ function rankTheme(rows: Entry[]) {
   }
 }
 
-export async function getPanelRank(e: EventType, id: number, page: number) {
-  const config = settings.getConfig('rank')
-  if (!e.group_id || e.isPrivate || !isRankEnabled(config)) return
+async function roster(e: EventType) {
+  const players: { uid: string, player: Player }[] = []
+  if (!e.group_id || e.isPrivate || !isRankEnabled()) return players
   const records: Record<string, string> = await redis.hGetAll(rosterKey(e.group_id))
-  if (!Object.keys(records).length) return
+  if (!Object.keys(records).length) return players
   const members = await currentMembers(e)
   const uids = Object.keys(records).filter(uid => /^\d+$/.test(uid))
   const hidden = new Set<string>()
@@ -167,15 +167,79 @@ export async function getPanelRank(e: EventType, id: number, page: number) {
     part.forEach((uid, index) => { if (flags[index]) hidden.add(uid) })
   }
   await damageReady
-  const rows: Entry[] = []
-  let readCount = 0
   for (const [uid, record] of Object.entries(records)) {
     if (!/^\d+$/.test(uid) || hidden.has(uid)) continue
     try {
       const player: Player = JSON.parse(record)
       if (!player.user || !player.nickname || (members && !members.has(String(player.user)))) continue
       player.user = members?.get(String(player.user)) ?? player.user
-      // 面板按 UID 整文件同步读取，大群分批让出事件循环。
+      players.push({ uid, player })
+    } catch (err) {
+      logger.warn('[ZZZ-Plugin] 跳过异常的角色排名数据', err)
+    }
+  }
+  return players
+}
+
+// 个人汇总和单角色榜共用排序，同分时按 UID 确定顺序。
+function order(a: Entry, b: Entry) {
+  return (b.damage?.value ?? -1) - (a.damage?.value ?? -1) || b.score - a.score || a.uid.localeCompare(b.uid)
+}
+
+export async function myPanelRanks(e: EventType) {
+  const players = await roster(e)
+  const isMine = (player: Player) => String(player.user) === String(e.user_id)
+  // 先读自己的面板确定查询范围，再按 UID 读一次文件，避免每个角色重新查群成员和读取整份面板。
+  players.sort((a, b) => Number(isMine(b.player)) - Number(isMine(a.player)))
+  const groups = new Map<number, Entry[]>()
+  let work = 0
+  for (const { uid, player } of players) {
+    const mine = isMine(player)
+    if (!mine && !groups.size) break
+    let stamp
+    let data
+    try {
+      stamp = panelRevision(uid)
+      data = getPanelData(uid)
+    } catch (err) {
+      logger.warn('[ZZZ-Plugin] 跳过不可读的面板文件', err)
+      continue
+    }
+    if (!Array.isArray(data)) continue
+    for (const raw of data) {
+      if (!raw?.id || (!mine && !groups.has(raw.id))) continue
+      if (++work % 16 === 0) await setImmediate()
+      try {
+        const entry = rankEntry(raw.id, uid, player, stamp, raw)
+        if (!entry) continue
+        const rows = groups.get(raw.id) ?? []
+        rows.push(entry)
+        groups.set(raw.id, rows)
+      } catch (err) {
+        logger.warn('[ZZZ-Plugin] 跳过异常角色面板', err)
+      }
+    }
+  }
+  const result = [...groups].map(([id, rows]) => {
+    rows.sort(order)
+    const index = rows.findIndex(isMine)
+    const entry = rows[index]
+    const value = rows[0].damage ? entry.damage?.value.toFixed(0) ?? '—' : entry.score.toFixed(2)
+    return {
+      id, name: char.idToName(id, false) || String(id), position: index + 1, total: rows.length,
+      metric: rows[0].damage ? '伤害' : '盘分', value, score: entry.score.toFixed(2)
+    }
+  }).sort((a, b) => a.position - b.position || b.total - a.total || a.id - b.id)
+  return Promise.all(result.map(async row => ({ ...row, icon: await optionalImage(getSquareAvatar(row.id)) })))
+}
+
+export async function getPanelRank(e: EventType, id: number, page: number) {
+  const config = settings.getConfig('rank')
+  const players = await roster(e)
+  const rows: Entry[] = []
+  let readCount = 0
+  for (const { uid, player } of players) {
+    try {
       if (++readCount % 8 === 0) await setImmediate()
       const entry = rankEntry(id, uid, player)
       if (entry) rows.push(entry)
@@ -184,10 +248,7 @@ export async function getPanelRank(e: EventType, id: number, page: number) {
     }
   }
   if (!rows.length) return
-
-  // 全榜只使用一种主指标。个别主技能不可用时排在有伤害的记录之后，绝不将盘分与伤害直接比较。
-  rows.sort((a, b) => (b.damage?.value ?? -1) - (a.damage?.value ?? -1)
-    || b.score - a.score || a.uid.localeCompare(b.uid))
+  rows.sort(order)
   const best = rows[0]
   const fullName = char.idToName(id)
   const top = best.damage?.value ?? best.score

@@ -85,6 +85,7 @@ const sections: HelpSection[] = [
     id: 5, title: '群内排名', aliases: ['排名', '群排名'], icon: 'AuricInk',
     tip: '本人在本群更新一次面板后，该 UID 已保存的所有角色均可上榜。',
     items: [
+      { command: '我的排名', description: '汇总自己在本群的角色榜和活动榜名次' },
       { command: '雅排名', label: '角色榜', description: '按主伤害排名，无伤害计算时按驱动盘总分', hint: '发送 %星见雅排名2 查看第 2 页' },
       { command: '深渊排名', label: '式舆榜', description: '式舆防卫战排名，也可用 %防卫战排名' },
       { command: '危局排名', label: '强袭榜', description: '危局强袭战排名，也可用 %强袭战排名' },

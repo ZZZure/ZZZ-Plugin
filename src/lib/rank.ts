@@ -61,11 +61,18 @@ export async function currentMembers(e: EventType) {
   }
 }
 
+export async function activityContext(e: EventType, group: string | number) {
+  const [uid2qqs, members] = await Promise.all([getUid2QQsMapping(group), currentMembers(e)])
+  return { uid2qqs, members }
+}
+export type ActivityContext = Awaited<ReturnType<typeof activityContext>>
+
 export async function activityRecords<T extends { player: ZZZ.playerCard }>(
-  e: EventType, type: string, group: string | number, read: (uids: string[]) => T[]
+  e: EventType, type: string, group: string | number, read: (uids: string[]) => T[],
+  context?: ActivityContext
 ) {
-  const [registered, uid2qqs, members] = await Promise.all([
-    getUsersInGroupRank(type, group), getUid2QQsMapping(group), currentMembers(e)
+  const [registered, { uid2qqs, members }] = await Promise.all([
+    getUsersInGroupRank(type, group), context ?? activityContext(e, group)
   ])
   const owners = new Map<string, EventType['user_id']>()
   for (const uid of registered) {

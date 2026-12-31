@@ -1,0 +1,42 @@
+@use '../common/style/guide' as *;
+body { width: 1000px; }
+.subtitle span { max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.summary {
+  display: flex; gap: 12px; margin-top: 20px;
+  div {
+    flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 12px 25px;
+    border-radius: 15px; background: linear-gradient(110deg, #35383e, $panel); font-size: 22px;
+    b { color: $mint; font-size: 43px; }
+    &:last-child { color: $ink; background: $lime; b { color: inherit; } }
+  }
+}
+.events, .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.event, article, .empty {
+  display: flex; align-items: center; border-radius: 16px; gap: 14px;
+  background: $panel; color: $muted; font-size: 19px; padding: 11px;
+  h3 { color: $paper; font-size: 25px; }
+}
+.empty { padding: 20px; }
+.place {
+  white-space: nowrap;
+  b { color: $paper; font-size: 28px; }
+  &.pos1 b { color: #ffcf58; } &.pos2 b { color: #b8d6ff; } &.pos3 b { color: #ffa482; }
+}
+.event {
+  padding: 14px; font-size: 18px; text-wrap: balance;
+  .place { min-width: 81px; text-align: center; padding-right: 10px; border-right: 2px solid #ffffff20; }
+  h3 { margin-bottom: 6px; span { color: $mint; font-size: 18px; } }
+}
+.portrait {
+  flex: 0 0 78px; height: 78px; overflow: hidden; border-radius: 10px 10px 22px;
+  display: grid; place-items: center; background: linear-gradient(140deg, #667383, #20232c);
+  img { width: 100%; height: 100%; object-fit: contain; }
+  img + b { display: none; }
+}
+.info { flex: 1; padding-right: 6px; }
+.head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;
+  h3.small { font-size: 21px; }
+}
+.numbers b { color: $mint; font-size: 22px; }
+footer { color: $muted; margin-top: 18px; text-align: center; font-size: 19px; b { color: $mint; } }
