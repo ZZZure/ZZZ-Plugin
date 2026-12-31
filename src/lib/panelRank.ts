@@ -147,6 +147,8 @@ function rankMetrics(raw?: RawPanel) {
 }
 
 // 不缓存群成员、资格、头像或排序。只复用同一 UID 下未变化的角色计算结果。
+// 只缓存角色 ID，不保留整份面板。指标失效时再惰性读取一次本 UID 的文件。
+const roleIds = new Map<string, { stamp: string, ids: number[] }>()
 const metrics = new Map<string, { revision: string, expires: number, data: ReturnType<typeof rankMetrics> }>()
 export function rankCacheSize() {
   const now = Date.now()
@@ -154,9 +156,10 @@ export function rankCacheSize() {
 }
 export function clearRankCache() {
   metrics.clear()
+  roleIds.clear()
 }
 
-function rankEntry(id: number, uid: string, player: Player, stamp = panelRevision(uid), panel?: RawPanel) {
+function rankEntry(id: number, uid: string, player: Player, stamp = panelRevision(uid), load?: () => RawPanel | undefined) {
   const revision = stamp + ':' + damageRevision
   const key = uid + ':' + id
   const cached = metrics.get(key)
@@ -165,7 +168,7 @@ function rankEntry(id: number, uid: string, player: Player, stamp = panelRevisio
   if (stamp && cached?.revision === revision && cached.expires > now) {
     data = cached.data
   } else {
-    data = rankMetrics(panel ?? getPanelData(uid).find(item => item.id === id))
+    data = rankMetrics(load ? load() : getPanelData(uid).find(item => item.id === id))
     if (stamp) {
       metrics.delete(key)
       if (metrics.size >= 5000) metrics.delete(metrics.keys().next().value!)
@@ -229,24 +232,33 @@ export async function myPanelRanks(e: EventType) {
     const mine = isMine(player)
     if (!mine && !groups.size) break
     let stamp
-    let data
+    let ids: number[]
+    let panels: Map<number, RawPanel> | undefined
+    const load = () => panels ??= new Map(getPanelData(uid).filter(p => p?.id).map(p => [p.id, p]))
     try {
       stamp = panelRevision(uid)
-      data = getPanelData(uid)
+      const known = roleIds.get(uid)
+      if (stamp && known?.stamp === stamp) ids = known.ids
+      else {
+        ids = [...load().keys()]
+        if (stamp) {
+          if (roleIds.size >= 1000) roleIds.delete(roleIds.keys().next().value!)
+          roleIds.set(uid, { stamp, ids })
+        }
+      }
     } catch (err) {
       logger.warn('[ZZZ-Plugin] 跳过不可读的面板文件', err)
       continue
     }
-    if (!Array.isArray(data)) continue
-    for (const raw of data) {
-      if (!raw?.id || (!mine && !groups.has(raw.id))) continue
+    for (const id of ids) {
+      if (!mine && !groups.has(id)) continue
       if (++work % 16 === 0) await setImmediate()
       try {
-        const entry = rankEntry(raw.id, uid, player, stamp, raw)
+        const entry = rankEntry(id, uid, player, stamp, () => load().get(id))
         if (!entry) continue
-        const rows = groups.get(raw.id) ?? []
+        const rows = groups.get(id) ?? []
         rows.push(entry)
-        groups.set(raw.id, rows)
+        groups.set(id, rows)
       } catch (err) {
         logger.warn('[ZZZ-Plugin] 跳过异常角色面板', err)
       }

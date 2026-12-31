@@ -32,9 +32,12 @@ async function ranking(options = {}) {
     setTimeout: options.setTimeout ?? setTimeout, clearTimeout,
     logger: { warn() {}, debug() {} },
     redis: {
-      keys: async pattern => {
+      async *scanIterator({ MATCH: pattern }) {
         rankQueries.push(pattern)
-        return [...switches.keys()].filter(key => key.startsWith(pattern.slice(0, -1)))
+        const re = new RegExp('^' + pattern.replaceAll('*', '.*') + '$')
+        const keys = [...switches.keys()].filter(key => re.test(key))
+        yield keys
+        if (keys.length) yield keys[0]
       },
       del: async keys => [keys].flat().forEach(key => { switches.delete(key); hashes.delete(key) }),
       mGet: async keys => keys.map(key => switches.get(key)),
@@ -943,4 +946,20 @@ test('更新摘要独立比较盘分与同技能期望，首次收录不参加�
   assert.equal(result.score.name, '雅')
   assert.equal(result.damage.gain, 30)
   assert.deepEqual([...result.added], ['丙'])
+})
+
+test('我的排名每次汇总只扫描一次活动榜，面板未变时跳过整份文件读取', async () => {
+  let stamp = 'rev1'
+  const { command, event, registerPanelRank, rankQueries, panels, reads } = await ranking({ panelRevision: () => stamp })
+  panels.set('10000001', [panel(220)])
+  await registerPanelRank(event, '10000001')
+  for (let i = 0; i < 2; i++) {
+    rankQueries.length = 0
+    await command('#zzz我的排名')
+    assert.equal(rankQueries.filter(q => q.includes('*')).length, 1)
+  }
+  assert.equal(reads.length, 1)
+  stamp = 'rev2'
+  await command('#zzz我的排名')
+  assert.equal(reads.length, 2)
 })

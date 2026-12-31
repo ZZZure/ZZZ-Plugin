@@ -43,8 +43,24 @@ export async function isUserRankAllowed(rank_type: string, uid: string, group_id
   return (await redis.get(`ZZZ:RANK:HIDDEN:${rank_type}:${group_id}:${uid}`)) ? 0 : DEFAULT_RANK_ALLOWED
 }
 
+// node-redis 4 逐键返回，5 按批返回。SCAN 可能在翻页时返回重复项。
+async function scanKeys(pattern: string) {
+  const keys = new Set<string>()
+  for await (const batch of redis.scanIterator({ MATCH: pattern, COUNT: 256 })) {
+    for (const key of Array.isArray(batch) ? batch : [batch]) keys.add(String(key))
+  }
+  return [...keys]
+}
+
+async function* batches(keys: string[]) {
+  for (let i = 0; i < keys.length; i += 200) {
+    const part = keys.slice(i, i + 200)
+    yield { keys: part, values: await redis.mGet(part) }
+  }
+}
+
 export async function getUsersInGroupRank(rank_type: string, group_id: string | number): Promise<string[]> {
-  const users = await redis.keys(`ZZZ:RANK:${rank_type}:${group_id}:*`)
+  const users = await scanKeys(`ZZZ:RANK:${rank_type}:${group_id}:*`)
   return users
     .map((user: string) => user.split(':')[4])
     .filter((uid: string) => /^(?:10|13|15|17)?\d{8}$/.test(uid))
@@ -62,11 +78,34 @@ export async function currentMembers(e: EventType) {
 }
 
 export async function activityContext(e: EventType, group: string | number) {
-  const [uid2qqs, members, owners] = await Promise.all([
-    getUid2QQsMapping(group), currentMembers(e), redis.hGetAll(`ZZZ:RANK:OWNER:${group}`)
+  const [keys, members, owners] = await Promise.all([
+    scanKeys(`ZZZ:RANK:*:${group}:*`), currentMembers(e), redis.hGetAll(`ZZZ:RANK:OWNER:${group}`)
   ])
+  const uid2qqs: Record<string, string[]> = {}
+  const registered = new Map<string, string[]>()
+  for (const key of keys) {
+    const [, , type, gid, uid, qq] = key.split(':')
+    if (gid !== String(group) || !/^(?:10|13|15|17)?\d{8}$/.test(uid)) continue
+    if (type === 'UID2QQS' && qq) (uid2qqs[uid] ??= []).push(qq)
+    else if (ALL_RANK_TYPES.includes(type) && !qq) {
+      const users = registered.get(type) ?? []
+      users.push(uid)
+      registered.set(type, users)
+    }
+  }
   for (const [uid, owner] of Object.entries(owners)) uid2qqs[uid] = [String(owner)]
-  return { uid2qqs, members }
+  return { uid2qqs, members, registered, visible: new Map<string, Promise<string[]>>() }
+}
+
+async function visibleUsers(type: string, group: string | number, uids: string[]) {
+  const keys = uids.flatMap(uid => [`ZZZ:RANK:${type}:${group}:${uid}`, `ZZZ:RANK:HIDDEN:${type}:${group}:${uid}`])
+  const visible: string[] = []
+  for await (const part of batches(keys)) {
+    for (let i = 0; i < part.keys.length; i += 2) {
+      if (String(part.values[i]) === '1' && !part.values[i + 1]) visible.push(part.keys[i].split(':')[4])
+    }
+  }
+  return visible
 }
 export type ActivityContext = Awaited<ReturnType<typeof activityContext>>
 
@@ -74,20 +113,19 @@ export async function activityRecords<T extends { player: ZZZ.playerCard }>(
   e: EventType, type: string, group: string | number, read: (uids: string[]) => T[],
   context?: ActivityContext
 ) {
-  const [registered, { uid2qqs, members }] = await Promise.all([
-    getUsersInGroupRank(type, group), context ?? activityContext(e, group)
-  ])
+  const { registered, visible, uid2qqs, members } = context ?? await activityContext(e, group)
+  if (!visible.has(type)) visible.set(type, visibleUsers(type, group, registered.get(type) ?? []))
   const owners = new Map<string, EventType['user_id']>()
-  for (const uid of registered) {
+  for (const uid of await visible.get(type)!) {
     const users = (uid2qqs[uid] || []).filter(qq => !members || members.has(qq))
     // 旧数据可能有多个关联，选择固定归属，不能因查榜人不同而改变。
     const user = users.sort()[0]
     if (user) {
-      if (!await isUserRankAllowed(type, uid, group)) continue
       const id = members?.get(user) ?? (user === String(e.user_id) ? e.user_id : user)
       owners.set(uid, id as EventType['user_id'])
-    } else if (members) {
+    } else if (members && uid2qqs[uid]) {
       // 只有拿到群成员列表时，才能确认已离群并清理记录。
+      delete uid2qqs[uid]
       await removeUidAllRecord(group, uid)
     }
   }
@@ -97,11 +135,12 @@ export async function activityRecords<T extends { player: ZZZ.playerCard }>(
 
 export async function removeGroupRank(rank_type: string, group_id: string | number) {
   const users = await getUsersInGroupRank(rank_type, group_id)
-  for (const uid of users) {
-    const key = `ZZZ:RANK:${rank_type}:${group_id}:${uid}`
+  const keys = users.map(uid => `ZZZ:RANK:${rank_type}:${group_id}:${uid}`)
+  for await (const part of batches(keys)) {
     // 兼容旧版直接存放在报名键里的隐藏状态。
-    if (await redis.get(key) == '0') await redis.set(`ZZZ:RANK:HIDDEN:${rank_type}:${group_id}:${uid}`, '1')
-    await redis.del(key)
+    await Promise.all(part.keys.map((key, i) => String(part.values[i]) === '0'
+      ? redis.set(key.replace('ZZZ:RANK:', 'ZZZ:RANK:HIDDEN:'), '1') : undefined))
+    await redis.del(part.keys)
   }
 }
 
@@ -115,7 +154,7 @@ export async function setUidAndQQ(group_id: string | number, uid: string, qq: st
 
 export async function removeUidFromUid2QQ(group_id: string | number, uid: string) {
   await redis.hDel(`ZZZ:RANK:OWNER:${group_id}`, uid)
-  const keys = await redis.keys(`ZZZ:RANK:UID2QQS:${group_id}:${uid}:*`)
+  const keys = await scanKeys(`ZZZ:RANK:UID2QQS:${group_id}:${uid}:*`)
   if (keys.length > 0) {
     await redis.del(keys)
   }
@@ -133,35 +172,13 @@ export const ALL_RANK_TYPES = [
 ]
 
 export async function removeUidAllRecord(group_id: string | number, uid: string) {
-  for (const rank_type of ALL_RANK_TYPES) {
-    await removeUserRankRecord(rank_type, group_id, uid)
-  }
+  await redis.del(ALL_RANK_TYPES.map(type => `ZZZ:RANK:${type}:${group_id}:${uid}`))
   await removeUidFromUid2QQ(group_id, uid)
-}
-
-export async function getUid2QQsMapping(group_id: string | number): Promise<Record<string, string[]>> {
-  const keys = await redis.keys(`ZZZ:RANK:UID2QQS:${group_id}:*`)
-  const uid2qqs: Record<string, string[]> = {}
-  for (const key of keys) {
-    const keys_part = key.split(':')
-    if (keys_part.length !== 6) {
-      await redis.del(key)
-      continue
-    }
-    const uid = keys_part[4]
-    const qq = keys_part[5]
-    if (uid in uid2qqs) {
-      uid2qqs[uid].push(qq)
-    } else {
-      uid2qqs[uid] = [qq]
-    }
-  }
-  return uid2qqs
 }
 
 export async function removeUid2QQsMapping(group_id: string | number) {
   await redis.del(`ZZZ:RANK:OWNER:${group_id}`)
-  const keys = await redis.keys(`ZZZ:RANK:UID2QQS:${group_id}:*`)
+  const keys = await scanKeys(`ZZZ:RANK:UID2QQS:${group_id}:*`)
   if (keys.length > 0) {
     await redis.del(keys)
   }
