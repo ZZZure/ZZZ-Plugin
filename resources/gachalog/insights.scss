@@ -24,3 +24,26 @@ section, .totals > div { background: $panel; border-radius: 16px; overflow: hidd
 }
 p, footer { color: $muted; text-align: center; padding: 18px; font-size: 20px; }
 p { color: #ffce73; }
+
+.totals.agent {
+  grid-template-columns: repeat(4, 1fr);
+  b { font-size: 34px; }
+  > div:nth-child(2) b { color: #ff8878; }
+}
+.row {
+  .index { font: 23px zzz; color: $lime; }
+  &.numbered { grid-template-columns: 8% 29% 17% 14% 15% 17%; }
+  &.numbered, &.route { > :nth-child(2) { text-align: left; } }
+}
+.row.route {
+  grid-template-columns: 8% 23% 55% 14%;
+  padding-block: 17px;
+  > :nth-child(3) { text-align: center; }
+  .path { display: grid; grid-template-columns: 1fr 38px 1fr; align-items: center; font-size: 21px; }
+  .path span { border-radius: 9px; padding: 8px 4px; background: #ffffff09; }
+  .path span:last-child { color: $paper; }
+  .path i { color: $muted; font-style: normal; }
+  .path .direct { color: $mint; background: #63edc00e; }
+  .lost { color: #ff8878; }
+  .path .lost { background: #ff88780e; }
+}

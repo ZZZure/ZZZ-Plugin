@@ -21,6 +21,37 @@
   </section>
   <footer>仅明细的频段可能缺少早期记录　·　%更新抽卡记录 同步数据</footer>
   {{else}}
+  {{if summary}}
+  <div class="totals agent">
+    <div>限定 UP<b>{{up}} 次</b></div>
+    <div>中途歪了<b>{{if summary.unknown}}≥{{/if}}{{summary.lost}} 次</b></div>
+    <div>累计投入 · 含歪<b>{{if summary.partial}}≥{{/if}}{{summary.total}} 抽</b></div>
+    <div>平均每 UP<b>{{if summary.partial}}≥{{/if}}{{summary.avg}} 抽</b></div>
+  </div>
+  <div class="guide"><h2>获得记录 · {{count}} 次</h2>仅合并同频段紧邻目标 UP 的上一枚非 UP</div>
+  <section>
+    <div class="row route labels"><span>序号</span><span>时间 / 频段</span><span>本次出金过程</span><span>合计</span></div>
+    {{each rows row}}
+    <div class="row route">
+      <span class="index">#{{row.number}}</span>
+      <div>{{row.pool}}<small>{{row.time}}</small></div>
+      {{if row.run}}
+      <div class="path">
+        {{if row.run.lost}}
+        <span class="lost">歪 · {{row.run.lost}}　{{if row.run.partial}}≥{{/if}}{{row.run.extra}} 抽</span>
+        {{else if row.run.unknown}}<span>上次出金未知</span>
+        {{else}}<span class="direct">没歪</span>{{/if}}
+        <i>→</i><span>{{row.name}}　{{if row.run.unknown}}≥{{/if}}{{row.run.pulls}} 抽</span>
+      </div>
+      <b class="{{row.run.lost ? 'lost' : 'good'}}">{{if row.run.partial}}≥{{/if}}{{row.run.total}} 抽</b>
+      {{else}}
+      <div>{{row.name}}　{{row.result === '非 UP' ? '非 UP' : '常驻'}} · 不计入 UP 投入</div><b>{{row.interval}}</b>
+      {{/if}}
+    </div>
+    {{/each}}
+  </section>
+  {{if summary.partial}}<p>部分频段缺少早期明细，≥ 表示已知下限。无法判断的首金不计入歪的次数。</p>{{/if}}
+  {{else}}
   <div class="totals">
     <div>{{unit}}<b>{{if partial}}≥{{/if}}{{count}}</b></div><div>出 S<b>{{gold}}</b></div><div>限定 UP<b>{{up}}</b></div>
   </div>
@@ -31,10 +62,11 @@
   {{/if}}
   <div class="guide"><h2>{{pools.length ? '出 S 记录' : '获得记录'}}</h2>出 S 间隔沿用完整历史，未知不计</div>
   <section>
-    <div class="row labels"><span>名称 / 时间</span><span>频段</span><span>稀有度</span><span>结果</span><span>出 S 间隔</span></div>
-    {{each rows item}}<div class="row"><div><b>{{item.name}}</b><small>{{item.time}}</small></div><b>{{item.pool}}</b><b class="gold">{{item.rank}}</b><b>{{item.result}}</b><b class="good">{{item.interval}}</b></div>{{/each}}
+    <div class="row labels {{if !pools.length}}numbered{{/if}}">{{if !pools.length}}<span>序号</span>{{/if}}<span>名称 / 时间</span><span>频段</span><span>稀有度</span><span>结果</span><span>出 S 间隔</span></div>
+    {{each rows item}}<div class="row {{if item.number}}numbered{{/if}}">{{if item.number}}<span class="index">#{{item.number}}</span>{{/if}}<div><b>{{item.name}}</b><small>{{item.time}}</small></div><b>{{item.pool}}</b><b class="gold">{{item.rank}}</b><b>{{item.result}}</b><b class="good">{{item.interval}}</b></div>{{/each}}
     {{if !rows.length}}<p>所选档期内暂无 S 级记录</p>{{/if}}
   </section>
+  {{/if}}
   <footer>%抽卡记录　查看总览　　 %抽卡分析　月度统计　　 %抽卡数据状态　数据覆盖</footer>
   {{/if}}
 </main>

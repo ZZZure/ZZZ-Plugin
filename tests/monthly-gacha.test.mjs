@@ -69,3 +69,44 @@ test('跨年大保底、同池同秒十连、代理人和版本筛选复用同�
   assert.match(versionRecords('2.6', [period], report, records, history), /尚未收录/)
   assert.equal(dataStatus(report, records, history)[0].status, '部分')
 })
+
+test('先按同频段连续出金配对，首个目标 UP 也合并上一金，不跨池或跨其他 UP', () => {
+  const hit = (name, count, sort, up = true) => ({
+    up, count, sort,
+    item: { name, item_id: name === '雅' ? '1091' : '1', item_type: '代理人', time: '2026-01-01 00:00:00' }
+  })
+  const history = {
+    独家频段: {
+      count: 202, pity: 0, hits: [
+        hit('丽娜', 50, 50, false), hit('雅', 20, 70), hit('雅', 12, 82),
+        hit('珂蕾妲', 70, 152, false), hit('安比', 35, 187), hit('雅', 15, 202)
+      ]
+    },
+    独家重映: { count: 75, pity: 0, hits: [hit('猫又', 75, 75, false)] },
+    常驻频段: { count: 55, pity: 0, hits: [{
+      ...hit('雅', 55, 55, false), item: { ...hit('雅', 55, 55, false).item, time: '2026-01-02 00:00:00' }
+    }] }
+  }
+  const report = buildGachaReport('全部抽卡记录', null, Date.now(), history)
+  const data = agentRecords(1091, '雅', report, null, history)
+  assert.equal(data.count, 4)
+  assert.equal(data.up, 3)
+  assert.deepEqual(data.summary, { total: 97, avg: '32.3', lost: 1, unknown: 0, partial: false })
+  assert.deepEqual(data.rows.map(row => [row.number, row.run?.total]), [[4, undefined], [3, 15], [2, 12], [1, 70]])
+  assert.equal(data.rows.at(-1).run.lost, '丽娜')
+})
+
+test('仅有逐抽片段时，首金不武断判定没歪，已知歪的间隔按下限统计', () => {
+  const item = { name: '雅', item_type: '代理人', item_id: '1091', rank_type: '4', time: '2025-01-01 00:00:00' }
+  const analyze = pulls => {
+    const records = { 独家频段: pulls }
+    const report = buildGachaReport('全部抽卡记录', records)
+    return agentRecords(1091, '雅', report, records, {})
+  }
+  const first = analyze([item])
+  assert.equal(first.summary.unknown, 1)
+  assert.equal(first.summary.partial, true)
+  const next = analyze([item, { ...item, name: '丽娜', item_id: '1' }, { ...item, rank_type: '2', item_id: '2' }])
+  assert.deepEqual(next.summary, { total: 3, avg: '3.0', lost: 1, unknown: 0, partial: true })
+  assert.equal(next.rows[0].run.extra, 2)
+})

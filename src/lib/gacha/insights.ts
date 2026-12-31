@@ -8,12 +8,25 @@ type Pool = GachaReport['pools'][number]
 
 /** 带时间的 S 级来自合并后的出金序列，其余仅取逐抽明细。 */
 function dated(pool: Pool, records: Records, history: GachaHistory) {
-  const gold = pool.hits.map((hit, i) => ({
-    item: hit.item, rank: 'S', pool: pool.name, up: hit.up, limited: pool.limited,
-    interval: history[pool.name] || i + 1 < pool.hits.length ? hit.count : undefined
-  }))
+  // 合并后的出金序列按累计抽数倒序排列。先找同频段的上一金，再按角色筛选，
+  // 避免漏掉首个目标 UP 前的歪，也避免把其他 UP 之前的非 UP 归到本次。
+  const official = history[pool.name]
+  const gold = pool.hits.map((hit, i) => {
+    const prev = pool.hits[i + 1]
+    const known = !!official || !!prev
+    const lost = prev && !prev.up ? prev : undefined
+    const run = pool.limited && hit.up ? {
+      pulls: hit.count, lost: lost?.item.name, extra: lost?.count ?? 0,
+      total: hit.count + (lost?.count ?? 0),
+      unknown: !known, partial: !known || (!!lost && !official && !pool.hits[i + 2])
+    } : undefined
+    return {
+      item: hit.item, rank: 'S', pool: pool.name, up: hit.up, limited: pool.limited,
+      interval: known ? hit.count : undefined, run
+    }
+  })
   const rest = (records?.[pool.name] ?? []).filter(p => p.rank_type !== '4').map(item => ({
-    item, rank: item.rank_type === '3' ? 'A' : 'B', pool: pool.name, up: false, limited: false, interval: undefined
+    item, rank: item.rank_type === '3' ? 'A' : 'B', pool: pool.name, up: false, limited: false, interval: undefined, run: undefined
   }))
   return [...gold, ...rest]
 }
@@ -65,7 +78,7 @@ function hitRows(items: ReturnType<typeof dated>) {
   return items.sort((a, b) => b.item.time.localeCompare(a.item.time)).map(row => ({
     name: row.item.name, time: row.item.time, pool: row.pool, rank: row.rank,
     result: row.up ? 'UP' : row.limited ? '非 UP' : '—',
-    interval: row.interval ? row.interval + ' 抽' : '—'
+    run: row.run, interval: row.interval ? row.interval + ' 抽' : '—'
   }))
 }
 
@@ -73,9 +86,17 @@ export function agentRecords(id: number, name: string, report: GachaReport, reco
   const items = report.pools.flatMap(p => dated(p, records, history)).filter(row =>
     row.item.item_type === '代理人' && Number(row.item.item_id) === id)
   const partial = !report.complete && !items.some(row => row.rank === 'S')
+  // 保留原来的时间倒序，同秒沿用池内出金顺序。序号仅统计目标角色，从最早一次开始。
+  const rows = hitRows(items).map((row, index) => ({ ...row, number: items.length - index }))
+  const runs = items.flatMap(item => item.run ? [item.run] : [])
+  const total = runs.reduce((sum, run) => sum + run.total, 0)
+  const summary = runs.length ? {
+    total, avg: (total / runs.length).toFixed(1), lost: runs.filter(run => run.lost).length,
+    unknown: runs.filter(run => run.unknown).length, partial: runs.some(run => run.partial)
+  } : undefined
   return {
-    title: name, count: items.length, gold: items.filter(x => x.rank === 'S').length, up: items.filter(x => x.up).length,
-    rows: hitRows(items), partial, caption: '全部频段 · 历次获得', unit: '获得次数', pools: []
+    summary, title: name, count: items.length, gold: items.filter(x => x.rank === 'S').length, up: items.filter(x => x.up).length,
+    rows, partial, caption: '全部频段 · 历次获得', unit: '获得次数', pools: []
   }
 }
 

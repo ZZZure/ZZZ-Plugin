@@ -223,7 +223,8 @@ export class GachaLog extends ZZZPlugin {
       if (typeof data === 'string') return this.reply(data)
       if (!data.count) return this.reply(data.title + ' 暂无已收录的抽卡记录')
       return this.render('gachalog/insights.html', {
-        ...common, ...data, color: agent ? agentColor(agent) : undefined
+        ...common, ...data, saveId: common.saveId + '-' + (agent || version),
+        color: agent ? agentColor(agent) : undefined
       }, options)
     }
     const match = message.match(/(?:20)?(\d{2})(?:[-年](\d{1,2}))?/)
