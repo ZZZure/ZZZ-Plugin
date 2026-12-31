@@ -12,6 +12,8 @@ article {
   b { color: $paper; font-size: 24px; }
   small { display: block; margin-top: 4px; font-size: 18px; }
   section { padding-right: 12px; overflow-wrap: anywhere; }
+  section b span { display: inline-block; }
+  section b.compact { font-size: 20px; }
   section div + div { margin-top: 8px; }
   section:last-child b { color: #ffcb79; }
 }

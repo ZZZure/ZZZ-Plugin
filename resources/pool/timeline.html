@@ -8,7 +8,7 @@
   {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" onerror="this.remove()">{{/if}}
 </header>
 <main>
-  <div class="guide"><h2>历期调频</h2>按开池时间倒序　<b>%3.4卡池</b> 查看单期</div>
+  <div class="guide"><h2>历期调频</h2><span>按开池时间倒序　<b>%{{rows[0].version.replace(/上半|下半/, '')}}卡池</b> 查看单期</span></div>
   <div class="head"><span>版本 / 档期</span><span>代理人</span><span>音擎</span></div>
   {{each rows row}}
   <article class="{{row.state === '进行中' ? 'now' : ''}}">
@@ -17,7 +17,7 @@
     </div>
     {{each row.lines line}}
     <section>
-      {{each line pool}}<div><b>{{pool.s.join(' / ')}}</b>{{if pool.a.length}}<small>A　{{pool.a.join(' / ')}}</small>{{/if}}</div>{{/each}}
+      {{each line pool}}<div><b class="{{pool.s.join(' / ').length > 14 ? 'compact' : ''}}">{{each pool.s name index}}{{if index}} / {{/if}}<span>{{name}}</span>{{/each}}</b>{{if pool.a.length}}<small>A　{{pool.a.join(' / ')}}</small>{{/if}}</div>{{/each}}
       {{if !line.length}}—{{/if}}
     </section>
     {{/each}}
