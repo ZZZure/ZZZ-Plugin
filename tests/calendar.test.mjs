@@ -97,9 +97,15 @@ test('日历共用并发请求，缺图不丢活动，刷新失败仅回退本�
     } }
   }
   const app = new vm.SourceTextModule(readFileSync(new URL('../dist/apps/calendar.js', import.meta.url), 'utf8'), { context })
-  await app.link(key => new vm.SyntheticModule(Object.keys(deps[key]), function () {
-    for (const [name, value] of Object.entries(deps[key])) this.setExport(name, value)
-  }, { context }))
+  deps['./calendar.js'] = deps['../lib/calendar.js']
+  await app.link(key => {
+    if (['../lib/officialCalendar.js', '../lib/publicImages.js'].includes(key)) {
+      return new vm.SourceTextModule(readFileSync(new URL('../dist/lib/' + key.split('/').pop(), import.meta.url), 'utf8'), { context })
+    }
+    return new vm.SyntheticModule(Object.keys(deps[key]), function () {
+      for (const [name, value] of Object.entries(deps[key])) this.setExport(name, value)
+    }, { context })
+  })
   await app.evaluate()
   const send = () => new app.namespace.Calendar().calendar()
   const [page, second] = await Promise.all([send(), send()])
@@ -112,6 +118,9 @@ test('日历共用并发请求，缺图不丢活动，刷新失败仅回退本�
   assert.equal(requests, 1)
   now = 610000
   assert.equal((await send()).stale, true)
+  now += 1000
+  assert.equal((await send()).stale, true)
+  assert.equal(requests, 2)
   now = (end - Number(data.cur_time)) * 1000
   assert.match(await send(), /暂时无法获取/)
 })
