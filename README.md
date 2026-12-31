@@ -55,6 +55,10 @@ git clone --depth=1 https://gitee.com/bietiaop/ZZZ-Plugin.git ./plugins/ZZZ-Plug
 - [卡池表](resources/map/PoolHistory.json) 由插件维护，历史日期和 UP 名单参考 [绝区零 BWIKI 往期调频](https://wiki.biligame.com/zzz/往期调频) 和官方调频数据。查询时优先使用本地表，按需补充国服抽卡同步时缓存的公开频段信息和官方日历。日历只提供部分角色和时间，跨版本的结束时间可能不完整。用户查询时无需访问 BWIKI。
 - 维护卡池时每个频段写一行，填写版本 `version`（可带上半或下半）、频段 `kind`、北京时间 `start` 和 `end`（精确到秒）、S 级与 A 级 UP 名单 `s` 和 `a`。同期开启但结束时间不同的频段分开填写，未核实的 A 级名单留空数组。构建后运行 `node --test tests/pool-history.test.mjs` 校验。
 
+## 代理人主题色
+
+- [主题色表](resources/map/PanelColors.json) 按代理人 ID 和皮肤 ID 保存，键 `0` 代表原皮。优先使用对应皮肤的颜色，缺失时依次尝试面板色、原皮色和页面默认色。维护者可在插件目录运行 `node scripts/collect-panel-colors.mjs <面板目录>` 增量提取，支持多个目录。脚本只导出 ID 和色值，同一批次出现冲突时会中止写入。
+
 ## 群排名设置
 
 以下指令仅机器人主人可用。锅巴的「群排名设置」也可调整总开关和角色排名每页条数。

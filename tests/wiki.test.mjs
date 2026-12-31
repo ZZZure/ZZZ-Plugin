@@ -103,12 +103,12 @@ test('天赋按代理人 ID 取色，未绑定和缺色都能查询，只加载�
   assert.equal(data.agent.elementIcon, 'Frost')
   assert.deepEqual(assets, [1091])
   assert.deepEqual(Array.from(data.sections, s => s.level), [12, 12, 12, 12, 12, 6])
-  assert.equal((await run('天赋')).data.agent.theme, undefined)
+  assert.equal((await run('天赋')).data.agent.theme.base, '#05777a')
   assert.deepEqual(reads, ['10000001'])
   const offline = { getUid() { throw Error('未初始化') } }
-  assert.equal((await run('天赋', offline)).data.agent.theme, undefined)
+  assert.equal((await run('天赋', offline)).data.agent.theme.base, '#05777a')
   panels[1].vertical_painting_color = 'invalid'
-  assert.equal((await run('技能', user)).data.agent.theme, undefined)
+  assert.equal((await run('技能', user)).data.agent.theme.base, '#05777a')
 })
 
 test('影画别名、主题色与满影图下载失败时的头像回退', async () => {
@@ -122,7 +122,7 @@ test('影画别名、主题色与满影图下载失败时的头像回退', async
   for (const alias of ['意象', '影画', '命座']) {
     const result = await run(alias)
     assert.equal(result.file, 'cinema/index.html')
-    assert.equal(result.data.agent.theme, undefined)
+    assert.equal(result.data.agent.theme.base, '#05777a')
   }
   assert.deepEqual(reads, ['10000001'])
 })

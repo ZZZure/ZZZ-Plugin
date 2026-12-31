@@ -5,6 +5,7 @@ import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
 import { getMapData } from '../utils/file.js'
+import { agentColor } from '../lib/agentColor.js'
 import { getSmallSquareAvatar } from '../lib/download.js'
 import { getGachaIcon } from '../model/gacha.js'
 import { optionalImage } from '../lib/playerAvatar.js'
@@ -21,7 +22,7 @@ async function portrait(name: string, weapon: boolean) {
     : Object.keys(agents).find(id => agents[id].name === name)
   const icon = id && await optionalImage(getGachaIcon({ item_type: weapon ? '音擎' : '代理人', item_id: id })
     .then(image => image || (weapon ? null : getSmallSquareAvatar(id))))
-  const color = weapon ? '#9463da' : '#377e92'
+  const color = (!weapon && id && agentColor(id)) || (weapon ? '#9463da' : '#377e92')
   return { icon, color, initial: name.replace(/^「/, '').slice(0, 1) }
 }
 

@@ -1522,6 +1522,7 @@ export namespace MapJSON {
     EquipMainStats: EquipMainStats
     EquipScore: EquipScore
     PoolHistory: import('../lib/poolHistory.js').Banner[]
+    PanelColors: Record<string, Record<string, string>>
     PartnerId2Data: PartnerId2Data
     Property2Name: Property2Name
     SuitData: SuitData

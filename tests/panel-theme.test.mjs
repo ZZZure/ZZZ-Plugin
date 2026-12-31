@@ -41,3 +41,14 @@ test('scores and damage values stay readable on dark backgrounds without erasing
   assert.notEqual(panelTheme('#0000ff').accent, panelTheme('#ff0000').accent)
   assert.equal(panelTheme('#00ff00').accent, '#00ff00')
 })
+
+test('展柜、米游社及未绑定用户共用皮肤配色，未知皮肤允许使用实时颜色', async () => {
+  const { agentColor } = await import('../dist/lib/agentColor.js')
+  assert.equal(agentColor(1631), '#315fdd')
+  assert.equal(agentColor(1631, { skin_id: 0, vertical_painting_color: '#123456' }), '#315fdd')
+  assert.equal(agentColor(1641), '#d04624')
+  assert.equal(agentColor(1641, { skin_id: 3116412, vertical_painting_color: '#123456' }), '#315fdd')
+  assert.equal(agentColor(1561, { role_vertical_painting_url: 'role_vertical_painting_1561_3115611.png?v=2' }), '#6a8dff')
+  assert.equal(agentColor(1641, { skin_id: 99999, vertical_painting_color: '#123456' }), '#123456')
+  assert.equal(agentColor(9999, { vertical_painting_color: 'invalid' }), undefined)
+})

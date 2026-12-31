@@ -3,6 +3,7 @@ import { type Character, getCinemaImage } from '../model/nanoka/character.js'
 import type { SkillMove } from '../model/nanoka/skill.js'
 import { char } from '../lib/convert.js'
 import { getPanelData } from '../lib/db.js'
+import { agentColor } from '../lib/agentColor.js'
 import { panelTheme } from '../lib/panelTheme.js'
 import { getMapData } from '../utils/file.js'
 import { rulePrefix } from '../lib/common.js'
@@ -75,12 +76,10 @@ export class Wiki extends ZZZPlugin {
     // 图鉴对未绑定用户也开放。仅使用云崽已加载的 UID 和本地面板，不调用要求绑定的 getUID。
     try {
       const uid = this.e.user?.getUid?.('zzz')
-      if (!uid) return
-      const panel = getPanelData(String(uid)).find(item => item?.id === id)
-      return panelTheme(panel?.vertical_painting_color)
+      const panel = uid ? getPanelData(String(uid)).find(item => item?.id === id) : undefined
+      return panelTheme(agentColor(id, panel))
     } catch {
-      // 可选的账号或面板数据异常时沿用默认配色。
-      return undefined
+      return panelTheme(agentColor(id))
     }
   }
 

@@ -6,6 +6,7 @@ import {
   getSquareAvatar,
 } from '../lib/download.js'
 import { idToShortName2 } from '../lib/convert/property.js'
+import { agentColor, paintingSkin } from '../lib/agentColor.js'
 import { panelTheme } from '../lib/panelTheme.js'
 import { imageResourcesPath } from '../lib/path.js'
 import { avatar_calc } from './damage/avatar.js'
@@ -230,9 +231,7 @@ export class ZZZAvatarInfo {
       rank,
       ranks,
       role_vertical_painting_url,
-      vertical_painting_color,
       isNew,
-      skin_id,
     } = data
     this.id = id
     this.level = level
@@ -261,9 +260,9 @@ export class ZZZAvatarInfo {
     this.element_str = element.idToName(element_type)
     this.sub_element_str = element.idToName(element_type, sub_element_type)
     this.role_vertical_painting_url = role_vertical_painting_url
-    this.vertical_painting_color = vertical_painting_color
+    this.vertical_painting_color = agentColor(id, data)
     this.isNew = isNew || false
-    this.skin_id = +(skin_id || this.role_vertical_painting_url?.match?.(/role_vertical_painting_\d+_(\d+).png$/)?.[1] || 0)
+    this.skin_id = paintingSkin(data)
     this.level_rank = Math.floor(this.level / 10)
     const weight = Score.getFinalWeight(this)
     this.weightRule = weight[0]

@@ -199,7 +199,7 @@ test('总览和长图按代理人 ID 取面板立绘色，缺色回退属性色�
     })
     assert.equal(calls, 1)
     const agents = report.folder[0]?.pools[0] ?? report.pools[0]
-    assert.deepEqual(agents.hits.map(h => [h.tone, h.portraitClass]), [['#ab12CD', ''], ['', 'Ice'], ['', 'Fire']])
+    assert.deepEqual(agents.hits.map(h => [h.tone, h.portraitClass]), [['#ab12CD', ''], ['#05777a', ''], ['#febb2e', '']])
     if (cmd !== '角色抽卡记录') {
       const others = report.pools.slice(4).flatMap(pool => pool.hits)
       assert.deepEqual(others.map(h => [h.tone, h.portraitClass]), [['', 'rarity-S'], ['#ab12CD', ''], ['', 'rarity-S']])

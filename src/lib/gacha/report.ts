@@ -1,7 +1,7 @@
 import type { Mys, ZZZ } from '#interface'
 import { getMapData } from '../../utils/file.js'
 import { idToName as elementName } from '../convert/element.js'
-import { panelTheme } from '../panelTheme.js'
+import { agentColor } from '../agentColor.js'
 import {
   CUSTOM_FM_LEAK_LIMIT_LIST, FLOORS_MAP, HOMO_TAG, NORMAL_LIST, type GachaType
 } from './const.js'
@@ -193,14 +193,10 @@ export function applyGachaThemes(
   const agents = report.pools.flatMap(pool => pool.hits).filter(hit => hit.item.item_type === '代理人')
   if (!agents.length) return
   const panels = getPanels()
-  const colors = new Map<string, string>()
-  for (const panel of Array.isArray(panels) ? panels : []) {
-    const color = panelTheme(panel?.vertical_painting_color)?.base
-    if (color) colors.set(String(panel.id), color)
-  }
+  const byId = new Map((Array.isArray(panels) ? panels : []).map(panel => [String(panel?.id), panel]))
   for (const hit of agents) {
     const id = String(hit.item.item_id)
-    hit.tone = colors.get(id) || ''
+    hit.tone = agentColor(id, byId.get(id)) || ''
     if (!hit.tone) hit.portraitClass = elementName(getMapData('PartnerId2Data')[id]?.ElementType)
   }
 }
