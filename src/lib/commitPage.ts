@@ -1,5 +1,5 @@
 import _ from 'lodash'
-import fetch from 'node-fetch'
+import { publicIcon } from './publicImages.js'
 import { mdLogLineToHTML } from '../utils/data.js'
 import type { CommitLog } from './update.js'
 
@@ -40,12 +40,7 @@ function formatCommit(log: CommitLog) {
 }
 
 async function githubAvatar(id: string) {
-  const response = await fetch(`https://avatars.githubusercontent.com/u/${id}?s=80`, {
-    signal: AbortSignal.timeout(2000), size: 256 * 1024, redirect: 'error'
-  })
-  const type = response.headers.get('content-type')?.split(';')[0]
-  if (!response.ok || !type || !/^image\/(png|jpeg|webp|gif)$/.test(type)) return ''
-  return `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`
+  return publicIcon(`https://avatars.githubusercontent.com/u/${id}?s=80`)
 }
 
 /** 仅加载本页出现的 GitHub 头像，同一作者复用请求，失败时显示首字。 */

@@ -46,22 +46,10 @@ export const downloadResourceImage = async (
   if (fs.existsSync(finalPath) && fs.statSync(finalPath).size > 0) {
     return finalPath
   }
-  // 防止短时间内重复请求同一无效节点资源
-  const cdKey = `ZZZ:RESOURCE:API:CD:${remoteLabel}:${localBase}:${filename}:${replaceFilename}`
-  let result = null
-  if (!await redis.get(cdKey)) {
-    const url = await getResourceRemotePath(remoteLabel, filename)
-    result = await checkFile(url, finalPath)
-    if (!result && !!replaceFilename) {
-      const finalPath = path.join(localBase, replaceFilename)
-      const url = await getResourceRemotePath(remoteLabel, replaceFilename)
-      result = await checkFile(url, finalPath)
-    }
-    await redis.set(cdKey, '1', {
-      EX: 3600 // CD 1小时
-    })
-  }
-  return result
+  const url = await getResourceRemotePath(remoteLabel, filename)
+  const result = await checkFile(url, finalPath)
+  if (result || !replaceFilename) return result
+  return checkFile(await getResourceRemotePath(remoteLabel, replaceFilename), path.join(localBase, replaceFilename))
 }
 
 /**
