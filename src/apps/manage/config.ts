@@ -69,6 +69,16 @@ export async function showSettings(this: ZZZPlugin, e: EventType = this.e) {
       value('式舆阈值', remind.abyssCheckLevel ? remind.abyssCheckLevel + ' 层' : '不提醒', '%设置全局式舆阈值5'),
       value('危局阈值', remind.deadlyStars ? remind.deadlyStars + ' 星' : '不提醒', '%设置全局危局阈值6')
     ] },
+    { title: '排名管理', icon: 'Physical', items: [
+      value('本群角色榜', '清空参榜名单', '%重置角色排名'),
+      value('本群活动榜', '按活动清理', '%重置深渊排名 · %重置爬塔S4排名'),
+      value('全部榜单', '仅限本群', '%重置全部排名 · 保留个人隐藏设置')
+    ] },
+    { title: '缓存与恢复', icon: 'Ether', items: [
+      value('内存缓存', '保留本地资源', '%清理插件缓存 · %清理排名缓存'),
+      value('按类清理', '图片 / 日历 / 帮助', '%清理图片缓存 · %清理日历缓存'),
+      value('恢复默认设置', '需确认', '%恢复渲染默认设置 · 可换排名/抽卡/面板')
+    ] },
     { title: '攻略与更新', icon: 'HonedEdge', items: [
       value('默认攻略', guides.guideSources[source - 1] || '攻略合集', '%设置默认攻略1'),
       value('合集数量', guide.max_forward_guides + ' 份', '%设置所有攻略显示个数5'),

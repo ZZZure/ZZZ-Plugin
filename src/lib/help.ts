@@ -1,3 +1,4 @@
+import type { ImageElem } from 'icqq'
 import guides from './guides.js'
 
 interface HelpItem {
@@ -145,7 +146,7 @@ const sections: HelpSection[] = [
     id: 9, title: '插件设置', aliases: ['设置'], icon: 'Electric', masterOnly: true,
     tip: '仅主人可用。数字是示例值，发送前请按需调整。',
     items: [
-      { command: '插件设置', description: '查看当前配置和修改指令，群聊中额外显示本群权限' },
+      { command: '插件设置', description: '查看当前配置、排名管理、缓存清理与恢复默认设置入口', hint: '也可发送 %设置' },
       { command: '插件更新', description: '更新插件，强制更新用 %强制更新' },
       { command: '开启更新推送', description: '仅推送给第一主人', hint: '发送 %关闭更新推送 停止推送' },
       { command: '设置检查更新时间0 0/10 * * * ?', description: '使用 cron 表达式设置检查频率，示例为每 10 分钟一次' },
@@ -209,4 +210,16 @@ export function getHelpPage(message: string, isMaster: boolean) {
   const section = visible.find(section => section.id === id)
   if (!section) return '请选择 %帮助1 至 %帮助' + visible.length + '，发送 %帮助 查看目录。'
   return { saveId: 'section-' + section.id, section }
+}
+
+// 仅缓存不含用户数据的静态帮助图。目录按权限分开，详情按分类共享。
+export const helpImages = new Map<string, {
+  scale: number
+  quality: number
+  expires: number
+  image: Promise<ImageElem | false>
+}>()
+
+export function clearHelpCache() {
+  helpImages.clear()
 }

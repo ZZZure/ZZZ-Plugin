@@ -1,10 +1,12 @@
 import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
+import { maintenance } from './manage/maintenance.js'
 import manage from './manage/index.js'
 import _ from 'lodash'
 
 export class Manage extends ZZZPlugin {
+  maintenance = maintenance
   showSettings: typeof manage.config.showSettings
   downloadAll: typeof manage.assets.downloadAll
   deleteAll: typeof manage.assets.deleteAll
@@ -41,7 +43,11 @@ export class Manage extends ZZZPlugin {
       priority: _.get(settings.getConfig('priority'), 'manage', 70),
       rule: [
         {
-          reg: `${rulePrefix}插件设置$`,
+          reg: `${rulePrefix}(?:清(?:理|除)(?:排名|图片|日历|帮助|插件)缓存|(?:确认)?恢复(?:渲染|排名|抽卡|面板)默认设置)$`,
+          fnc: 'maintenance'
+        },
+        {
+          reg: `${rulePrefix}(?:插件)?设置$`,
           fnc: 'showSettings'
         },
         {
