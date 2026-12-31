@@ -67,8 +67,7 @@ export class VoidFrontBattle extends ZZZPlugin {
     if (!isPeriod && uid && this.isGroupRankAllowed()) {
       if (this.e?.group_id) {
         await addUserToGroupRank(rank_type, uid, this.e.group_id)
-        const qq = this.e.at && !this.e.atBot ? this.e.at : this.e.user_id
-        await setUidAndQQ(this.e.group_id, uid, qq)
+        await setUidAndQQ(this.e.group_id, uid, this.queryUserId)
         userRankAllowed = !!(await isUserRankAllowed(rank_type, uid, this.e.group_id))
       }
 

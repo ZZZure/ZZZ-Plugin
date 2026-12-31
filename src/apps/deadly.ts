@@ -28,7 +28,8 @@ export class deadly extends ZZZPlugin {
   async deadly() {
     const { api, deviceFp } = await this.getAPI()
     await this.getPlayerInfo()
-    const method = this.e.msg.match(`(上期|往期)`) ? 'zzzDeadlyPeriod' : 'zzzDeadly'
+    const isPeriod = /上期|往期/.test(this.e.msg)
+    const method = isPeriod ? 'zzzDeadlyPeriod' : 'zzzDeadly'
     const deadlyData = await api.getFinalData(method, {
       deviceFp
     }).catch((e: Error) => {
@@ -42,11 +43,10 @@ export class deadly extends ZZZPlugin {
     const rank_type = 'DEADLY'
     const uid = await this.getUID()
     let userRankAllowed: boolean | null = null
-    if (uid && this.isGroupRankAllowed()) {
+    if (!isPeriod && uid && this.isGroupRankAllowed()) {
       if (this.e?.group_id) {
         await addUserToGroupRank(rank_type, uid, this.e.group_id)
-        const qq = (this.e.at && !this.e.atBot) ? this.e.at : this.e.user_id
-        await setUidAndQQ(this.e.group_id, uid, qq)
+        await setUidAndQQ(this.e.group_id, uid, this.queryUserId)
         userRankAllowed = !!(await isUserRankAllowed(rank_type, uid, this.e.group_id))
       }
 

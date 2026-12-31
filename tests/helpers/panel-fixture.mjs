@@ -71,8 +71,9 @@ export async function fixture(options = {}) {
 
   class ZZZPlugin {
     constructor(config) { this.rule = config.rule; this.e = event }
+    get queryUserId() { return event.at || event.user_id }
+    get queryEvent() { return event }
     async getUID() {
-      if (event.at) event.user_id = event.at
       const uid = options.uid ?? 'fixture-uid'
       uidQueries.push(uid)
       return uid

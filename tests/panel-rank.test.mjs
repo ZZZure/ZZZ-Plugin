@@ -44,6 +44,7 @@ async function ranking(options = {}) {
         if (!hashes.has(key)) hashes.set(key, {})
         hashes.get(key)[field] = value
       },
+      hDel: async (key, field) => { if (hashes.has(key)) delete hashes.get(key)[field] },
       hGet: async (key, field) => hashes.get(key)?.[field],
       hGetAll: async key => { rankQueries.push(key); return hashes.get(key) || {} }
     }
@@ -105,6 +106,7 @@ async function ranking(options = {}) {
   const plugin = { ZZZPlugin: class {
     constructor(options) { this.rule = options.rule }
     parseMsgPrefix() { return this.e.msg.replace(new RegExp(rulePrefix), '') }
+    get queryUserId() { return this.e.user_id }
     async getUID() { return '10000001' }
   } }
   const battleRating = await load('lib/battleRating.ts', {})
@@ -311,6 +313,12 @@ test('关闭总开关后五类个人战绩仍可查，不登记、保存或显�
     assert.equal(switches.size, 0)
   }
   config.enable = true
+  for (const [file, msg, data] of cases.slice(0, 4)) {
+    const { saves, renders } = await activity(file, '上期' + msg, data)
+    assert.equal(renders.length, 1)
+    assert.deepEqual(saves, [])
+    assert.equal(switches.size, 0)
+  }
   for (const args of cases) {
     const { renders, saves } = await activity(...args)
     assert.equal(renders[0].data.userRankAllowed, true)
@@ -909,4 +917,16 @@ test('我的排名复用完整群榜顺序，隐藏、跨群、离群和开关�
   assert.equal(await mine(), undefined)
   config.enable = false
   assert.equal((await command('#zzz我的排名')).replies.length, 0)
+})
+
+test('活动榜同一 UID 归属不随查询者变化，重新登记后优先采用最新绑定', async () => {
+  const { activityRank, switches } = await ranking()
+  const uid = '10000001'
+  await activityRank.addUserToGroupRank('ABYSS', uid, 100)
+  for (const qq of [22, 11]) switches.set('ZZZ:RANK:UID2QQS:100:' + uid + ':' + qq, 1)
+  const owner = async user_id => (await activityRank.activityRecords({ user_id }, 'ABYSS', 100, () => [])).owners.get(uid)
+  assert.equal(String(await owner(22)), '11')
+  assert.equal(String(await owner(11)), '11')
+  await activityRank.setUidAndQQ(100, uid, 22)
+  assert.equal(String(await owner(11)), '22')
 })

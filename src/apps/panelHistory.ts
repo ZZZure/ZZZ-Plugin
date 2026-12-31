@@ -47,7 +47,7 @@ export class PanelHistory extends ZZZPlugin {
     if (target && (!this.e.group_id || this.e.isPrivate || settings.getConfig('config').query?.others === false)) {
       return this.reply('当前会话不允许对比他人面板')
     }
-    // 直接查双方绑定，避免 getUID 在 @ 时切换事件的发送者。
+    // 对比页左侧固定为发起人。
     const mine = await NoteUser.create(target || this.e.atBot ? this.e.user_id : this.e)
     const uid = String(mine?.getUid('zzz') || '')
     if (!/^\d+$/.test(uid)) return this.reply('请先绑定自己的绝区零 UID')

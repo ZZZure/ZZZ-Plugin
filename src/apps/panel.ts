@@ -85,7 +85,7 @@ export class Panel extends ZZZPlugin {
    */
   async refreshPanel(charNames?: string[]) {
     const buttons = new PanelButtons(this.e)
-    // getUID 可能将 user_id 改成被 @ 的人，只有本人更新才可报名。
+    // 只有本人更新才可报名。
     const sender = this.e.user_id
     const uid = await this.getUID()
     let targets: { id: number; name: string }[] | undefined
@@ -114,7 +114,7 @@ export class Panel extends ZZZPlugin {
       return this.reply(`${coldTime}秒内只能更新一次，请稍后再试`)
     }
     // 指定角色仅走米游社；展柜/无 CK 仍按原逻辑全量更新
-    const hasCk = !!(await getCk(this.e))
+    const hasCk = !!(await getCk(this.queryEvent))
     if (targets?.length && !hasCk) {
       return this.reply('指定角色更新需要绑定Cookie，请先绑定后重试，或使用%更新展柜面板 更新展柜角色')
     }
@@ -174,7 +174,7 @@ export class Panel extends ZZZPlugin {
     const newChar = result.filter(item => item.isNew)
     if (newChar.length) await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now())
     let gameAvatar
-    if (sender && String(sender) === String(this.e.user_id) && newChar.length) {
+    if (sender && String(sender) === String(this.queryUserId) && newChar.length) {
       gameAvatar = await registerPanelRank(this.e, uid, profile).catch(err => {
         logger.warn('[ZZZ-Plugin] 登记角色排名失败', err)
       })
@@ -200,7 +200,7 @@ export class Panel extends ZZZPlugin {
   }
 
   private async prepareRoster(uid: string, list: ReturnType<typeof getPanelList>, withWeapons = false) {
-    const hasCk = !!(await getCk(this.e))
+    const hasCk = !!(await getCk(this.queryEvent))
     await this.getPlayerInfo(hasCk ? undefined : parsePlayerInfo({ uid }) as any)
     const timer = setTimeout(() => {
       this.reply('查询成功，正在下载图片资源，请稍候。')
@@ -213,7 +213,7 @@ export class Panel extends ZZZPlugin {
     } finally {
       clearTimeout(timer)
     }
-    const gameAvatar = await getRegisteredGameAvatar(this.e, uid)
+    const gameAvatar = await getRegisteredGameAvatar(this.e, uid, this.queryUserId)
     return { list, gameAvatar: gameAvatar || list[0]?.square_icon }
   }
 

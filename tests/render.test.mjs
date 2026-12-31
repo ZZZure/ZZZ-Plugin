@@ -65,6 +65,11 @@ async function fixture(render) {
   const guoba = supportGuoba().configInfo
   return {
     guoba,
+    query(event, allow) {
+      settings.default.setSingleConfig('config', 'query', { others: allow })
+      app.e = event
+      return [app.queryUserId, app.queryEvent.user_id]
+    },
     page: (file, emojiPool) => app.render(file, {}, { emojiPool }).sys,
     config: () => YAML.parse(user),
     save: fields => guoba.setConfigData(fields, { Result: { ok() {} } }),
@@ -185,4 +190,13 @@ test('长图按实际像素高度等比缩放，内容变化时从原始倍率�
     resize()
     assert.equal(style.transform, 'scale(2.25)')
   }
+})
+
+test('查询目标遵守他人查询开关，@机器人或代查均不改变发送者', async () => {
+  const f = await fixture({ scale: 120 })
+  const e = { user_id: 11, at: 22 }
+  assert.deepEqual(f.query(e, true), [22, 22])
+  assert.deepEqual(f.query(e, false), [11, 11])
+  assert.deepEqual(f.query({ ...e, atBot: true }, true), [11, 11])
+  assert.equal(e.user_id, 11)
 })

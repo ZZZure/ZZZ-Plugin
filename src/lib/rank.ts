@@ -62,7 +62,10 @@ export async function currentMembers(e: EventType) {
 }
 
 export async function activityContext(e: EventType, group: string | number) {
-  const [uid2qqs, members] = await Promise.all([getUid2QQsMapping(group), currentMembers(e)])
+  const [uid2qqs, members, owners] = await Promise.all([
+    getUid2QQsMapping(group), currentMembers(e), redis.hGetAll(`ZZZ:RANK:OWNER:${group}`)
+  ])
+  for (const [uid, owner] of Object.entries(owners)) uid2qqs[uid] = [String(owner)]
   return { uid2qqs, members }
 }
 export type ActivityContext = Awaited<ReturnType<typeof activityContext>>
@@ -77,7 +80,8 @@ export async function activityRecords<T extends { player: ZZZ.playerCard }>(
   const owners = new Map<string, EventType['user_id']>()
   for (const uid of registered) {
     const users = (uid2qqs[uid] || []).filter(qq => !members || members.has(qq))
-    const user = users.find(qq => qq === String(e.user_id)) || users[0]
+    // 旧数据可能有多个关联，选择固定归属，不能因查榜人不同而改变。
+    const user = users.sort()[0]
     if (user) {
       if (!await isUserRankAllowed(type, uid, group)) continue
       const id = members?.get(user) ?? (user === String(e.user_id) ? e.user_id : user)
@@ -106,10 +110,11 @@ export async function removeUserRankRecord(rank_type: string, group_id: string |
 }
 
 export async function setUidAndQQ(group_id: string | number, uid: string, qq: string | number) {
-  await redis.set(`ZZZ:RANK:UID2QQS:${group_id}:${uid}:${qq}`, 1)
+  await redis.hSet(`ZZZ:RANK:OWNER:${group_id}`, uid, String(qq))
 }
 
 export async function removeUidFromUid2QQ(group_id: string | number, uid: string) {
+  await redis.hDel(`ZZZ:RANK:OWNER:${group_id}`, uid)
   const keys = await redis.keys(`ZZZ:RANK:UID2QQS:${group_id}:${uid}:*`)
   if (keys.length > 0) {
     await redis.del(keys)
@@ -155,6 +160,7 @@ export async function getUid2QQsMapping(group_id: string | number): Promise<Reco
 }
 
 export async function removeUid2QQsMapping(group_id: string | number) {
+  await redis.del(`ZZZ:RANK:OWNER:${group_id}`)
   const keys = await redis.keys(`ZZZ:RANK:UID2QQS:${group_id}:*`)
   if (keys.length > 0) {
     await redis.del(keys)

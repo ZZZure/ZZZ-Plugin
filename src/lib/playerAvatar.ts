@@ -40,7 +40,7 @@ async function readAvatar(id: number, source?: AvatarSource | null) {
 }
 
 export async function playerAvatar(e: EventType, id = e.user_id) {
-  // getUID 会把 user_id 改为被 @ 的人，缺少 sender 时不能据此认定目标是发送者。
+  // 缺少 sender 时，不把被 @ 用户当作发送者。
   const sender = e.sender?.user_id
   const isSender = sender != null
     ? String(id) === String(sender)

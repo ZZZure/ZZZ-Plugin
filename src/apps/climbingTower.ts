@@ -53,8 +53,7 @@ export class ClimbingTower extends ZZZPlugin {
         for (const rank_type of rank_types) {
           await addUserToGroupRank(rank_type, uid, this.e.group_id)
         }
-        const qq = this.e.at && !this.e.atBot ? this.e.at : this.e.user_id
-        await setUidAndQQ(this.e.group_id, uid, qq)
+        await setUidAndQQ(this.e.group_id, uid, this.queryUserId)
         // 检查所有排名类型的权限，权限是AND关系
         let allAllowed = true
         for (const rank_type of rank_types) {

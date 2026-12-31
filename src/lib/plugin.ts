@@ -11,7 +11,6 @@ import MysZZZApi from './mysapi.js'
 import version from './version.js'
 import fetch from 'node-fetch'
 import path from 'path'
-import _ from 'lodash'
 
 export class ZZZPlugin extends plugin {
 
@@ -34,24 +33,23 @@ export class ZZZPlugin extends plugin {
     return this.e.msg?.replace(new RegExp(rulePrefix), '').trim()
   }
 
-  /**
-   * 获取用户 UID（如果需要同时获取API，可以直接调用 getAPI）
-   */
+  // 只把目标身份交给账号查询。消息发送者、按钮权限和参榜资格始终使用原始事件。
+  get queryUserId() {
+    const { at, atBot, user_id } = this.e
+    return at && !atBot && settings.getConfig('config').query?.others !== false ? at : user_id
+  }
+
+  get queryEvent() {
+    const id = this.queryUserId
+    if (id === this.e.user_id && !this.e.at) return this.e
+    return Object.create(this.e, {
+      user_id: { value: id, writable: true, enumerable: true },
+      at: { value: undefined, writable: true }
+    }) as typeof this.e
+  }
+
   async getUID(): Promise<string> {
-    // 默认为当前用户
-    let user: any = this.e
-    // 获取配置
-    const query = settings.getConfig('config').query
-    const allow = _.get(query, 'others', true)
-    // 如果 at 存在且允许查看其他用户
-    if (this.e.at && allow) {
-      // 将当前用户的 user_id 设置为 at 对象的 user_id
-      this.e.user_id = this.e.at
-      // 将当前用户设置为 at 对象
-      user = this.e.at
-    }
-    // 获取用户信息（米游社），因此这里会导致查询一次米游社的信息
-    this.User = await NoteUser.create(user)
+    this.User = await NoteUser.create(this.e.at ? this.queryUserId : this.e)
     // 获取用户 UID
     const uid = this.User?.getUid('zzz')
     // 如果 UID 不存在，说明没有绑定 cookie
@@ -70,7 +68,7 @@ export class ZZZPlugin extends plugin {
    */
   async getLtuid(): Promise<string> {
     const uid = await this.getUID()
-    const ck = await getCk(this.e)
+    const ck = await getCk(this.queryEvent)
     if (!ck || Object.keys(ck).filter(k => ck[k].ck).length === 0) {
       await this.reply('尚未绑定cookie，请先绑定cookie，或者#扫码登录')
       throw new Error('CK为空')
@@ -89,7 +87,7 @@ export class ZZZPlugin extends plugin {
     // 直接调用获取 UID
     const uid = await this.getUID()
     // 获取用户的 cookie
-    const ck = await getCk(this.e)
+    const ck = await getCk(this.queryEvent)
     // 如果 cookie 不存在或者 cookie 为空，说明没有绑定 cookie
     if (!ck || Object.keys(ck).filter(k => ck[k].ck).length === 0) {
       await this.reply('尚未绑定cookie，请先绑定cookie，或者#扫码登录')
@@ -217,7 +215,7 @@ export class ZZZPlugin extends plugin {
     }
 
     // 头像接口不可用时仍保留玩家信息，避免阻断面板更新及本群排名登记。
-    const avatar = await optionalImage(playerAvatar(this.e)) || ''
+    const avatar = await optionalImage(playerAvatar(this.e, this.queryUserId)) || ''
     // 写入数据
     this.e.playerCard = {
       avatar,
