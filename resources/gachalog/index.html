@@ -10,7 +10,7 @@
     <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
     ZZZ-PLUGIN <span>SIGNAL SEARCH</span>
   </div>
-  <h1>{{if mode === 'overview'}}抽卡<span>分析</span>{{else}}{{category}}<span>抽卡记录</span>{{/if}}</h1>
+  <h1>{{if mode === 'overview'}}抽卡<span>记录</span>{{else}}{{category}}<span>抽卡记录</span>{{/if}}</h1>
   <div class="subtitle">
     {{if player && player.nickname}}
     <strong>{{player.nickname}}</strong>
@@ -83,11 +83,11 @@
     {{/each}}
   </section>
   {{/each}}
-  <footer>头像按出 S 时间从新到旧排列，右下角为所用抽数。更新请发 <b>%刷新抽卡记录</b></footer>
+  <footer>头像按出 S 时间从新到旧排列，右下角为所用抽数。月度统计 <b>%抽卡分析</b></footer>
   {{else}}
   <div class="guide">
     <h2>S 级记录</h2>
-    <div>从新到旧　<b>%抽卡分析</b> 返回总览</div>
+    <div>从新到旧　<b>%抽卡记录</b> 返回总览</div>
   </div>
   {{each pools pool}}
   {{if pool.count}}

@@ -55,7 +55,8 @@ const sections: HelpSection[] = [
     tip: '绑定账号后可直接刷新记录。抽卡链接请勿公开分享。',
     items: [
       { command: '更新抽卡记录', label: '同步记录', description: '国服优先同步历年 S 级记录与垫抽', hint: '绑定 Cookie 后可用，国际服沿用原接口' },
-      { command: '抽卡分析', label: '出货统计', description: '查看各池垫抽和最近的 S 级记录', hint: '也可用 %抽卡记录 或 %抽卡统计' },
+      { command: '抽卡记录', label: '出货统计', description: '查看各池垫抽和最近的 S 级记录', hint: '也可用 %抽卡统计' },
+      { command: '抽卡分析', description: '按月查看抽数、出 S 和 UP，统计保底与出 S 抽数分布' },
       { command: '角色抽卡记录', description: '按分类查看每次出 S 的抽数与日期', hint: '%音擎抽卡记录  %常驻抽卡记录  %邦布抽卡记录' },
       { command: '全部抽卡记录', description: '一张图查看所有卡池统计和完整 S 级记录' },
       { command: '卡池', label: '当期调频', description: '查看当期角色、音擎和已公布预告', hint: '发送 %下期卡池 仅查看尚未开放的频段' },

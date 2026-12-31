@@ -2,6 +2,7 @@ import { updateGachaLog, refreshGacha, gachaLinkAllowed } from '../lib/gacha.js'
 import { gachaEmojiPool } from '../lib/gacha/emoji.js'
 import { withGachaCooldown } from '../lib/gacha/cooldown.js'
 import { applyGachaThemes, buildGachaReport, gachaReportPattern, loadGachaIcons } from '../lib/gacha/report.js'
+import { monthlyGacha } from '../lib/gacha/monthly.js'
 import { getGachaIcon } from '../model/gacha.js'
 import { getGachaLog, getGachaHistory, getPanelData } from '../lib/db.js'
 import { getZZZGachaLink, getZZZGachaLogByAuthkey, parseGachaLink } from '../lib/gacha/core.js'
@@ -58,7 +59,7 @@ export class GachaLog extends ZZZPlugin {
       '如需导出链接，请私聊发送【#zzz获取抽卡链接】。国服需要 Stoken 和逍遥插件，国际服需要含 CookieToken 的 HoYoLAB Cookie。',
       '国服优先查询开服以来的 S 级记录，国际服或查询失败时沿用逐抽接口。',
       '逐抽明细不全时，A、B 级数量用 ≥ 表示已知下限。手动导入抽卡链接可补充近期明细。',
-      '发送【%抽卡分析】查看总览，按分类查询可发送【%角色抽卡记录】【%音擎抽卡记录】【%常驻抽卡记录】【%邦布抽卡记录】。',
+      '发送【%抽卡记录】查看总览，【%抽卡分析】查看月度统计，按分类查询可发送【%角色抽卡记录】【%音擎抽卡记录】【%常驻抽卡记录】【%邦布抽卡记录】。',
       '发送【%全部抽卡记录】在一张图中查看所有卡池的 S 级记录。'
     ].join('\n')
     await this.reply(reply_msg)
@@ -182,7 +183,17 @@ export class GachaLog extends ZZZPlugin {
   async gachaLogAnalysis() {
     const uid = await this.getUID()
     if (!uid) return false
-    const report = buildGachaReport(this.parseMsgPrefix(), getGachaLog(uid), Date.now(), getGachaHistory(uid))
+    const message = this.parseMsgPrefix().trim()
+    const records = getGachaLog(uid)
+    const history = getGachaHistory(uid)
+    if (message === '抽卡分析') {
+      const data = monthlyGacha(records, history)
+      if (typeof data === 'string') return this.reply(data)
+      return this.render('gachalog/monthly.html', { ...data, uid, saveId: uid }, {
+        scale: ZZZPlugin.widePageScale, waitUntil: 'load'
+      })
+    }
+    const report = buildGachaReport(message, records, Date.now(), history)
     if (typeof report === 'string') return this.reply(report, false, { at: true, recallMsg: getRecallMsg() })
     applyGachaThemes(report, () => getPanelData(uid))
     await Promise.all([

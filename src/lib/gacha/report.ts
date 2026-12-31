@@ -139,7 +139,7 @@ function analyzePool(name: GachaType, pulls: Pull[], now: number, history?: Hist
   const tag = average === '—' ? undefined : HOMO_TAG[luck(name, Number(average))]
   return {
     name, limited, count, complete, pity, sCount, aCount, bCount, upCount, avgS, avgUp, noWai,
-    nonUpCount: sCount - upCount, showUp: mainBanner || (limited && sCount > 0),
+    wins, trials, nonUpCount: sCount - upCount, showUp: mainBanner || (limited && sCount > 0),
     recentLimit: mainBanner ? 6 : 3,
     first: complete ? pulls.at(-1)?.time?.slice(0, 10) : undefined,
     last: complete ? pulls[0]?.time?.slice(0, 10) : undefined,
@@ -149,10 +149,10 @@ function analyzePool(name: GachaType, pulls: Pull[], now: number, history?: Hist
 
 export function buildGachaReport(message: string, records: Records | null, now = Date.now(), history: GachaHistory = {}) {
   const match = reportCommand.exec(message)
-  if (!match) return '发送 %抽卡分析 查看可选卡池。'
+  if (!match) return '发送 %抽卡记录 查看可选卡池。'
   const [, prefix, suffix] = match
   const category = prefix || (suffix ? groups[Number(suffix) - 1]?.title : '')
-  if (category === undefined) return '请选择 %抽卡分析1 至 %抽卡分析4，发送 %抽卡分析 查看总览。'
+  if (category === undefined) return '请选择 %抽卡分析1 至 %抽卡分析4，发送 %抽卡记录 查看总览。'
   const mode = category === '全部' ? 'all' : category ? 'detail' : 'overview'
   const names = channels.get(category)
   const pools = groups.flatMap(group => group.pools
@@ -164,7 +164,7 @@ export function buildGachaReport(message: string, records: Records | null, now =
   const count = pools.reduce((n, p) => n + p.count, 0)
   if (!count) {
     if (names && (Object.values(records ?? {}).some(items => items.length) || Object.values(history).some(pool => pool.count))) {
-      return '暂未保存' + category + '抽卡记录，可发送 %抽卡分析 查看其他卡池。'
+      return '暂未保存' + category + '抽卡记录，可发送 %抽卡记录 查看其他卡池。'
     }
     return '未查询到抽卡记录，请先发送 %更新抽卡记录 或私聊发送 %抽卡链接。'
   }
