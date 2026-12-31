@@ -1,3 +1,4 @@
+import { rememberBanners } from '../poolHistory.js'
 import type { Mys } from '#interface'
 import { gacha_type_meta_data_ck, type GachaType } from './const.js'
 
@@ -64,6 +65,9 @@ export function historyClient(uid: string, cookie: string): ReadHistory {
     if (!response.ok) throw new Error('调频历史请求失败')
     const result = await response.json()
     if (result?.retcode !== 0 || !result.data) throw new Error('调频历史暂不可用')
+    if (method === 'cur_pool_stat' && Array.isArray(result.data.list)) {
+      await rememberBanners(result.data.list).catch(() => logger.debug('[ZZZ-Plugin] 卡池展示数据缓存不可用'))
+    }
     return result.data
   }
 }

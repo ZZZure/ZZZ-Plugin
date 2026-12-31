@@ -56,7 +56,7 @@ const sections: HelpSection[] = [
       { command: '抽卡分析', label: '出货统计', description: '查看各池垫抽和最近的 S 级记录', hint: '也可用 %抽卡记录 或 %抽卡统计' },
       { command: '角色抽卡记录', description: '按分类查看每次出 S 的抽数与日期', hint: '%音擎抽卡记录  %常驻抽卡记录  %邦布抽卡记录' },
       { command: '全部抽卡记录', description: '一张图查看所有卡池统计和完整 S 级记录' },
-      { command: '卡池', label: '当期调频', description: '查看本期角色和音擎', hint: '%本期卡池  %当前卡池  %当期卡池' },
+      { command: '卡池', label: '当期调频', description: '查看当期角色、音擎和已公布预告', hint: '发送 %下期卡池 仅查看尚未开放的频段' },
       { command: '2.5卡池', description: '按版本或上下半期查卡池', hint: '%1.0上半卡池 或 %2.5下半卡池' },
       { command: '卡池记录', description: '浏览历期卡池', hint: '%卡池历史  %卡池统计' },
       { command: '艾莲复刻记录', description: '按角色、音擎或星级查看复刻记录', hint: '%五星角色复刻记录  %四星音擎复刻记录' },

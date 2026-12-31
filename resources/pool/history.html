@@ -1,0 +1,44 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}history.css">{{/block}}
+{{block 'main'}}
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">ZZZ-PLUGIN <span>SIGNAL HISTORY</span></div>
+  <h1>复刻<span>{{if items}}统计{{else}}记录{{/if}}</span></h1>
+  <div class="subtitle"><b>国服</b>{{title}} · {{if items}}距上期结束天数与累计 UP 次数{{else}}北京时间{{/if}}</div>
+  {{if icon}}<img class="feature {{weapon ? '' : 'agent'}}" src="{{icon}}" onerror="this.remove()">
+  {{else if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  {{if items}}
+  <div class="guide"><h2>历期 UP</h2><div>当期 UP 记为 0 天　共 <b>{{items.length}}</b> 个</div></div>
+  <div class="items">
+    {{each items item}}
+    <article style="--color:{{item.color}}">
+      <div class="icon">{{if item.icon}}<img src="{{item.icon}}" onerror="this.remove()">{{/if}}<b>{{item.initial}}</b></div>
+      <div class="summary">
+        <h3 class="{{item.name.length > 6 ? 'small' : ''}}">{{item.name}}</h3>
+        <div class="stats"><span><b>{{item.days}}</b> 天</span><span class="count">UP {{item.count}} 次</span></div>
+      </div>
+    </article>
+    {{/each}}
+  </div>
+  {{else}}
+  <section class="profile" style="--color:{{color}}">
+    <h2 class="{{name.length > 6 ? 'long' : ''}}">{{name}}</h2>
+    <div>{{summary}}</div>
+  </section>
+  <div class="guide"><h2>调频时间线</h2><div>共收录 <b>{{rows.length}}</b> 期</div></div>
+  {{each rows row}}
+  <div class="event {{row.state === '进行中' ? 'active' : row.state === '预告' ? 'future' : ''}}">
+    <div class="number"><b>{{row.index < 10 ? '0' : ''}}{{row.index}}</b></div>
+    <div class="details">
+      <div class="meta"><h3>V{{row.version}}</h3>{{row.kind}}<b>{{row.state}}</b></div>
+      <div class="dates">{{row.dates}}</div>
+      {{if row.peers}}<div class="peers"><span>同池 UP</span>{{row.peers}}</div>{{/if}}
+    </div>
+  </div>
+  {{/each}}
+  {{/if}}
+  <footer>仅统计已收录的 UP 档期　<b>%卡池</b>　<b>%下期卡池</b>　<b>%卡池记录</b></footer>
+</main>
+{{/block}}
