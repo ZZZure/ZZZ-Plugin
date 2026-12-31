@@ -153,6 +153,10 @@ export class PanelHistory extends ZZZPlugin {
       } catch { /* 部分适配器不提供成员资料 */ }
       return { nickname, face: await optionalImage(playerAvatar(this.e, user)) }
     })) : []
-    return this.render('panel/compare.html', { ...common, pair: [left, right], label, people, ratio, main: [score, effective, damage].filter(Boolean), ...details }, options)
+    const source = target ? 'user-' + otherUid : 'history-' + number
+    return this.render('panel/compare.html', {
+      ...common, saveId: common.saveId + '-' + source, pair: [left, right], label, people, ratio,
+      main: [score, effective, damage].filter(Boolean), ...details
+    }, options)
   }
 }

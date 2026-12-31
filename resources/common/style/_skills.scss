@@ -1,0 +1,22 @@
+// 以练度页的 270px 为基准，背景和等级使用同一比例。
+@mixin strip($scale: 1) {
+  display: grid;
+  box-sizing: border-box;
+  width: 270px * $scale;
+  height: 56px * $scale;
+  grid-template-columns: repeat(6, 44.5px * $scale);
+  background: url('../proficiency/images/skill_bg.png') no-repeat;
+  background-position: (-23px * $scale) (-3px * $scale);
+  background-size: (336px * $scale) (56px * $scale);
+  align-items: end;
+  padding: 0 0 (7px * $scale) (1px * $scale);
+  .skill {
+    display: grid;
+    place-items: center;
+    width: 22px * $scale;
+    height: 22px * $scale;
+    font-size: 16px * $scale;
+    line-height: 1;
+    color: white;
+  }
+}

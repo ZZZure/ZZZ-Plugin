@@ -51,3 +51,16 @@ test('面板对比使用发起人的绑定，不改事件身份，不允许读�
   app.e.at = undefined
   assert.match(await app.show(), /暂无上次/)
 })
+
+test('驱动盘两侧展示副词条数值和强化次数，空盘不生成虚假词条', () => {
+  const left = { properties: [], equip_final: [{
+    score: 30, equip_suit: { name: '折枝剑歌' },
+    main_properties: [{ short_name: '生命值', base: '2200' }],
+    properties: [{ property_name: '暴击伤害', base: '14.4%', count: 2 }]
+  }] }
+  const [disc] = comparePanels(left, { properties: [], equip_final: [] }).discs
+  assert.equal(disc.sides[0].main, '生命值 2200')
+  assert.deepEqual(disc.sides[0].subs, [{ name: '暴击伤害', value: '14.4%', count: 2 }])
+  assert.deepEqual(disc.sides[1].subs, [])
+  assert.equal(disc.sides[1].set, '未装配')
+})

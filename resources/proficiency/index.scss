@@ -1,3 +1,4 @@
+@use '../common/style/skills';
 @use '../panel/roster' as r;
 @use '../panel/colors';
 
@@ -68,24 +69,7 @@
     &:not(:last-child) { margin-bottom: 18px; }
   }
 
-  .skills {
-    // 原图为 600 × 100，等级对齐每个图标左下角的黑色圆点。
-    background: url('./images/skill_bg.png') -23px -3px / 336px 56px no-repeat;
-    height: 56px;
-    grid-template-columns: repeat(6, 44.5px);
-    align-items: end;
-    padding: 0 0 7px 1px;
-  }
-
-  .skill {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    font-size: 16px;
-    line-height: 1;
-    color: white;
-  }
+  .skills { @include skills.strip; }
 }
 
 .position {

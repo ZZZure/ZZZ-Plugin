@@ -1,4 +1,6 @@
 @use '../common/style/guide' as *;
+@use '../common/style/skills';
+@use 'colors';
 body { width: 1000px; }
 .hero {
   border-color: var(--tone);
@@ -30,7 +32,14 @@ article {
   section { border-top: 5px solid #767f94; &:first-child { border-color: var(--tone); } }
   section > b { display: block; color: var(--tone); font-size: 40px; }
   .meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; b { color: $paper; font-size: 23px; } }
-  .skill { border-top: 1px solid #ffffff25; margin-top: 12px; padding-top: 10px; }
+  .cinema { @include colors.cinema-badge; font-size: 20px; margin: 0 6px; }
+  .skills {
+    @include skills.strip(1.42);
+    margin: 12px auto 0;
+    .skill { font-family: zzz, sans-serif; }
+    .different { border-radius: 50%; box-shadow: 0 0 0 2px #ffda67; background: black; }
+  }
+  .damage { border-top: 1px solid #ffffff25; margin-top: 12px; padding-top: 10px; }
 }
 .table { background: $panel; border-radius: 17px; overflow: hidden; }
 .row {
@@ -44,7 +53,18 @@ article {
   .up { color: #68ed82; }
   .down { color: #ff7979; }
 }
-.discs .row { grid-template-columns: 12% 34% 34% 20%; font-size: 19px; }
+.discs {
+  .row { grid-template-columns: 7% 40% 40% 13%; font-size: 19px; padding: 13px 16px; }
+  .row.labels span:not(:last-child) { text-align: left; }
+  .disc { padding: 0 14px; text-align: left; }
+  .disc + .disc { border-left: 1px solid #ffffff20; }
+  .set { display: flex; align-items: center; justify-content: space-between; color: $paper; }
+  small { background: #11131988; border-radius: 6px; padding: 4px 8px; margin: 4px 0 7px; }
+  .subs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 15px; }
+  .subs div { display: flex; align-items: center; font-size: 16px; }
+  .subs i { color: var(--tone); font-size: 14px; font-style: normal; margin-left: 3px; }
+  .subs strong { color: $paper; margin-left: auto; font-size: 17px; }
+}
 footer { margin-top: 18px; line-height: 1.7; color: $muted; font-size: 19px; text-align: center; }
 
 .trend { padding: 6px 20px 12px; }

@@ -99,10 +99,13 @@ export function comparePanels(left: ZZZAvatarInfo, right: ZZZAvatarInfo) {
   const discs = Array.from({ length: 6 }, (_, i) => {
     const l = leftDiscs[i], r = rightDiscs[i]
     const main = (disc?: typeof l) => disc?.main_properties?.map(p => p.short_name + ' ' + p.base).join(' / ') || '—'
+    const side = (disc?: typeof l) => ({
+      set: disc?.equip_suit?.name || '未装配', main: main(disc), score: score(disc) ?? '—',
+      subs: (disc?.properties ?? []).map(p => ({ name: p.property_name, value: p.base, count: p.count }))
+    })
     return {
       ...compareValue(String(i + 1), score(l), score(r)),
-      leftMain: main(l), rightMain: main(r), changed: l?.equip_suit?.name !== r?.equip_suit?.name || main(l) !== main(r),
-      leftSet: l?.equip_suit?.name || '未装配', rightSet: r?.equip_suit?.name || '未装配'
+      sides: [side(l), side(r)], changed: l?.equip_suit?.name !== r?.equip_suit?.name || main(l) !== main(r)
     }
   })
   return { attributes, discs }

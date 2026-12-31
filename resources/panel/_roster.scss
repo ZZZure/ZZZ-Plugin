@@ -202,15 +202,7 @@ body {
 }
 
 .cinema {
-  @include colors.cinema;
-  display: inline-block;
-  color: white;
-  font-size: 17px;
-  padding: 2px 8px;
-  line-height: 1.12;
-  border-radius: 5px;
-  text-shadow: 0 1px 2px #0007;
-  transform: skewX(-7deg);
+  @include colors.cinema-badge;
 }
 
 .empty { color: $muted; text-align: center; padding: 30px 0; }
