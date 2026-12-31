@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import vm from 'node:vm'
 import { setImmediate } from 'node:timers/promises'
-import ts from 'typescript'
+import { loadSource } from './helpers/isolated-source.mjs'
 import _ from 'lodash'
 import { fixture, character, rulePrefix } from './helpers/panel-fixture.mjs'
 
@@ -49,22 +48,7 @@ async function ranking(options = {}) {
       hGetAll: async key => { rankQueries.push(key); return hashes.get(key) || {} }
     }
   })
-  async function load(file, deps) {
-    const source = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
-    const { outputText } = ts.transpileModule(source, {
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
-    })
-    const mod = new vm.SourceTextModule(outputText, { context })
-    await mod.link(specifier => {
-      const values = deps[specifier]
-      if (!values) throw Error('Missing fixture for ' + specifier)
-      return new vm.SyntheticModule(Object.keys(values), function () {
-        for (const [key, value] of Object.entries(values)) this.setExport(key, value)
-      }, { context })
-    })
-    await mod.evaluate()
-    return mod.namespace
-  }
+  const load = (file, deps) => loadSource(context, file, deps)
   const settings = { default: {
     getConfig: () => config,
     setSingleConfig(app, key, value) {

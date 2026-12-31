@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-import ts from 'typescript'
+import { loadSource } from './isolated-source.mjs'
 
-const panelSource = readFileSync(new URL('../../src/apps/panel.ts', import.meta.url), 'utf8')
-const buttonSource = readFileSync(new URL('../../src/lib/panelButtons.ts', import.meta.url), 'utf8')
 const commonSource = readFileSync(new URL('../../src/lib/common.ts', import.meta.url), 'utf8')
 export const rulePrefix = commonSource.match(/export const rulePrefix = '([^']+)'/)[1]
 export const image = { type: 'image', file: 'fixture-panel.png' }
@@ -69,18 +67,7 @@ export async function fixture(options = {}) {
   })
   if (options.missingSegment) delete context.segment
   const ContextError = vm.runInContext('Error', context)
-  const compile = source => ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
-  }).outputText
-  const settingsModule = new vm.SyntheticModule(['default'], function () {
-    this.setExport('default', settingsMock)
-  }, { context })
-  const buttonsModule = new vm.SourceTextModule(compile(buttonSource), { context })
-  await buttonsModule.link(specifier => {
-    if (specifier === './settings.js') return settingsModule
-    throw new Error(`Unexpected button helper dependency: ${specifier}`)
-  })
-  await buttonsModule.evaluate()
+  const buttons = loadSource(context, 'lib/panelButtons.ts', { './settings.js': { default: settingsMock } })
 
   class ZZZPlugin {
     constructor(config) { this.rule = config.rule; this.e = event }
@@ -157,21 +144,8 @@ export async function fixture(options = {}) {
     '../lib/settings.js': { default: settingsMock },
     lodash: { default: { get: (value, key, fallback) => value?.[key] ?? fallback } }
   }
-  const modules = new Map()
-  const panelModule = new vm.SourceTextModule(compile(panelSource), { context })
-  await panelModule.link(specifier => {
-    if (specifier === '../lib/panelButtons.js') return buttonsModule
-    if (!dependencies[specifier]) throw new Error(`Unexpected dependency: ${specifier}`)
-    if (!modules.has(specifier)) {
-      const values = dependencies[specifier]
-      modules.set(specifier, new vm.SyntheticModule(Object.keys(values), function () {
-        for (const [name, value] of Object.entries(values)) this.setExport(name, value)
-      }, { context }))
-    }
-    return modules.get(specifier)
-  })
-  await panelModule.evaluate()
-  const panel = new panelModule.namespace.Panel()
+  const { Panel } = loadSource(context, 'apps/panel.ts', { ...dependencies, '../lib/panelButtons.js': buttons })
+  const panel = new Panel()
   event.runtime.handler = {
     has: () => true,
     async call(key, e, data) {
@@ -189,6 +163,6 @@ export async function fixture(options = {}) {
     characters,
     uidQueries,
     refreshCalls,
-    buttons: buttonsModule.namespace
+    buttons
   }
 }
