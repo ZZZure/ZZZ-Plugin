@@ -153,3 +153,18 @@ test('完整明细恢复 A/B；链接的新增垫抽和出金仅拼接一次，�
   assert.equal(partial.aCount, '≥1')
   assert.equal(partial.bCount, '≥3')
 })
+
+test('按出金顺序剔除大保底，最后一次歪仍计入小保底次数', () => {
+  const rate = flags => report('', {
+    count: flags.length, pity: 0,
+    hits: flags.map((up, i) => ({ ...pool.hits[0], count: 1, sort: i + 1, up }))
+  }).pools[0].noWai
+  assert.equal(rate([true, false]), '50%')
+  assert.equal(rate([false, true]), '0%')
+  assert.equal(rate([true, true, false]), '66.7%')
+  assert.equal(rate([true, false, true]), '50%')
+  assert.equal(rate([false]), '0%')
+  assert.equal(report('', { count: 2, hits: [], pity: 2 }).pools[0].noWai, '—')
+  const partial = buildGachaReport('角色抽卡记录', { 独家频段: pulls('4') })
+  assert.equal(partial.pools[0].noWai, '—')
+})

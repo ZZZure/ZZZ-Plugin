@@ -123,7 +123,18 @@ function analyzePool(name: GachaType, pulls: Pull[], now: number, history?: Hist
   const completed = count - pity
   const avgS = sCount ? (completed / sCount).toFixed(1) : '—'
   const avgUp = upCount ? (completed / upCount).toFixed(1) : '—'
-  const noWai = upCount ? Math.max(0, (2 - Number(avgUp) / Number(avgS)) * 100).toFixed(0) + '%' : '—'
+  // 按时间顺序统计小保底。歪后的下一金是大保底，末尾未兑现的大保底不抵扣已发生的失败。
+  // 仅有逐抽片段时，第一金若为 UP 无法判明保底状态，跳过这一金。
+  let trials = 0
+  let wins = 0
+  if (limited) {
+    for (const [index, hit] of hits.entries()) {
+      if (index ? !hits[index - 1].up : !history && hit.up) continue
+      trials++
+      if (hit.up) wins++
+    }
+  }
+  const noWai = trials ? Number((100 * wins / trials).toFixed(1)) + '%' : '—'
   const average = limited ? avgUp : avgS
   const tag = average === '—' ? undefined : HOMO_TAG[luck(name, Number(average))]
   return {
