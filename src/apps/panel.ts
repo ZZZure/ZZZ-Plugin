@@ -118,7 +118,13 @@ export class Panel extends ZZZPlugin {
     if (targets?.length && !hasCk) {
       return this.reply('指定角色更新需要绑定Cookie，请先绑定后重试，或使用%更新展柜面板 更新展柜角色')
     }
-    const previous = getPanelListOrigin(uid)
+    let previous
+    try {
+      previous = getPanelListOrigin(uid)
+    } catch (err) {
+      logger.warn('[ZZZ-Plugin] 面板不可读', err)
+      return this.reply('原面板文件不可读，已停止更新，请联系机器人主人检查')
+    }
     const isEnka = this.e.msg.includes('展柜') || !hasCk
     const targetLabel = targets?.map(item => item.name).join('、')
     let result: any[] | null = null

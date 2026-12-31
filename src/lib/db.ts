@@ -1,3 +1,6 @@
+import path from 'node:path'
+import { dataPath } from './path.js'
+import { historyStore } from './db/history.js'
 export { panelRevision } from './db/core.js'
 import settings from './settings.js'
 import { archivePanels, retention } from './panelHistory.js'
@@ -45,23 +48,37 @@ export function savePanelData(uid: string, data: ZZZ.DBMap['panel']) {
   if (!setDB('panel', uid, data)) throw new Error('面板保存失败，请检查数据目录权限及磁盘空间')
 }
 
+const historyRoot = path.join(dataPath, 'panelHistory')
 export function getPanelHistory(uid: string, id: number) {
-  return getDB('panelHistory', uid)?.[id]
+  return historyStore(historyRoot, uid).get(id)
 }
 
 export function savePanelHistory(uid: string, id: number, value: ZZZ.DBMap['panelHistory'][number]) {
-  const all = getDB('panelHistory', uid) ?? {}
-  return setDB('panelHistory', uid, { ...all, [id]: value })
+  try {
+    historyStore(historyRoot, uid).update(id, () => value)
+    return true
+  } catch (err) {
+    logger.warn('[ZZZ-Plugin] 历史面板写入失败', err)
+    return false
+  }
 }
 
-// 主面板写入成功后才归档。历史存储异常不应撤销本次更新。
+// 主面板写入成功后才归档。单个角色存储异常不应影响其他角色。
 export function recordPanelHistory(uid: string, previous: ZZZ.DBMap['panel'], updated: ZZZ.DBMap['panel']) {
   if (!updated.length) return
-  try {
-    const history = archivePanels(getDB('panelHistory', uid) ?? {}, previous, updated, Date.now(), retention(settings.getConfig('panel').historyLimit))
-    if (!setDB('panelHistory', uid, history)) logger.warn('[ZZZ-Plugin] 历史面板写入失败')
-  } catch (err) {
-    logger.warn('[ZZZ-Plugin] 历史面板归档失败', err)
+  const old = new Map(previous.map(p => [p.id, p]))
+  const now = Date.now()
+  const limit = retention(settings.getConfig('panel').historyLimit)
+  const store = historyStore(historyRoot, uid)
+  for (const panel of updated) {
+    const { id } = panel
+    const before = old.get(id)
+    try {
+      store.update(id, current =>
+        archivePanels(current ? { [id]: current } : {}, before ? [before] : [], [panel], now, limit)[id])
+    } catch (err) {
+      logger.warn(`[ZZZ-Plugin] 角色 ${id} 历史面板归档失败`, err)
+    }
   }
 }
 

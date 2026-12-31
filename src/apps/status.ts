@@ -14,6 +14,10 @@ import version from '../lib/version.js'
 async function files(folder: string) {
   try {
     const list = await readdir(path.join(dataPath, folder), { withFileTypes: true })
+    if (folder === 'panelHistory') {
+      const names = list.filter(item => item.isDirectory() ? /^\d+$/.test(item.name) : item.isFile() && /^\d+\.json$/.test(item.name))
+      return new Set(names.map(item => item.name.split('.')[0])).size
+    }
     return list.filter(item => item.isFile() && /^\d+\.json$/.test(item.name)).length
   } catch (error: any) {
     return error.code === 'ENOENT' ? 0 : '读取失败'
