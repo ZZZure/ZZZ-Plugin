@@ -1,3 +1,4 @@
+export { panelRevision } from './db/core.js'
 import type { ZZZ } from '#interface'
 import {
   getDB,

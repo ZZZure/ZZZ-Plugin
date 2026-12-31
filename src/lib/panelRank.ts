@@ -1,14 +1,14 @@
 import type { EventType, ZZZAvatarInfo } from '#interface'
 import type MysZZZApi from './mysapi.js'
 import { setImmediate } from 'node:timers/promises'
-import { avatar_calc, damageReady } from '../model/damage/avatar.js'
+import { avatar_calc, damageReady, damageRevision } from '../model/damage/avatar.js'
 import { getSquareAvatar, getWeaponImage } from './download.js'
 import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { char } from './convert.js'
 import { formatPanelData } from './avatar.js'
 import { panelTheme } from './panelTheme.js'
 import { currentMembers, isRankEnabled } from './rank.js'
-import { getPanelData } from './db.js'
+import { getPanelData, panelRevision } from './db.js'
 import settings from './settings.js'
 
 type GroupId = string | number
@@ -96,7 +96,7 @@ function mainDamage(panel: ZZZAvatarInfo): MainDamage | undefined {
   }
 }
 
-function rankEntry(id: number, uid: string, player: Player) {
+function rankMetrics(id: number, uid: string) {
   const raw = getPanelData(uid).find(item => item.id === id)
   if (!raw) return
   const panel = formatPanelData(raw)
@@ -104,8 +104,6 @@ function rankEntry(id: number, uid: string, player: Player) {
   if (!Number.isFinite(score)) return
   const { weapon } = panel
   return {
-    ...player, uid,
-    initial: Array.from(player.nickname)[0],
     level: panel.level,
     rank: panel.rank,
     element: panel.sub_element_str || panel.element_str,
@@ -117,6 +115,32 @@ function rankEntry(id: number, uid: string, player: Player) {
     grade: panel.equip?.some(disc => typeof disc.score === 'number') ? panel.equip_comment : undefined,
     damage: mainDamage(panel)
   }
+}
+
+// 不缓存群成员、资格、头像或排序。只复用同一 UID 下未变化的角色计算结果。
+const metrics = new Map<string, { revision: string, expires: number, data: ReturnType<typeof rankMetrics> }>()
+export function clearRankCache() {
+  metrics.clear()
+}
+
+function rankEntry(id: number, uid: string, player: Player) {
+  const stamp = panelRevision(uid)
+  const revision = stamp + ':' + damageRevision
+  const key = uid + ':' + id
+  const cached = metrics.get(key)
+  const now = Date.now()
+  let data
+  if (stamp && cached?.revision === revision && cached.expires > now) {
+    data = cached.data
+  } else {
+    data = rankMetrics(id, uid)
+    if (stamp) {
+      metrics.delete(key)
+      if (metrics.size >= 5000) metrics.delete(metrics.keys().next().value!)
+      metrics.set(key, { revision, expires: now + 300000, data })
+    }
+  }
+  if (data) return { ...player, uid, initial: Array.from(player.nickname)[0], ...data }
 }
 
 type Entry = NonNullable<ReturnType<typeof rankEntry>>

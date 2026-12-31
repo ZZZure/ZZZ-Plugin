@@ -4,6 +4,11 @@ import { dataPath } from '../path.js'
 import path from 'path'
 import fs from 'fs'
 
+export function panelRevision(uid: string) {
+  const info = fs.statSync(path.join(dataPath, 'panel', uid + '.json'), { bigint: true, throwIfNoEntry: false })
+  return info && `${info.ino}:${info.mtimeNs}:${info.size}`
+}
+
 export const dbPath = {
   gacha: 'gacha',
   gachaHistory: 'gachaHistory',

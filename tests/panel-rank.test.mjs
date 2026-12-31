@@ -85,7 +85,7 @@ async function ranking(options = {}) {
     './playerAvatar.js': await load('lib/playerAvatar.ts', {}),
     './settings.js': settings,
     './avatar.js': { formatPanelData: data => data },
-    './db.js': { getPanelData: uid => { reads.push(uid); return panels.get(uid) ?? [] } },
+    './db.js': { panelRevision: options.panelRevision ?? (() => undefined), getPanelData: uid => { reads.push(uid); return panels.get(uid) ?? [] } },
     './download.js': {
       getSquareAvatar: options.getSquareAvatar ?? (async () => ''),
       getWeaponImage: options.getWeaponImage ?? (async () => '')
@@ -856,4 +856,27 @@ test('展柜或米游社保存失败不参榜、不计冷却、不给成功图�
     assert.match(sent.at(-1), /失败/)
     assert.equal(hashes.size, 0)
   }
+})
+
+test('翻页复用计算，单 UID 更新、隐藏和手动清缓存即时生效', async () => {
+  const versions = { '10000001': 1, '10000002': 1 }
+  const { config, reads, panels, event, registerPanelRank, getPanelRank, clearRankCache, command } =
+    await ranking({ panelRevision: uid => versions[uid] })
+  config.panel_page_size = 1
+  for (const uid of Object.keys(versions)) {
+    panels.set(uid, [panel(200)])
+    await registerPanelRank(event, uid)
+  }
+  await getPanelRank(event, 1091, 1)
+  await getPanelRank(event, 1091, 2)
+  assert.equal(reads.length, 2)
+  versions['10000002']++
+  panels.set('10000002', [panel(280)])
+  assert.equal((await getPanelRank(event, 1091, 1)).list[0].score, 280)
+  assert.equal(reads.length, 3)
+  await command('#zzz隐藏角色排名')
+  assert.equal((await getPanelRank(event, 1091, 1)).total, 1)
+  clearRankCache()
+  await getPanelRank(event, 1091, 1)
+  assert.equal(reads.length, 4)
 })
