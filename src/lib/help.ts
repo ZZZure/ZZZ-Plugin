@@ -131,7 +131,7 @@ const sections: HelpSection[] = [
     id: 8, title: '实用工具', aliases: ['工具', '其他'], icon: 'HonedEdge',
     tip: '遇到 10041 报错可查看设备绑定帮助，设备信息请私聊发送。',
     items: [
-      { command: '日历', label: '活动日程', description: '查看活动日历，也可用 %cal' },
+      { command: '日历', label: '活动日程', description: '活动按剩余时间排序，顶部展示最近截止的三项' },
       { command: '兑换码', label: '前瞻福利', description: '查询前瞻兑换码，也可用 %code' },
       { command: '版本', label: '更新内容', description: '查看新版变化，按编号或分类名查询详情', hint: '%版本1  %版本角色排名  %插件版本' },
       { command: '历史版本', description: '查看历次发布的版本号与更新条数', hint: '发送 %版本2.5.3 查看指定版本' },

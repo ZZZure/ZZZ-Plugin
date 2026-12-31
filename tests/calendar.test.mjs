@@ -46,7 +46,7 @@ test('按北京时间计算跨年版本周次、日程位置、有效日期和�
 test('开始与结束秒均在活动内，倒计时随时间重新计算，不使用个人领取状态', () => {
   const data = fixture()
   data.activity_list = [{ ...period('测试', start + 500, start + 900), status: 3 }]
-  const row = offset => calendarPage(data, start + offset).rows[1]
+  const row = offset => calendarPage(data, start + offset).rows.find(item => item.title === '测试')
   assert.equal(row(499).remaining, '1分钟后开启')
   assert.equal(row(500).state, 'active')
   assert.equal(row(900).remaining, '剩余 1分钟')
@@ -111,7 +111,7 @@ test('日历共用并发请求，缺图不丢活动，刷新失败仅回退本�
   const [page, second] = await Promise.all([send(), send()])
   assert.equal(requests, 1)
   assert.equal(icons, 1)
-  assert.equal(page.rows[1].images.length, 0)
+  assert.equal(page.rows.find(item => item.title === '跨期').images.length, 0)
   assert.equal(second.rows.length, 4)
   now = 60000
   assert.equal((await send()).today.time, '00:16')
@@ -123,4 +123,16 @@ test('日历共用并发请求，缺图不丢活动，刷新失败仅回退本�
   assert.equal(requests, 2)
   now = (end - Number(data.cur_time)) * 1000
   assert.match(await send(), /暂时无法获取/)
+})
+
+test('日历先按剩余时间再按预告与结束时间排列，摘要只取最近三项并随当前时间变化', () => {
+  const data = fixture()
+  data.card_pool_list = []
+  data.activity_list = [period('预告', start + 20, end), ...[4, 2, 1, 3].map(n => period(String(n), start, start + n * 3600))]
+  const page = calendarPage(data, start)
+  assert.deepEqual(page.rows.map(row => row.title), ['1', '2', '3', '4', '预告'])
+  assert.equal(page.urgentCount, 4)
+  assert.deepEqual(page.ending.map(row => row.title), ['1', '2', '3'])
+  assert.equal(calendarPage(data, start + 3601).ending[0].title, '2')
+  assert.equal(calendarPage(data, end + 1).ending.length, 0)
 })

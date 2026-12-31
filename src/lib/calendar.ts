@@ -77,22 +77,31 @@ export function calendarPage(data: CalendarData, now = Number(data.cur_time)) {
       const left = percent(from)
       const right = percent(to)
       return [{
-        pool, state, remaining, images, rarity: pool ? item.card_rarity : undefined,
+        pool, state: state as typeof state, remaining, images, rarity: pool ? item.card_rarity : undefined,
         title: pool ? item.name.replace(/\s*-\s*限时频段$/, '').replaceAll('/', ' / ') : item.name,
         dates: `${begin.date} ${begin.time} – ${finish.date} ${finish.time}`,
         left, width: right - left, continued: to > end,
         layout: layout(left, right, pool ? 128 : images.length * 52),
         order: Number(item.order) || 0, from, to
       }]
-    }).sort((a, b) => b.order - a.order || a.from - b.from)
+    })
   }
 
-  const rows = [...events(data.card_pool_list, true), ...events(data.activity_list, false)]
-  const active = rows.filter(row => row.state === 'active').length
+  const priority = { active: 0, future: 1, ended: 2 }
+  const rows = [...events(data.card_pool_list, true), ...events(data.activity_list, false)].sort((a, b) =>
+    priority[a.state] - priority[b.state] ||
+    (a.state === 'active' ? a.to - b.to : a.state === 'future' ? a.from - b.from : b.to - a.to) ||
+    b.order - a.order || a.from - b.from)
+  const ongoing = rows.filter(row => row.state === 'active')
+  const urgent = ongoing.filter(row => row.to - now < 3 * day)
+  const ending = (urgent.length ? urgent : ongoing).slice(0, 3).map(row => ({
+    title: row.title, remaining: row.remaining, finish: beijing(row.to)
+  }))
+  const active = ongoing.length
   const future = rows.filter(row => row.state === 'future').length
   return {
     version: info.version, start: beijing(start).date, end: beijing(end).date,
     today: beijing(now), marker: now >= start && now < end ? percent(now) : null,
-    weeks, rows, active, future, ended: rows.length - active - future
+    weeks, rows, ending, urgentCount: urgent.length, active, future, ended: rows.length - active - future
   }
 }

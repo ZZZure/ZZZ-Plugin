@@ -221,3 +221,16 @@ footer {
 }
 
 .source { text-align: center; color: $muted; font-size: 19px; }
+
+.ending {
+  --tone: #{$mint};
+  &.urgent { --tone: #ffc262; }
+  display: flex; align-items: center; padding: 17px 0; margin-bottom: 14px;
+  border-radius: 16px; background: linear-gradient(105deg, color-mix(in srgb, var(--tone) 15%, $panel), $panel 42%);
+  color: $muted; font-size: 17px; font-variant-numeric: tabular-nums;
+  .label { width: 178px; text-align: center; }
+  b { color: var(--tone); font-size: 20px; }
+  .label b { display: block; font-size: 26px; }
+  .soon { flex: 1; min-width: 0; padding: 0 15px; border-left: 2px solid #ffffff18; }
+  h3 { font-size: 23px; color: $paper; margin-bottom: 4px; }
+}

@@ -24,6 +24,14 @@
     </div>
   </div>
   {{if stale}}<div class="warning">官方日历暂时无法刷新，以下为本期缓存日程</div>{{/if}}
+  {{if ending.length}}
+  <div class="ending {{urgentCount ? 'urgent' : ''}}">
+    <div class="label"><b>{{urgentCount ? '即将结束' : '最近截止'}}</b>{{if urgentCount}}72 小时内 · {{urgentCount}} 项{{else}}按截止时间{{/if}}</div>
+    {{each ending event}}
+    <div class="soon"><h3>{{event.title}}</h3><b>{{event.remaining}}</b>　{{event.finish.date}} {{event.finish.time}}</div>
+    {{/each}}
+  </div>
+  {{/if}}
   <div class="schedule">
     <div class="axis">
       <div class="today"><b>今天</b><strong>{{today.date}}</strong>{{today.weekday}}</div>
