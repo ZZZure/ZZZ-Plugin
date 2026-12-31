@@ -1,4 +1,4 @@
-import type { Mys } from '#interface'
+import type { Mys, ZZZAvatarInfo } from '#interface'
 
 type Entry = { time?: number, panel: Mys.Avatar }
 export type PanelHistory = Record<number, { updated: number, entries: Entry[] }>
@@ -34,4 +34,35 @@ export function archivePanels(saved: PanelHistory, previous: Mys.Avatar[], updat
 export function panelTime(time?: number) {
   if (!time) return '保存时间未知'
   return new Date(time + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ')
+}
+
+type Value = string | number | undefined
+export function compareValue(label: string, current: Value, reference: Value, digits = 2) {
+  const left = String(current ?? '—')
+  const right = String(reference ?? '—')
+  const percent = left.endsWith('%')
+  const parse = (text: string) => Number(text.replaceAll(',', '').replace(/%$/, ''))
+  const delta = Number((parse(left) - parse(right)).toFixed(digits))
+  const valid = percent === right.endsWith('%') && Number.isFinite(delta)
+  return {
+    label, left, right,
+    delta: valid ? (delta > 0 ? '+' : '') + delta + (percent ? '%' : '') : '—',
+    tone: valid && delta ? delta > 0 ? 'up' : 'down' : ''
+  }
+}
+
+export function comparePanels(left: ZZZAvatarInfo, right: ZZZAvatarInfo) {
+  const props = (panel: ZZZAvatarInfo) => new Map(panel.properties.filter(item => item.property_name).map(item => [item.property_name, item.final]))
+  const a = props(left), b = props(right)
+  const attributes = [...new Set([...a.keys(), ...b.keys()])].map(key => compareValue(key, a.get(key), b.get(key)))
+  const leftDiscs = left.equip_final, rightDiscs = right.equip_final
+  const score = (disc?: typeof leftDiscs[number]) => typeof disc?.score === 'number' ? disc.score.toFixed(2) : undefined
+  const discs = Array.from({ length: 6 }, (_, i) => {
+    const l = leftDiscs[i], r = rightDiscs[i]
+    return {
+      ...compareValue(String(i + 1), score(l), score(r)),
+      leftSet: l?.equip_suit?.name || '未装配', rightSet: r?.equip_suit?.name || '未装配'
+    }
+  })
+  return { attributes, discs }
 }

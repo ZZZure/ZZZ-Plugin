@@ -1,0 +1,41 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}history.css">{{/block}}
+{{block 'main'}}
+<div class="report" style="--tone:{{theme?.accent || '#64f3d2'}};--base:{{theme?.base || '#37ae9a'}}">
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png">ZZZ-PLUGIN <span>AGENT ARCHIVE</span></div>
+  <h1>{{name}}<span>面板对比</span></h1>
+  <div class="subtitle"><b>UID {{uid}}</b>LOCAL DATA　·　北京时间</div>
+  {{if portrait}}<img class="face" src="{{portrait}}" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  <div class="pair">
+    {{each pair item i}}
+    <section><div class="meta"><b>{{i ? label : '我的当前面板'}}</b>{{item.time}}</div>
+      <h3>Lv.{{item.level}}　{{item.rank}} 影 · {{item.weapon}}</h3>
+      <div>{{item.sets}}</div><div>技能　{{item.skills}}</div>
+      <div class="skill">{{item.skill || '暂无主技能伤害'}}</div>
+      <b>{{item.value || '—'}}</b>
+    </section>
+    {{/each}}
+  </div>
+  <div class="guide"><h2>面板差异</h2>我的当前面板 − {{label}}</div>
+  <div class="table">
+    <div class="row labels"><span>项目</span><span>当前</span><span>对比</span><span>差值</span></div>
+    {{each main row}}
+    <div class="row primary"><span>{{row.label}}</span><b>{{row.left}}</b><b>{{row.right}}</b><b class="{{row.tone}}">{{row.delta}}</b></div>
+    {{/each}}
+    {{each attributes row}}
+    <div class="row"><span>{{row.label}}</span><b>{{row.left}}</b><b>{{row.right}}</b><b class="{{row.tone}}">{{row.delta}}</b></div>
+    {{/each}}
+  </div>
+  <div class="guide"><h2>驱动盘评分</h2>按盘位对比</div>
+  <div class="table discs">
+    {{each discs row}}
+    <div class="row"><span>{{row.label}} 号位</span><div>{{row.leftSet}}　<b>{{row.left}}</b></div><div>{{row.rightSet}}　<b>{{row.right}}</b></div><b class="{{row.tone}}">{{row.delta}}</b></div>
+    {{/each}}
+  </div>
+  <footer>技能顺序为普攻、闪避、支援、特殊、连携、核心　·　双方使用当前评分和伤害规则</footer>
+</main>
+</div>
+{{/block}}

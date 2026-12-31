@@ -27,6 +27,7 @@ const sections: HelpSection[] = [
     items: [
       { command: '更新面板', label: '同步角色', description: '更新全部角色，未绑定时读取展柜', hint: '也可用 %刷新面板' },
       { command: '雅面板', label: '属性评分', description: '查看角色属性、驱动盘评分和伤害' },
+      { command: '雅面板对比', description: '与上次保存的面板比较，也可 @群友 或指定历史编号' },
       { command: '雅历史面板', description: '查看最近保存的面板和成长记录' },
       { command: '雅伤害', label: '伤害详情', description: '查看技能伤害和词条收益', hint: '%雅伤害2 查看第 2 项伤害' },
       { command: '面板', description: '列出已保存的角色面板', hint: '也可用 %面板列表' },

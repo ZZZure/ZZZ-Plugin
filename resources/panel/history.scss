@@ -13,7 +13,7 @@ body { width: 1000px; }
 }
 .guide { font-size: 21px; justify-content: flex-start; gap: 8px; h2 { margin-right: auto; } }
 .guide b, .guide h2::before, footer b, .value b { color: var(--tone); }
-article, .empty {
+article, section, .empty {
   background: $panel; border-radius: 16px; padding: 17px 22px;
   font-size: 20px; color: $muted; line-height: 1.55;
   h3 { color: $paper; font-size: 23px; }
@@ -25,4 +25,24 @@ article {
   .number { font-size: 34px; color: var(--tone); }
   .value { min-width: 145px; text-align: right; b { font-size: 31px; display: block; } }
 }
+.pair {
+  margin-top: 22px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+  section { border-top: 5px solid #767f94; &:first-child { border-color: var(--tone); } }
+  section > b { display: block; color: var(--tone); font-size: 40px; }
+  .meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; b { color: $paper; font-size: 23px; } }
+  .skill { border-top: 1px solid #ffffff25; margin-top: 12px; padding-top: 10px; }
+}
+.table { background: $panel; border-radius: 17px; overflow: hidden; }
+.row {
+  display: grid; grid-template-columns: 28% 24% 24% 24%; align-items: center;
+  text-align: right; font-size: 21px; padding: 7px 22px; color: $muted;
+  > :first-child { text-align: left; }
+  &:nth-child(even) { background: #ffffff05; }
+  &.labels { background: #30333a; padding-block: 11px; }
+  b { font-size: 24px; color: $paper; }
+  &.primary { background: color-mix(in srgb, var(--base) 13%, $panel); }
+  .up { color: #68ed82; }
+  .down { color: #ff7979; }
+}
+.discs .row { grid-template-columns: 12% 34% 34% 20%; font-size: 19px; }
 footer { margin-top: 18px; line-height: 1.7; color: $muted; font-size: 19px; text-align: center; }
