@@ -47,3 +47,10 @@ body { width: 1000px; }
   i { background: linear-gradient(90deg, #368b85, $mint); }
 }
 footer { margin-top: 18px; text-align: center; color: $muted; font-size: 19px; b { color: $mint; } }
+
+.memories {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  div { padding: 16px 20px; background: $panel; border-radius: 14px; color: $muted; font-size: 19px; }
+  b { display: block; margin: 4px 0; font-size: 31px; color: $mint; }
+  span { font-size: 17px; }
+}

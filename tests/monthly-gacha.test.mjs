@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { annualHighlights, agentRecords, versionRecords, dataStatus } from '../dist/lib/gacha/insights.js'
+import { buildGachaReport } from '../dist/lib/gacha/report.js'
 import { monthlyGacha } from '../dist/lib/gacha/monthly.js'
 
 test('月度抽数不把跨月的 S 级间隔全算到出 S 月份，历史和逐抽不重复计数', () => {
@@ -43,4 +45,27 @@ test('四种限定池分别统计保底和出 S 间隔，常驻、邦布只计�
     assert.equal(p.samples, 1)
     assert.equal(p.bins[i].percent, 100)
   })
+})
+
+test('跨年大保底、同池同秒十连、代理人和版本筛选复用同一出金序列', () => {
+  const time = '2026-01-01 00:00:00'
+  const item = { name: '雅', item_type: '代理人', item_id: '1091', rank_type: '4', time }
+  const hits = [
+    { item: { ...item, time: '2025-12-31 18:00:00', item_id: '1' }, up: false, count: 75, sort: 75 },
+    { item, up: true, count: 12, sort: 87 }, { item, up: true, count: 1, sort: 88 }
+  ]
+  const history = { 独家频段: { hits, count: 88, pity: 0 } }
+  const records = { 独家频段: [item, item, ...Array(8).fill({ ...item, item_id: '2', rank_type: '3' })] }
+  const report = buildGachaReport('全部抽卡记录', records, Date.now(), history)
+  const month = monthlyGacha(records, history, '2026-01')
+  assert.deepEqual([month.count, month.gold, month.limited[0].guaranteed, month.rate, month.lowerBound], [10, 2, 1, '100.0%', true])
+  assert.match(monthlyGacha(records, history, '2027'), /暂无/)
+  const annual = annualHighlights('2026', report, records, history)
+  assert.deepEqual(annual.map(x => x.value), ['1 抽', '12 抽', '雅', '1 次', '0 次', '≥1 次'])
+  assert.equal(agentRecords(1091, '雅', report, records, history).count, 2)
+  const period = { kind: '独家频段', version: '2.5上半', start: time, end: '2026-01-31 00:00:00' }
+  const version = versionRecords('2.5', [period, period], report, records, history)
+  assert.deepEqual([version.count, version.up, version.partial], [10, 2, true])
+  assert.match(versionRecords('2.6', [period], report, records, history), /尚未收录/)
+  assert.equal(dataStatus(report, records, history)[0].status, '部分')
 })

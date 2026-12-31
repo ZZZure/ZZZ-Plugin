@@ -1,3 +1,8 @@
+import { annualHighlights, agentRecords, versionRecords, dataStatus } from '../lib/gacha/insights.js'
+import { aliasToId, aliasToName } from '../lib/convert/char.js'
+import { beijingTime, mergeBanners, readBanners } from '../lib/poolHistory.js'
+import { getMapData } from '../utils/file.js'
+import { agentColor } from '../lib/agentColor.js'
 import { updateGachaLog, refreshGacha, gachaLinkAllowed } from '../lib/gacha.js'
 import { gachaEmojiPool } from '../lib/gacha/emoji.js'
 import { withGachaCooldown } from '../lib/gacha/cooldown.js'
@@ -35,8 +40,16 @@ export class GachaLog extends ZZZPlugin {
           fnc: 'refreshGachaLog'
         },
         {
+          reg: rulePrefix + /抽卡分析20\d\d$/.source,
+          fnc: 'insights'
+        },
+        {
           reg: rulePrefix + gachaReportPattern,
           fnc: 'gachaLogAnalysis'
+        },
+        {
+          reg: rulePrefix + /(?:抽卡分析(?:20)?\d\d[-年]\d{1,2}月?|抽卡年度报告(?:20\d\d)?|20\d\d年?抽卡年度报告|抽卡数据状态|[^\s]+抽卡记录)$/.source,
+          fnc: 'insights'
         },
         {
           reg: `^${rulePrefix}获取抽卡链接$`,
@@ -140,6 +153,8 @@ export class GachaLog extends ZZZPlugin {
   }
 
   private async showSync(uid: string, result: SyncResult) {
+    // 同步成功即记时，包含未新增记录的刷新。仅记录时间，不保留链接信息。
+    await redis.set('ZZZ:GACHA:' + uid + ':SYNC', String(Date.now())).catch(() => {})
     const page = syncPage(result, getGachaLog(uid) ?? {}, getGachaHistory(uid))
     const image = await this.render('gachalog/sync.html', { ...page, uid, saveId: uid }, {
       scale: ZZZPlugin.widePageScale, waitUntil: 'load', retType: 'base64'
@@ -178,6 +193,49 @@ export class GachaLog extends ZZZPlugin {
       })
     }
     return this.getLog(key, uid, region, game_biz)
+  }
+
+  async insights() {
+    const message = this.parseMsgPrefix()
+    const annual = message.includes('年度报告')
+    const version = /^v?(\d+\.\d+)抽卡记录$/i.exec(message)?.[1]
+    const raw = message.endsWith('抽卡记录') && !version ? message.slice(0, -4) : ''
+    const agent = raw && aliasToId(raw)
+    if (raw && !agent) return false
+    const uid = await this.getUID()
+    if (!uid) return false
+    const records = getGachaLog(uid)
+    const history = getGachaHistory(uid)
+    const report = buildGachaReport('全部抽卡记录', records, Date.now(), history)
+    if (typeof report === 'string') return this.reply(report)
+    const options = { scale: ZZZPlugin.widePageScale, waitUntil: 'load' as const }
+    const common = { uid, saveId: uid + '-insights' }
+    if (message === '抽卡数据状态') {
+      const synced = Number(await redis.get('ZZZ:GACHA:' + uid + ':SYNC'))
+      return this.render('gachalog/insights.html', {
+        ...common, status: dataStatus(report, records, history),
+        last: synced ? beijingTime(synced) : '待更新'
+      }, options)
+    }
+    if (agent || version) {
+      const data = agent ? agentRecords(agent, aliasToName(raw) || raw, report, records, history)
+        : versionRecords(version!, mergeBanners(getMapData('PoolHistory'), await readBanners(), []), report, records, history)
+      if (typeof data === 'string') return this.reply(data)
+      if (!data.count) return this.reply(data.title + ' 暂无已收录的抽卡记录')
+      return this.render('gachalog/insights.html', {
+        ...common, ...data, color: agent ? agentColor(agent) : undefined
+      }, options)
+    }
+    const match = message.match(/(?:20)?(\d{2})(?:[-年](\d{1,2}))?/)
+    const year = match ? '20' + match[1] : String(Number(beijingTime(Date.now()).slice(0, 4)) - 1)
+    const month = match?.[2]
+    if (month && (+month < 1 || +month > 12)) return this.reply('月份应为 1～12')
+    const date = year + (month ? '-' + month.padStart(2, '0') : '')
+    const data = monthlyGacha(records, history, date)
+    if (typeof data === 'string') return this.reply(data)
+    return this.render('gachalog/monthly.html', {
+      ...common, ...data, annual: annual && annualHighlights(year, report, records, history)
+    }, options)
   }
 
   async gachaLogAnalysis() {

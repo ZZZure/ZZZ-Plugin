@@ -3,15 +3,21 @@
 {{block 'main'}}
 <header class="hero">
   <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png">ZZZ-PLUGIN <span>SIGNAL REPORT</span></div>
-  <h1>抽卡<span>分析</span></h1>
-  <div class="subtitle"><b>UID {{uid}}</b>全部频段 · 已收录 {{months.length}} 个月</div>
+  <h1>抽卡<span>{{annual ? '年度报告' : '分析'}}</span></h1>
+  <div class="subtitle"><b>UID {{uid}}</b>{{if date}}{{date}} · 全部频段{{else}}全部频段 · 已收录 {{months.length}} 个月{{/if}}</div>
   {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" onerror="this.remove()">{{/if}}
 </header>
 <main>
   <div class="totals">
-    <div>累计抽数<b>{{count}}</b></div><div>S 级<b>{{gold}}</b></div>
+    <div>累计抽数<b>{{if lowerBound}}≥{{/if}}{{count}}</b></div><div>S 级<b>{{gold}}</b></div>
     <div>限定 UP<b>{{up}}</b></div><div>小保底不歪率<b>{{rate}}</b></div>
   </div>
+  {{if annual}}
+  <div class="guide"><h2>年度回顾</h2>按服务器时间 · 各池独立计算</div>
+  <div class="memories">
+    {{each annual item}}<div>{{item.title}}<b>{{item.value}}</b><span>{{item.note}}</span></div>{{/each}}
+  </div>
+  {{/if}}
   <div class="guide"><h2>限定频段保底</h2>各频段独立计算</div>
   <div class="table">
     <div class="pool labels"><span>频段</span><span>小保底中 UP</span><span>小保底歪</span><span>大保底</span><span>未知</span><span>不歪率</span></div>
@@ -34,12 +40,13 @@
     {{/each}}
   </div>
   <div class="guide"><h2>月度记录</h2>按游戏服务器时间</div>
+  {{if lowerBound}}<div class="notice">部分记录缺少逐抽时间，所选时段内的抽数仅为已知下限。</div>{{/if}}
   {{if unassigned}}<div class="notice">有 {{unassigned}} 抽缺少逐抽时间，月抽数仅显示已知下限。出 S 和 UP 按实际出货月份统计。</div>{{/if}}
   <div class="table">
     <div class="row labels"><span>月份</span><span>相对抽数</span><span>月抽数</span><span>出 S</span><span>UP</span></div>
     {{each months row}}<div class="row">
       <b>{{row.month}}</b><div class="track"><i style="width:{{row.width}}%"></i></div>
-      <b>{{if unassigned}}≥{{/if}}{{row.pulls}}</b><b>{{row.gold}}</b><b>{{row.up}}</b>
+      <b>{{if unassigned || lowerBound}}≥{{/if}}{{row.pulls}}</b><b>{{row.gold}}</b><b>{{row.up}}</b>
     </div>{{/each}}
   </div>
   <footer>保底未知不计入不歪率　<b>%抽卡记录</b> 查看总览　<b>%全部抽卡记录</b> 查看明细</footer>

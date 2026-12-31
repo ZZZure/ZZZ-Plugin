@@ -1,0 +1,26 @@
+@use '../common/style/guide' as *;
+body { width: 1000px; }
+.hero { border-color: var(--agent); }
+.hero::before { background: linear-gradient(115deg, var(--agent), transparent); }
+.hero::after { background: var(--agent); box-shadow: 24px 0 0 -9px var(--agent); }
+.hero .subtitle { font-size: 20px; }
+.hero h1 { max-width: 610px; font-size: 55px; }
+section, .totals > div { background: $panel; border-radius: 16px; overflow: hidden; }
+.totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 18px 0; text-align: center; }
+.totals > div { padding: 15px; color: $muted; }
+.totals b { display: block; color: $mint; font-size: 40px; }
+.totals > div:first-child { background: $lime; color: $ink; b { color: inherit; } }
+.row {
+  display: grid; grid-template-columns: 34% 18% 14% 17% 17%; text-align: right; align-items: center;
+  font-size: 19px; padding: 14px 24px; color: $muted;
+  b { font-size: 25px; color: $paper; }
+  > :first-child { text-align: left; }
+  small { display: block; margin-top: 3px; font-size: 18px; }
+  &:nth-child(odd) { background: #ffffff06; }
+  &.labels { background: #34363d; }
+  &.summary { grid-template-columns: 34% 22% 22% 22%; }
+  .good { color: $mint; }
+  .gold { color: #ffce73; }
+}
+p, footer { color: $muted; text-align: center; padding: 18px; font-size: 20px; }
+p { color: #ffce73; }
