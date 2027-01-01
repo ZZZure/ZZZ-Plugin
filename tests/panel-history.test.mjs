@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { archivePanels, historyLimit } from '../dist/lib/panelHistory.js'
+import vm from 'node:vm'
+import { archivePanels, historyLimit, retention, trend } from '../dist/lib/panelHistory.js'
+import { loadSource } from './helpers/isolated-source.mjs'
 
 test('历史按角色独立归档，不复制未更新角色、连续重复或大段技能介绍', () => {
   const a = { id: 1, level: 1, skills: [{ level: 3, items: [{ text: '长描述' }] }] }
@@ -24,8 +26,7 @@ test('历史按角色独立归档，不复制未更新角色、连续重复或�
   assert.deepEqual(archivePanels({}, [], [a], 100)[1].entries, [])
 })
 
-test('锁定记录不被轮换，趋势图只比较同一主技能和有效数值', async () => {
-  const { trend, retention } = await import('../dist/lib/panelHistory.js')
+test('锁定记录不被轮换，趋势图只比较同一主技能和有效数值', () => {
   assert.equal(retention(undefined), 10)
   assert.equal(retention(99), 30)
   const item = { id: 1, level: 5 }
@@ -38,6 +39,34 @@ test('锁定记录不被轮换，趋势图只比较同一主技能和有效数�
   assert.equal(chart.max, 3)
   assert.equal(chart.dots.length, 2)
   assert.ok(!chart.path.includes('L'))
+})
+
+test('普通历史已满时解锁不会挤掉其他记录，腾出名额后才可解锁', async () => {
+  const saved = { entries: [{ panel: { id: 1, level: 60 } }, { panel: { id: 1, level: 59 }, locked: true }] }
+  const original = structuredClone(saved)
+  let writes = 0
+  const { PanelHistory } = loadSource(vm.createContext({}), 'apps/panelHistory.ts', {
+    '../../../genshin/model/mys/NoteUser.js': { default: { create: () => ({ getUid: () => '12345678' }) } },
+    '../lib/settings.js': { default: { getConfig: () => ({ historyLimit: 1 }) } },
+    '../lib/plugin.js': { ZZZPlugin: class { parseMsgPrefix() { return this.e.msg } } },
+    '../lib/common.js': { rulePrefix: '#zzz' },
+    '../lib/db.js': { getPanelHistory: () => saved, savePanelHistory: () => { writes++; return true } },
+    '../lib/avatar.js': { resolvePanelChar: () => ({ id: 1, name: '雅' }) },
+    '../lib/panelHistory.js': { retention },
+    '../lib/panelRank.js': {}, '../lib/download.js': {}, '../lib/playerAvatar.js': {}, '../model/damage/avatar.js': {}
+  })
+  const app = new PanelHistory()
+  app.reply = text => text
+  app.e = { user_id: 11, msg: '解锁雅历史面板2' }
+  assert.match(await app.show(), /普通历史.*已满/)
+  assert.equal(writes, 0)
+  assert.deepEqual(saved, original)
+  app.e.msg = '锁定雅历史面板1'
+  assert.match(await app.show(), /已锁定/)
+  app.e.msg = '解锁雅历史面板2'
+  assert.match(await app.show(), /已解锁/)
+  assert.deepEqual(saved.entries.map(entry => entry.locked), [true, false])
+  assert.equal(writes, 2)
 })
 
 test('连续更新仅刷新时间，皮肤、乱序、属性格式、推荐方案和说明均不占用历史', () => {

@@ -74,8 +74,12 @@ export class PanelHistory extends ZZZPlugin {
       if (action === '确认删除') {
         saved.entries = entries.filter((item, index) => item.locked || (editIndex && i !== index))
       } else {
-        if (action === '锁定' && !entries[i].locked && entries.filter(item => item.locked).length >= 10) {
+        const locked = entries.filter(item => item.locked).length
+        if (action === '锁定' && !entries[i].locked && locked >= 10) {
           return this.reply('每个角色最多锁定 10 份，请先解锁其他记录')
+        }
+        if (action === '解锁' && entries[i].locked && entries.length - locked >= limit) {
+          return this.reply('普通历史记录已满（上限 ' + limit + ' 份），请先清理或锁定其他普通记录，再按最新编号解锁')
         }
         entries[i].locked = action === '锁定'
       }
