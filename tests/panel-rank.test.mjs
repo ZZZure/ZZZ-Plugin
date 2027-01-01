@@ -163,19 +163,20 @@ async function ranking(options = {}) {
   const activity = async (file, msg, result) => {
     const saves = []
     const save = uid => saves.push(uid)
-    class Model { async get_assets() {} }
     const mod = await load('apps/' + file + '.ts', {
       '../lib/common.js': { rulePrefix },
       '../lib/plugin.js': plugin,
       '../lib/settings.js': settings,
       '../lib/rank.js': activityRank,
       '../lib/db.js': {
-        saveAbyssData: save, saveDeadlyData: save, saveVoidFrontBattleData: save,
+        saveAbyssData: save, saveDeadlyData: save, saveVoidFrontBattleData: save, saveCurtainData: save,
         saveClimbingTowerData: save, saveHoloBossData: save, getHoloBossData: () => null
       },
-      '../model/deadly.js': { Deadly: Model },
+      '../lib/challenge.js': await load('lib/challenge.ts', { './battleRating.js': battleRating }),
+      '../lib/challengeView.js': {
+        showBattle: (app, report, previous, userRankAllowed) => app.render('challenge/index.html', { report, previous, userRankAllowed })
+      },
       '../model/climbingTower.js': await load('model/climbingTower.ts', {}),
-      '../model/holoBoss.js': { HoloBoss: Model },
       lodash: { default: _ }
     })
     const [App] = Object.values(mod)

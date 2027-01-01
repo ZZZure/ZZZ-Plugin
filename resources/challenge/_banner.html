@@ -1,0 +1,37 @@
+<header>
+  <div class="poster">
+    <div class="panes count-{{cover.length}}">
+      {{if !cover.length}}<b>ZZZ</b>{{/if}}
+      {{each cover image}}<div class="cut"><div><img src="{{@image}}"></div></div>{{/each}}
+    </div>
+    <div class="wordmark">
+      <h1 data-title="{{title}}">{{title}}</h1>
+      {{if report && report.hardStat}}
+        <% include(sys.templatePath + '/_assault.html', {sys, report}) %>
+      {{else if report}}
+        <div class="{{report.mode === 'void' || report.mode === 'curtain' ? 'score-frame' : 'score-info'}}">
+          <div class="label">{{report.label}}</div>
+          {{if report.ending}}<img class="ending" src="{{@report.ending}}">{{/if}}
+          <% include(sys.templatePath + '/_stat.html', {sys, stat: report}) %>
+          {{if report.detail}}<% include(sys.templatePath + '/_detail.html', {report}) %>{{/if}}
+        </div>
+      {{else}}
+        <div class="overview-line">CHALLENGE</div>
+        <div class="overview-line second">RECORDS<span>///</span></div>
+      {{/if}}
+    </div>
+    <div class="strip">
+      <img src="{{@sys.resourcesPath}}common/images/logo.png">
+      <span>{{previous ? '上期' : '本期'}}</span>
+      <b>{{en}}</b>
+    </div>
+  </div>
+  <div class="identity">
+    <div class="profile">{{(player.nickname || 'Z').slice(0, 1)}}<% include(sys.playerAvatar, { avatar, gameAvatar }) %></div>
+    <b>{{player.nickname}}</b>
+    {{if player.level}}<small>LV.{{player.level}}</small>{{/if}}
+    <span>UID {{player.game_uid}}</span>
+    <strong>{{player.region_name}}</strong><i></i>
+    <strong class="period">{{if report}}{{if !previous && report.remaining}}{{report.remaining}} · {{/if}}{{report.period}}{{else}}已记录 {{completed}} / 5 项{{/if}}</strong>
+  </div>
+</header>

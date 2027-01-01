@@ -1,0 +1,30 @@
+<div class="team">
+  {{if team.label || team.rating || team.time}}
+    <div class="team-caption">
+      {{if team.label}}<b>{{team.label}}</b>{{/if}}
+      {{if team.rating}}<% include(sys.battleRating, {sys, rating: team.rating}) %>{{/if}}
+      {{if team.time}}<time>用时 {{team.time}}</time>{{/if}}
+      {{if compact && team.buff}}<span>{{if team.icon}}<img src="{{@team.icon}}">{{/if}}{{team.buff}}</span>{{/if}}
+    </div>
+  {{/if}}
+  <div class="units">
+    {{each team.members unit}}
+    <div class="unit {{unit.pet ? 'pet' : ''}}">
+      <div class="photo{{if unit.pet}} rarity-{{unit.rarity}}{{/if}}"{{if unit.color}} style="--agent: {{unit.color}}"{{/if}}>
+        <div class="portrait">
+          {{if unit.icon}}<img src="{{@unit.icon}}" alt="{{unit.name}}">{{else}}{{unit.name}}{{/if}}
+        </div>
+        {{if unit.rarity}}<div class="rank-icon {{unit.rarity}}"></div>{{/if}}
+        {{if !unit.pet && unit.rank > 0}}<b class="cinema r{{unit.rank}}">{{unit.rank}}</b>{{/if}}
+      </div>
+      {{if !compact}}
+      <div class="caption">
+        <span{{if unit.name && unit.name.length > 4}} class="long" style="--letters: {{unit.name.length}}"{{/if}}>{{unit.name}}</span>
+        {{if unit.level}}<small>Lv.{{unit.level}}</small>{{/if}}
+      </div>
+      {{/if}}
+    </div>
+    {{/each}}
+    {{if !team.members.length}}<div class="no-team">暂无出战记录</div>{{/if}}
+  </div>
+</div>

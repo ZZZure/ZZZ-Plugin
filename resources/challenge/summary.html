@@ -1,0 +1,38 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}index.css">{{/block}}
+{{block 'main'}}
+<main class="arena overview">
+  <% include(sys.templatePath + '/_banner.html', {sys, previous, title: '综合战绩', en: 'BATTLE REPORT', report: null, completed, cover, player, avatar, gameAvatar}) %>
+  <div class="battles">
+    {{each cards card i}}
+    <section class="lane {{card.mode}} {{card.error ? 'missing' : ''}}"
+      {{if card.art}}style="--boss-image: url('{{card.art}}')"{{/if}}>
+      {{if card.mode === 'holo' && card.art}}<div class="boss-backdrop"></div>{{/if}}
+      <div class="target">
+        {{if card.art}}<div class="boss-figure"></div>
+        {{else if card.face}}<img class="boss-figure" src="{{@card.face}}">
+        {{else}}<b>0{{i+1}}</b>{{/if}}
+      </div>
+      <div class="lane-info">
+        <small>0{{i+1}} / {{card.en}}</small>
+        <h3>{{card.title}}</h3>
+        {{if card.report}}
+        <div class="dates">{{card.report.period}}</div>
+        {{/if}}
+        <b>%{{previous ? '上期' : ''}}{{card.command}}</b>
+      </div>
+      {{if card.report && card.report.hardStat}}
+      <% include(sys.templatePath + '/_assault.html', {sys, report: card.report}) %>
+      {{else if card.report}}
+      <div class="lane-stat">
+        <div class="label">{{card.report.label}}</div>
+        <% include(sys.templatePath + '/_stat.html', {sys, stat: card.report}) %>
+        <% include(sys.templatePath + '/_detail.html', {report: card.report}) %>
+      </div>
+      {{else}}<div class="empty">{{card.error}}</div>{{/if}}
+    </section>
+    {{/each}}
+  </div>
+  <footer><p>发送对应指令查看出战阵容与分关详情</p></footer>
+</main>
+{{/block}}

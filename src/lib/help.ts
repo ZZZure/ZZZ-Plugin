@@ -76,11 +76,12 @@ const sections: HelpSection[] = [
   },
   {
     id: 4, title: '挑战战绩', aliases: ['战绩', '挑战'], icon: 'Fire',
-    tip: '需绑定账号。前五项可加「上期」或「往期」查上期战绩。',
+    tip: '需绑定账号。五项挑战及综合战绩可加「上期」或「往期」查上期战绩。',
     items: [
+      { command: '战绩', label: '综合战绩', description: '查看五项挑战成绩，支持 %上期战绩' },
       { command: '深渊', label: '式舆防卫战', description: '式舆防卫战，也可用 %式舆 或 %防卫战', hint: '%上期深渊  %上期式舆防卫战' },
       { command: '危局', label: '危局强袭战', description: '危局强袭战，也可用 %强袭 或 %强袭战', hint: '%上期危局  %上期危局强袭战' },
-      { command: '拟境', label: '拟境湮灭战', description: '拟境湮灭战，也可用 %湮灭 或 %湮灭战', hint: '%上期拟境  %上期拟境湮灭战' },
+      { command: '拟境', description: '拟境湮灭战，也可用 %湮灭 或 %湮灭战', hint: '%上期拟境  %上期拟境湮灭战' },
       { command: '临界', description: '临界推演，也可用 %推演', hint: '%上期临界  %上期临界推演' },
       { command: '启幕', description: '启幕编演，也可用 %编演', hint: '%上期启幕  %上期启幕编演' },
       { command: '爬塔', description: '拟真鏖战试炼，也可用 %鏖战' },

@@ -1,8 +1,9 @@
+import { simulation } from '../lib/challenge.js'
+import { showBattle } from '../lib/challengeView.js'
 import { isGroupRankAllowed, isUserRankAllowed, addUserToGroupRank, setUidAndQQ } from '../lib/rank.js'
 import { rulePrefix } from '../lib/common.js'
 import { getHoloBossData, saveHoloBossData } from '../lib/db.js'
 import { ZZZPlugin } from '../lib/plugin.js'
-import { HoloBoss } from '../model/holoBoss.js'
 import settings from '../lib/settings.js'
 
 export class holoBoss extends ZZZPlugin {
@@ -97,19 +98,6 @@ export class holoBoss extends ZZZPlugin {
         })
       }
     }
-    const holoBossObj = new HoloBoss(holoBossData, this.e.playerCard)
-    const timer = setTimeout(() => {
-      if (this?.reply) {
-        this.reply('查询成功，正在下载图片资源，请稍候。')
-      }
-    }, 5000)
-    await holoBossObj.get_assets()
-    clearTimeout(timer)
-    const finalData = {
-      holoBoss: holoBossObj,
-      userRankAllowed
-    }
-    await this.render('holoBoss/index.html', finalData, this)
+    return showBattle(this, simulation(holoBossData), !!isPeriod, userRankAllowed)
   }
-
 }

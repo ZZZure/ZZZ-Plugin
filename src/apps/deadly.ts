@@ -1,10 +1,10 @@
+import { assault } from '../lib/challenge.js'
+import { showBattle } from '../lib/challengeView.js'
 import { isGroupRankAllowed, isUserRankAllowed, addUserToGroupRank, setUidAndQQ } from '../lib/rank.js'
 import { rulePrefix } from '../lib/common.js'
 import { saveDeadlyData } from '../lib/db.js'
 import { ZZZPlugin } from '../lib/plugin.js'
-import { Deadly } from '../model/deadly.js'
 import settings from '../lib/settings.js'
-import _ from 'lodash'
 
 export class deadly extends ZZZPlugin {
   isGroupRankAllowed: typeof isGroupRankAllowed
@@ -56,19 +56,6 @@ export class deadly extends ZZZPlugin {
         result: deadlyData
       })
     }
-    const deadly = new Deadly(deadlyData)
-    const timer = setTimeout(() => {
-      if (this?.reply) {
-        this.reply('查询成功，正在下载图片资源，请稍候。')
-      }
-    }, 5000)
-    await deadly.get_assets()
-    clearTimeout(timer)
-    const finalData = {
-      deadly,
-      userRankAllowed
-    }
-    await this.render('deadly/index.html', finalData, this)
+    return showBattle(this, assault(deadlyData), !!isPeriod, userRankAllowed)
   }
-
 }

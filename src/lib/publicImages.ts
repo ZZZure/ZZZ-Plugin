@@ -67,9 +67,19 @@ export function publicImage(url: string, size = 16 * 1024 * 1024, timeout = 5000
 export async function publicIcon(url: string) {
   const github = /^https:\/\/avatars\.githubusercontent\.com\/u\/\d+\?s=80$/.test(url)
   if (!github && !url.startsWith('https://sdk-webstatic.mihoyo.com/upload/ann/')) return ''
+  return inlineImage(url, github ? 262144 : 1048576, github ? 2000 : 3000)
+}
+
+/** 只预载官方战绩素材。地址来自接口，禁止重定向到其他主机。 */
+export async function battleIcon(url?: string) {
+  if (!url || !/^https:\/\/(?:[a-z0-9-]+\.)+(?:mihoyo|hoyoverse|hoyolab)\.com\//i.test(url)) return ''
+  return inlineImage(url, 2 * 1024 * 1024, 2800)
+}
+
+async function inlineImage(url: string, size: number, timeout: number) {
   const cached = inline.get(url)
   if (cached && cached.expires > Date.now()) return cached.value
-  const bytes = await publicImage(url, github ? 262144 : 1048576, github ? 2000 : 3000, true)
+  const bytes = await publicImage(url, size, timeout, true)
   if (!bytes) return ''
   const value = 'data:' + imageMime(bytes) + ';base64,' + bytes.toString('base64')
   remember(inline, url, { value, expires: Date.now() + 30 * 60000 }, 64)

@@ -1,6 +1,7 @@
+import { opening } from '../lib/challenge.js'
+import { showBattle } from '../lib/challengeView.js'
 import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
-import { VoidFrontBattlePeriod } from '../model/voidFrontBattlePeriod.js'
 import settings from '../lib/settings.js'
 
 export class voidFrontBattlePeriod extends ZZZPlugin {
@@ -37,19 +38,6 @@ export class voidFrontBattlePeriod extends ZZZPlugin {
       return this.reply('没有启幕编演数据')
     }
 
-    const voidFrontBattlePeriod = new VoidFrontBattlePeriod(periodData, this.e.playerCard)
-    const timer = setTimeout(() => {
-      if (this?.reply) {
-        this.reply('查询成功，正在下载图片资源，请稍候。')
-      }
-    }, 5000)
-    await voidFrontBattlePeriod.get_assets()
-    clearTimeout(timer)
-
-    const finalData = {
-      voidFrontBattlePeriod,
-      isPeriod,
-    }
-    await this.render('voidFrontBattlePeriod/index.html', finalData, this)
+    return showBattle(this, opening(periodData), !!isPeriod, null)
   }
 }

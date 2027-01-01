@@ -1168,7 +1168,8 @@ export namespace Mys {
     rating: string
     layer_challenge_info_list: {
       layer_id: number
-      battle_time: number
+      challenge_time?: Time
+      battle_time?: number
       avatar_list: AvatarlistItem[]
       buddy: {
         id: number
@@ -1176,7 +1177,7 @@ export namespace Mys {
         level: number
         bangboo_rectangle_url: string
       }
-    }
+    }[]
   }
 
   /** 危局强袭战数据 */
@@ -1281,6 +1282,8 @@ export namespace Mys {
       max_score: number
       left_ts: number
       ending_record_id: number
+      start_time?: Time | null
+      end_time?: Time | null
     }
     has_detail_record: boolean
   }

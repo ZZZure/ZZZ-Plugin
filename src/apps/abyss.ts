@@ -1,10 +1,10 @@
-import type { Mys } from '#interface'
+import { defense } from '../lib/challenge.js'
+import { showBattle } from '../lib/challengeView.js'
 import { isGroupRankAllowed, isUserRankAllowed, addUserToGroupRank, setUidAndQQ } from '../lib/rank.js'
 import { rulePrefix } from '../lib/common.js'
 import { saveAbyssData } from '../lib/db.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
-import _ from 'lodash'
 
 export class Abyss extends ZZZPlugin {
   isGroupRankAllowed: typeof isGroupRankAllowed
@@ -60,41 +60,6 @@ export class Abyss extends ZZZPlugin {
         result: abyssData
       })
     }
-    const abyss = processAbyssData(data)
-    const finalData = {
-      abyss,
-      userRankAllowed
-    }
-    await this.render('abyss/index.html', finalData, this)
+    return showBattle(this, defense(abyssData), !!isPeriod, userRankAllowed)
   }
-
-}
-
-function processAbyssData(abyss: Mys.Abyss['hadal_info_v2'] & {
-  rankBg?: number
-  formatTime?: (time: { year: number; month: number; day: number; hour: number; minute: number; second: number }) => string
-  formatBattleTime?: (seconds: number) => string
-}) {
-  const rankPercent = (abyss?.brief?.rank_percent || 0) / 100
-  if (rankPercent < 1) {
-    abyss.rankBg = 1
-  } else if (rankPercent < 5) {
-    abyss.rankBg = 2
-  } else if (rankPercent < 10) {
-    abyss.rankBg = 3
-  } else if (rankPercent < 50) {
-    abyss.rankBg = 4
-  } else {
-    abyss.rankBg = 5
-  }
-  abyss.formatTime = function (time: { year: number; month: number; day: number; hour: number; minute: number; second: number }) {
-    const pad = (num: number) => num.toString().padStart(2, '0')
-    return `${time.year}-${pad(time.month)}-${pad(time.day)} ${pad(time.hour)}:${pad(time.minute)}:${pad(time.second)}`
-  }
-  abyss.formatBattleTime = function (seconds: number) {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
-  return abyss
 }
