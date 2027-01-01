@@ -1,62 +1,53 @@
-{{extend defaultLayout}} {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css" />
-{{/block}} {{block 'main'}}
-<div class="card">
-  {{include sys.playerInfo}}
+{{extend defaultLayout}}
 
-  <!-- 探索详情 -->
-  {{if explorationDetail.area_collections && explorationDetail.area_collections.length > 0}}
-  <div class="exploration-container">
-    <div class="exploration-header">
-      <div class="exploration-title">区域收集</div>
-    </div>
-    
-    <div class="area-list">
-      {{each explorationDetail.area_collections area i}}
-      <div class="area-group">
-        <!-- 区域名称和完成度 -->
-        <div class="area-header">
-          <span class="area-name">{{area.name}}</span>
-          <span class="area-progress">{{area.collection_progress}}%</span>
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+{{/block}}
+
+{{block 'main'}}
+<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '区域', accent: '收集', label: 'NEW ERIDU' }) %>
+<main>
+  {{set areas = explorationDetail.area_collections || []}}
+  {{set maps = areas.flatMap(area => area.map_collections || [])}}
+  {{set complete = areas.filter(area => !area.is_lock).flatMap(area => area.map_collections || []).filter(map => !map.is_lock && map.collection_progress >= 100).length}}
+  {{if areas.length}}
+  <section class="sheet overview">
+    <div><h3>已完成区域</h3><b>{{areas.filter(area => !area.is_lock && area.collection_progress >= 100).length}} <small>/ {{areas.length}}</small></b></div>
+    <div><h3>已完成子区域</h3><b>{{complete}} <small>/ {{maps.length}}</small></b></div>
+    <div class="meter"><i style="--value: {{maps.length ? complete * 100 / maps.length : 0}}%"></i></div>
+  </section>
+  {{each areas area}}
+  <div class="guide">
+    <h2>{{area.name}}</h2>
+    {{if area.is_lock}}未解锁{{else}}
+    <div class="meter"><i style="--value: {{area.collection_progress}}%"></i></div>
+    <b>{{area.collection_progress}}%</b>
+    {{/if}}
+  </div>
+  {{if area.map_collections?.length}}
+  <section class="sheet">
+    {{each area.map_collections map}}
+    <div class="place">
+      <div class="sign">{{if map.icon}}<img src="{{map.icon}}" alt="" onerror="this.remove()">{{/if}}</div>
+      <h3>{{map.name}}</h3>
+      {{if map.is_lock || area.is_lock}}
+      <span class="lock">未解锁</span>
+      {{else}}
+      <div class="items">
+        {{each map.collections item}}
+        <div class="item {{if item.num < item.total}}pending{{/if}}">
+          <span>{{if item.icon}}<img src="{{item.icon}}" alt="{{item.name}}" onerror="this.remove()">{{/if}}<em>{{item.name}}</em></span>
+          <b>{{item.num}}</b>/{{item.total}}
         </div>
-        
-        <!-- 子区域列表，每行3个 -->
-        {{if area.map_collections && area.map_collections.length > 0}}
-        <div class="subarea-grid">
-          {{each area.map_collections subarea j}}
-          <div class="subarea-item">
-            <!-- 第一列：图标和完成度 -->
-            <div class="subarea-left">
-              <div class="subarea-icon">
-                <img src="{{subarea.icon}}" alt="{{subarea.name}}" />
-              </div>
-              <div class="subarea-progress">{{subarea.collection_progress}}%</div>
-            </div>
-            <!-- 第二列：收集项列表，最多4行 -->
-            <div class="subarea-right">
-              {{each subarea.collections collection k}}
-              {{if k < 4}}
-              <div class="collection-item">
-                <div class="collection-icon">
-                  <img src="{{collection.icon}}" alt="{{collection.name}}" />
-                </div>
-                <div class="collection-count">{{collection.num}}/{{collection.total}}</div>
-              </div>
-              {{/if}}
-              {{/each}}
-            </div>
-          </div>
-          {{/each}}
-        </div>
-        {{/if}}
+        {{/each}}
       </div>
-      {{/each}}
+      <b class="percent {{if map.collection_progress >= 100}}done{{/if}}">{{map.collection_progress}}%</b>
+      {{/if}}
     </div>
-  </div>
-  {{else}}
-  <div class="empty-state">
-    <p>暂无探索详情数据</p>
-  </div>
+    {{/each}}
+  </section>
   {{/if}}
-</div>
+  {{/each}}
+  {{else}}<div class="sheet empty">暂无探索详情数据</div>{{/if}}
+</main>
 {{/block}}

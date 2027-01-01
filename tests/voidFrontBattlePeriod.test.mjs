@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { VoidFrontBattlePeriod } from '../dist/model/voidFrontBattlePeriod.js'
+import { opening } from '../dist/lib/challenge.js'
 
-test('VoidFrontBattlePeriod filters empty records, computes rank_bg, and applies player fallback', () => {
-  const period = new VoidFrontBattlePeriod(
+test('启幕战报保留挑战时间、倒计时和两队头像，缺少头像时回退到角色信息', () => {
+  const period = opening(
     {
+      role_basic_info: { icon: 'player.png' },
       has_detail_record: true,
       total_score: 128500,
       rank_percent: 325,
@@ -30,24 +31,19 @@ test('VoidFrontBattlePeriod filters empty records, computes rank_bg, and applies
           score: 0,
         },
       ],
-    },
-    { nickname: '绳匠测试', avatar_icon: 'player.png' }
+    }
   )
 
-  assert.equal(period.nick_name, '绳匠测试')
-  assert.equal(period.avatar_icon, 'player.png')
-  assert.equal(period.rank_bg, 2)
-  assert.equal(period.rank_text, '3.25%')
-  assert.equal(period.remaining_time_text, '01天01时')
-  assert.equal(period.start_time.formatDate(), '2026.12.01')
-  assert.equal(period.record_list.length, 1)
-  assert.equal(period.record_list[0].chapter_name, '绝境魔城')
-  assert.equal(period.record_list[0].challenge_time.formatDateTime(), '2026.12.10 21:05:09')
-  assert.equal(period.record_list[0].team1[0].icon, 'icon1.png')
-  assert.equal(period.record_list[0].team2[0].icon, 'icon2.png')
-  assert.equal(period.record_list[0].bond_list[0].valid_avatar_num, 3)
+  assert.equal(period.avatar, 'player.png')
+  assert.deepEqual(period.rank, { image: 2, text: '3.25%' })
+  assert.equal(period.remaining, '剩余 1 天 1 小时')
+  assert.equal(period.period, '2026.12.01 — 2026.12.15')
+  assert.equal(period.detail, '绝境魔城')
+  assert.equal(period.stages.length, 1)
+  const [stage] = period.stages
+  assert.match(stage.time, /^2026\.12\.10\s+21:05:09$/)
+  assert.deepEqual(stage.teams.map(team => team.members[0].icon), ['icon1.png', 'icon2.png'])
+  assert.equal(stage.bonds[0].count, 3)
 
-  const unranked = new VoidFrontBattlePeriod({ has_detail_record: true, rank_percent: 9999 })
-  assert.equal(unranked.rank_bg, 5)
-  assert.equal(unranked.rank_text, '50.00%+')
+  assert.deepEqual(opening({ rank_percent: 9999 }).rank, { image: 5, text: '50.00%+' })
 })

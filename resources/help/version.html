@@ -1,28 +1,91 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/version.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}version.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="card">
-  <% include(sys.specialTitle, {en: 'VERSION' , cn: '版本日志' }) %>
-    <div class="list">
-      {{each versionData version i}}
-      <div class="item">
-        <div class="version">ver {{version.version}}</div>
-        <div class="content no-zzz-font">
-          <ul>
-            {{each version.logs log1 j}}
-            <li>{{@log1.title}}</li>
-            {{each log1.logs log2 k}}
-            <li>{{@log2.title}}</li>
-            {{/each}}
-            {{/each}}
-          </ul>
-        </div>
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>RELEASE NOTES</span>
+  </div>
+  {{if mode === 'history'}}
+  <h1>历史<span>版本</span></h1>
+  <div class="subtitle">共 {{count}} 个版本　当前版本 <b>{{latest}}</b></div>
+  {{else}}
+  <h1>版本 <span>{{number}}</span></h1>
+  <div class="subtitle">
+    <b>{{number === latest ? '当前版本' : '历史版本'}}</b>
+    {{if total > 1}}{{total}} 个分类　{{/if}}{{count}} 项更新
+  </div>
+  {{/if}}
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>
+<main class="{{mode}}">
+  {{if mode === 'directory'}}
+  <div class="guide">
+    <h2>更新速览</h2>
+    <div>发送 <b>{{categories[0].command}}</b> 查看分类详情</div>
+  </div>
+  <div class="categories">
+    {{each categories category}}
+    <section>
+      <div class="bar">
+        <h3>{{category.title}}</h3>
+        <b class="shortcut">{{category.command}}</b>
+      </div>
+      <div class="preview">{{@category.preview}}</div>
+      <div class="count">共 {{category.count}} 项</div>
+    </section>
+    {{/each}}
+  </div>
+  {{else if mode === 'history'}}
+  <div class="guide">
+    <h2>版本索引</h2>
+    <div>发送 <b>%版本{{example}}</b> 查看指定版本</div>
+  </div>
+  {{each series group}}
+  <section>
+    <div class="bar">
+      <h3>{{group.major}}.x</h3>
+      <span>{{group.items.length}} 个版本</span>
+    </div>
+    <div class="versions">
+      {{each group.items release}}
+      <div class="{{release.version === latest ? 'current' : ''}}">
+        <b>{{release.version}}</b><span>{{release.count}} 项</span>
       </div>
       {{/each}}
     </div>
-</div>
+  </section>
+  {{/each}}
+  {{else}}
+  <div class="guide">
+    <h2>{{section.title}}</h2>
+    <div>{{if total > 1}}分类 {{id}} / {{total}}　{{/if}}共 {{section.logs.length}} 项</div>
+  </div>
+  <ol>
+    {{each section.logs log i}}
+    <li>
+      <b class="index">{{if i < 9}}0{{/if}}{{i + 1}}</b>
+      <div>
+        {{@log.title}}
+        {{each log.logs text}}<div class="sub">{{@text}}</div>{{/each}}
+      </div>
+    </li>
+    {{/each}}
+  </ol>
+  {{/if}}
+  <footer>
+    {{if mode === 'detail' && total > 1}}
+    <span>分类目录 <b>{{command}}</b></span>
+    {{if next}}<span>下一分类 <b>{{next}}</b></span>{{/if}}
+    {{else if mode === 'history' || number !== latest}}
+    <span>最新版本 <b>%版本</b></span>
+    {{/if}}
+    {{if mode !== 'history'}}<span>版本索引 <b>%历史版本</b></span>{{/if}}
+    {{if mode === 'directory'}}<span>指定版本 <b>%版本{{example}}</b></span>{{/if}}
+  </footer>
+</main>
 {{/block}}

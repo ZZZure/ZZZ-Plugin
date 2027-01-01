@@ -39,13 +39,6 @@ export const HOMO_TAG = [
     '小欧一把',
     '欧狗在此',
 ];
-export const EMOJI = [
-    [4, 8, 13],
-    [1, 10, 5],
-    [16, 15, 2],
-    [12, 3, 9],
-    [6, 14, 7],
-];
 export const NORMAL_LIST = [
     '「11号」',
     '猫又',

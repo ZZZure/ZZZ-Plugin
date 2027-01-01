@@ -1,15 +1,25 @@
+import { publicImage } from '../publicImages.js';
 import request from '../../utils/request.js';
 import path from 'path';
 import fs from 'fs';
 export const downloadFile = async (url, savePath) => {
     try {
-        const download = await request(url, {}, 3);
-        const arrayBuffer = await download.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
+        const image = /\.(png|webp|gif|avif|jpe?g)$/i.test(savePath);
+        const buffer = image ? await publicImage(url) : Buffer.from(await (await request(url, {}, 3)).arrayBuffer());
+        if (!buffer?.length)
+            return null;
         if (!fs.existsSync(path.dirname(savePath))) {
             fs.mkdirSync(path.dirname(savePath), { recursive: true });
         }
-        fs.writeFileSync(savePath, buffer);
+        const tmp = savePath + '.' + process.pid + '.tmp';
+        try {
+            fs.writeFileSync(tmp, buffer);
+            fs.renameSync(tmp, savePath);
+        }
+        finally {
+            if (fs.existsSync(tmp))
+                fs.unlinkSync(tmp);
+        }
         return savePath;
     }
     catch (error) {

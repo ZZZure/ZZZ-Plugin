@@ -1,0 +1,28 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}timeline.css">{{/block}}
+{{block 'main'}}
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png">ZZZ-PLUGIN <span>SIGNAL ARCHIVE</span></div>
+  <h1>卡池<span>记录</span></h1>
+  <div class="subtitle"><b>国服 · 北京时间</b>已收录 {{versions}} 个版本{{if stale}} · 日历暂未刷新{{/if}}</div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  <div class="guide"><h2>历期调频</h2><span>按开池时间倒序　<b>%{{rows[0].version.replace(/上半|下半/, '')}}卡池</b> 查看单期</span></div>
+  <div class="head"><span>版本 / 档期</span><span>代理人</span><span>音擎</span></div>
+  {{each rows row}}
+  <article class="{{row.state === '进行中' ? 'now' : ''}}">
+    <div class="version"><b>V{{row.version}}</b>{{if row.state !== '已结束'}}<i>{{row.state}}</i>{{/if}}{{if row.repeat}}<i>重映 / 回响</i>{{/if}}
+      <div>{{row.dates.slice(0,16)}}<br>{{row.dates.slice(-16)}}</div>
+    </div>
+    {{each row.lines line}}
+    <section>
+      {{each line pool}}<div><b class="{{pool.s.join(' / ').length > 14 ? 'compact' : ''}}">{{each pool.s name index}}{{if index}} / {{/if}}<span>{{name}}</span>{{/each}}</b>{{if pool.a.length}}<small>A　{{pool.a.join(' / ')}}</small>{{/if}}</div>{{/each}}
+      {{if !line.length}}—{{/if}}
+    </section>
+    {{/each}}
+  </article>
+  {{/each}}
+  <footer>仅展示已收录的档期及 UP 名单　·　%下期卡池　%雅复刻记录</footer>
+</main>
+{{/block}}

@@ -20,21 +20,11 @@ export const downloadResourceImage = async (remoteLabel, _localBase, filename, r
     if (fs.existsSync(finalPath) && fs.statSync(finalPath).size > 0) {
         return finalPath;
     }
-    const cdKey = `ZZZ:RESOURCE:API:CD:${remoteLabel}:${localBase}:${filename}:${replaceFilename}`;
-    let result = null;
-    if (!await redis.get(cdKey)) {
-        const url = await getResourceRemotePath(remoteLabel, filename);
-        result = await checkFile(url, finalPath);
-        if (!result && !!replaceFilename) {
-            const finalPath = path.join(localBase, replaceFilename);
-            const url = await getResourceRemotePath(remoteLabel, replaceFilename);
-            result = await checkFile(url, finalPath);
-        }
-        await redis.set(cdKey, '1', {
-            EX: 3600
-        });
-    }
-    return result;
+    const url = await getResourceRemotePath(remoteLabel, filename);
+    const result = await checkFile(url, finalPath);
+    if (result || !replaceFilename)
+        return result;
+    return checkFile(await getResourceRemotePath(remoteLabel, replaceFilename), path.join(localBase, replaceFilename));
 };
 export const downloadHakushFile = async (_base, _localBase, filename = '') => {
     const base = HakushURL[_base];

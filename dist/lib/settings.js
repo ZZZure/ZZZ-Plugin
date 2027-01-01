@@ -83,8 +83,15 @@ class Setting {
     getdefSet(app) {
         return this.getYaml(app, 'defSet');
     }
+    mergeConfig(app, base, patch) {
+        const merged = { ...base, ...patch };
+        if (app === 'config' && 'render' in base && 'render' in merged) {
+            merged.render = { ...base.render, ...merged.render };
+        }
+        return merged;
+    }
     getConfig(app) {
-        return { ...this.getdefSet(app), ...this.getYaml(app, 'config') };
+        return this.mergeConfig(app, this.getdefSet(app), this.getYaml(app, 'config'));
     }
     mergeConfigObjectArray(obj1, obj2) {
         for (const key in obj2) {
@@ -99,9 +106,7 @@ class Setting {
         return obj1;
     }
     setConfig(app, obj) {
-        const defSet = this.getdefSet(app);
-        const config = this.getConfig(app);
-        return this.setYaml(app, 'config', { ...defSet, ...config, ...obj });
+        return this.setYaml(app, 'config', this.mergeConfig(app, this.getConfig(app), obj));
     }
     setSingleConfig(app, key, value) {
         const defSet = this.getdefSet(app);
@@ -136,6 +141,7 @@ class Setting {
         const file = this.getFilePath(app, type);
         try {
             fs.writeFileSync(file, YAML.stringify(Object), 'utf8');
+            delete this[type][app];
             return true;
         }
         catch (error) {

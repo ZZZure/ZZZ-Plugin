@@ -34,6 +34,7 @@ async function init() {
             .map(v => importFile(type, v.replace('.js', ''), isWatch)));
     }
 }
+export let damageRevision = 0;
 function watchFile(path, fnc) {
     if (!fs.existsSync(path))
         return;
@@ -44,7 +45,7 @@ function watchFile(path, fnc) {
     });
     watcher.on('change', (path) => {
         debug('重载' + path);
-        fnc();
+        void Promise.resolve().then(fnc).catch(err => logger.error('计算规则重载失败', err)).finally(() => { damageRevision++; });
     });
 }
 async function importChar(charName, isWatch = false) {
@@ -130,7 +131,7 @@ async function importFile(type, name, isWatch = false) {
         logger.error(`导入${type}/${name}.js错误：`, e);
     }
 }
-init();
+export const damageReady = init();
 const weakMapCalc = new WeakMap();
 export function avatar_calc(avatar) {
     if (weakMapCalc.has(avatar))

@@ -1,5 +1,6 @@
 render:
-  scale: 100 # 渲染精度
+  scale: 120 # 渲染精度，取值 50～200
+  quality: 90 # JPEG 质量，取值 1～100
 # 提示类消息自动撤回时间（秒），取值0~120，0为不撤回
 recallMsg: 100
 query:

@@ -1,5 +1,6 @@
 import { findLowestLatencyUrl } from '../utils/network.js';
 import { URL_LIB, TYPE_PATH, } from './assets/const.js';
+let finding;
 let lastFindFastestUrl = {
     url: '',
     time: 0,
@@ -9,13 +10,11 @@ export const getFatestUrl = async () => {
         Date.now() - lastFindFastestUrl.time < 1000 * 60 * 5) {
         return lastFindFastestUrl.url;
     }
-    const urls = Object.values(URL_LIB);
-    const url = await findLowestLatencyUrl(urls);
-    lastFindFastestUrl = {
-        url,
-        time: Date.now(),
-    };
-    return url;
+    finding ??= findLowestLatencyUrl(Object.values(URL_LIB)).then(url => {
+        lastFindFastestUrl = { url, time: Date.now() };
+        return url;
+    }).finally(() => { finding = undefined; });
+    return finding;
 };
 export const getRemotePath = async (type, label, name) => {
     const url = await getFatestUrl();

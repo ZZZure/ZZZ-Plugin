@@ -1,0 +1,32 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}sync.css">{{/block}}
+{{block 'main'}}
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">ZZZ-PLUGIN <span>SIGNAL SYNC</span></div>
+  <h1>调频<span>同步</span></h1>
+  <div class="subtitle"><b>{{mode}}</b> UID {{uid}} · {{time}}</div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  <div class="totals">
+    <div>已收录抽数<b>{{count}}</b></div>
+    <div>S 级信号<b>{{gold}}</b></div>
+    <div>新增逐抽明细<b>+{{added}}</b></div>
+  </div>
+  <div class="guide"><h2>频段记录</h2><div>逐抽明细仅统计本地已保存记录</div></div>
+  <section>
+    <div class="row labels"><span>频段 / 来源</span><span>抽数</span><span>S 级</span><span>已垫</span><span>明细 / 状态</span></div>
+    {{each rows row}}
+    <div class="row">
+      <div><h3>{{row.name}}</h3><span class="{{row.failed ? 'warn' : ''}}">{{row.source}}</span></div>
+      <b>{{row.count}}</b>
+      <b class="gold">{{row.gold}}{{if row.newGold}}<small>+{{row.newGold}}</small>{{/if}}</b>
+      <b>{{row.pity}}</b>
+      <div><b>{{row.details}}{{if row.added}}<small>+{{row.added}}</small>{{/if}}</b><span class="{{row.status === '更新失败' || row.status === '部分' ? 'warn' : ''}}">{{row.status}}</span></div>
+    </div>
+    {{/each}}
+  </section>
+  {{if warning}}<div class="notice">{{warning}}</div>{{/if}}
+  <footer>查看总览　<b>%抽卡记录</b>　月度统计　<b>%抽卡分析</b>　<b>%全部抽卡记录</b></footer>
+</main>
+{{/block}}

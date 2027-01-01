@@ -1,7 +1,8 @@
-import { mdLogLineToHTML } from '../utils/data.js';
-import { pluginName } from './path.js';
-import { exec } from 'child_process';
+import { pluginName, pluginPath } from './path.js';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import _ from 'lodash';
+const runFile = promisify(execFile);
 let Update = null;
 try {
     Update = (await import('../../../other/update.js').catch(e => null))?.update;
@@ -13,44 +14,42 @@ catch (e) {
 let ZZZUpdate = null;
 if (Update) {
     ZZZUpdate = class ZZZUpdate extends Update {
-        exec(cmd, plugin, opts = {}) {
-            if (plugin)
-                opts.cwd = `plugins/${plugin}`;
-            return new Promise(resolve => {
-                exec(cmd, { windowsHide: true, ...opts }, (error, stdout, stderr) => {
-                    resolve({ error, stdout: stdout.toString().trim(), stderr: stderr.toString().trim() });
-                });
-            });
-        }
+        remoteCached = false;
         async handleLog(remote = false) {
-            let cmdStr = 'git log -100 --pretty="%h||%cd||%s" --date=format:"%Y-%m-%d %H:%M:%S"';
+            const opts = { cwd: pluginPath, windowsHide: true };
+            const args = ['log', '-100', '--format=%h%x00%cd%x00%an%x00%ae%x00%s', '--date=format:%Y-%m-%d %H:%M:%S'];
             if (remote) {
-                await this.exec('git fetch origin main', pluginName);
-                cmdStr =
-                    'git log -100 --pretty="%h||%cd||%s" --date=format:"%Y-%m-%d %H:%M:%S" origin/main';
+                try {
+                    await runFile('git', ['fetch', 'origin', 'main'], opts);
+                    this.remoteCached = false;
+                }
+                catch {
+                    this.remoteCached = true;
+                }
+                args.push('origin/main');
             }
-            const cm = await this.exec(cmdStr, pluginName);
-            if (cm.error) {
-                throw new Error(cm.error.message);
-            }
-            const logAll = cm.stdout.split('\n');
-            if (!logAll.length) {
+            const { stdout } = await runFile('git', args, opts);
+            if (!stdout)
                 throw new Error('未获取到更新日志');
-            }
             const log = [];
             let current = true;
-            for (const str of logAll) {
+            for (const str of stdout.split(/\r?\n/)) {
                 if (!str)
                     continue;
-                const sp = str.split('||');
-                if (sp[0] === this.oldCommitId)
+                const [id, date, author, email, msg] = str.split('\0');
+                if (msg == null || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(date)) {
+                    throw new Error('提交记录格式异常');
+                }
+                if (id === this.oldCommitId)
                     break;
-                if (sp[2].includes('Merge'))
+                if (msg.includes('Merge'))
                     continue;
                 const commit = {
-                    commit: sp[0],
-                    date: sp[1],
-                    msg: mdLogLineToHTML(sp[2]),
+                    commit: id,
+                    date,
+                    author: /\S+@\S+/.test(author) ? '' : author,
+                    githubId: /^(\d+)\+[^@]+@users\.noreply\.github\.com$/i.exec(email)?.[1],
+                    msg,
                     local: !remote,
                     current: false,
                 };

@@ -1,58 +1,50 @@
-import version from '../../lib/version.js';
+import { getVersionPage } from '../../lib/version.js';
+import { commitPageSuffix, getCommitPage, loadCommitAvatars } from '../../lib/commitPage.js';
+import { ZZZPlugin } from '../../lib/plugin.js';
 import { ZZZUpdate } from '../../lib/update.js';
 import { pluginName } from '../../lib/path.js';
 import { getRecallMsg } from '../../lib/common.js';
 import settings from '../../lib/settings.js';
-export async function getChangeLog(e) {
-    const versionData = version.changelogs;
-    await this.render('help/version.html', {
-        versionData
-    });
-    return false;
+export { versionPattern } from '../../lib/version.js';
+export { commitPageSuffix };
+export async function getChangeLog() {
+    const page = getVersionPage(this.parseMsgPrefix());
+    if (typeof page === 'string')
+        return this.reply(page);
+    return this.render('help/version.html', page, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' });
 }
-export async function getCommitLog(e) {
-    e ||= this.e;
+async function showCommits(plugin, e, check) {
     if (!ZZZUpdate)
         return false;
     const updatePlugin = new ZZZUpdate();
     updatePlugin.e = e;
     updatePlugin.reply = e.reply;
-    if (updatePlugin.getPlugin(pluginName)) {
-        try {
-            const commitData = await updatePlugin.getZZZAllLog();
-            await this.render('help/commit.html', {
-                commitData
-            });
-        }
-        catch (error) {
-            e.reply(`[${pluginName}]获取更新日志失败\n${error.message}`, false, {
-                at: true,
-                recallMsg: getRecallMsg()
-            });
-        }
+    if (!updatePlugin.getPlugin(pluginName))
+        return false;
+    try {
+        const logs = await updatePlugin.getZZZAllLog();
+        const number = Number(e.msg.match(commitPageSuffix)?.[1] || 1);
+        const page = getCommitPage(logs, check, number, updatePlugin.remoteCached);
+        if (typeof page === 'string')
+            return e.reply(page);
+        await loadCommitAvatars(page);
+        await plugin.render('help/commit.html', page, {
+            e, scale: ZZZPlugin.widePageScale, waitUntil: 'load'
+        });
+    }
+    catch (error) {
+        logger.error(`[${pluginName}]获取更新日志失败`, error);
+        await e.reply(`[${pluginName}]暂时无法获取更新日志，请稍后重试。`, false, {
+            at: true, recallMsg: getRecallMsg()
+        });
     }
     return true;
 }
-export async function hasUpdate(e) {
-    e ||= this.e;
-    if (!ZZZUpdate)
-        return false;
-    const updatePlugin = new ZZZUpdate();
-    updatePlugin.e = e;
-    updatePlugin.reply = e.reply;
-    if (updatePlugin.getPlugin(pluginName)) {
-        const result = await updatePlugin.hasUpdate();
-        if (result.hasUpdate) {
-            await e.reply(`[${pluginName}]有${result.logs.length || 1}个更新`);
-            await this.render('help/commit.html', {
-                commitData: result.logs
-            });
-        }
-        else {
-            await e.reply(`[${pluginName}]已是最新`);
-        }
-    }
-    return true;
+export function getCommitLog(e = this.e) {
+    return showCommits(this, e, false);
+}
+export function hasUpdate(e = this.e) {
+    return showCommits(this, e, true);
 }
 export async function enableAutoUpdatePush(e) {
     e ||= this.e;

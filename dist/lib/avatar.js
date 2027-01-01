@@ -1,5 +1,6 @@
+import { rosterAssets } from './rosterAssets.js';
 import { ZZZAvatarBasic, ZZZAvatarInfo } from '../model/avatar.js';
-import { getPanelData, savePanelData } from './db.js';
+import { getPanelData, savePanelData, recordPanelHistory } from './db.js';
 import settings from './settings.js';
 import { char } from './convert.js';
 import _ from 'lodash';
@@ -68,6 +69,7 @@ export const updatePanelData = (uid, newData) => {
         }
     }
     savePanelData(uid, finalData);
+    recordPanelHistory(uid, originData, newData);
     finalData.forEach(item => {
         item.isNew = newData.some(i => i.id === item.id);
     });
@@ -82,9 +84,7 @@ export const refreshPanel = async (api, deviceFp, charIds) => {
 export const mergePanel = async (uid, newData) => {
     const finalData = updatePanelData(uid, newData);
     const formattedData = finalData.map(item => new ZZZAvatarInfo(item));
-    for (const item of formattedData) {
-        await item.get_basic_assets();
-    }
+    await rosterAssets(formattedData);
     return formattedData;
 };
 export const splitPanelCharNames = (raw) => {

@@ -1,9 +1,12 @@
 import { rulePrefix } from '../lib/common.js';
 import { ZZZPlugin } from '../lib/plugin.js';
 import settings from '../lib/settings.js';
+import { maintenance } from './manage/maintenance.js';
 import manage from './manage/index.js';
 import _ from 'lodash';
 export class Manage extends ZZZPlugin {
+    maintenance = maintenance;
+    showSettings;
     downloadAll;
     deleteAll;
     setDefaultGuide;
@@ -11,6 +14,7 @@ export class Manage extends ZZZPlugin {
     setRenderPrecision;
     setRecallMsg;
     setRefreshGachaInterval;
+    setGachaDetails;
     setRefreshPanelInterval;
     setRefreshCharInterval;
     setPanelButtons;
@@ -36,6 +40,14 @@ export class Manage extends ZZZPlugin {
             event: 'message',
             priority: _.get(settings.getConfig('priority'), 'manage', 70),
             rule: [
+                {
+                    reg: `${rulePrefix}(?:清(?:理|除)(?:排名|图片|日历|帮助|插件)缓存|(?:确认)?恢复(?:渲染|排名|抽卡|面板)默认设置)$`,
+                    fnc: 'maintenance'
+                },
+                {
+                    reg: `${rulePrefix}(?:插件)?设置$`,
+                    fnc: 'showSettings'
+                },
                 {
                     reg: `${rulePrefix}下载(全部|所有)资源$`,
                     fnc: 'downloadAll'
@@ -63,6 +75,10 @@ export class Manage extends ZZZPlugin {
                 {
                     reg: `${rulePrefix}刷新抽卡间隔(\\d+)$`,
                     fnc: 'setRefreshGachaInterval'
+                },
+                {
+                    reg: `${rulePrefix}(开启|关闭)抽卡明细补充$`,
+                    fnc: 'setGachaDetails'
                 },
                 {
                     reg: `${rulePrefix}刷新面板间隔(\\d+)$`,
@@ -101,19 +117,19 @@ export class Manage extends ZZZPlugin {
                     fnc: 'deleteCharacterImg'
                 },
                 {
-                    reg: `${rulePrefix}(开启|打开|on|启用|启动|关闭|关掉|off|禁用|停止)群(内)?(式舆防卫战|式舆|深渊|防卫战|防卫|危局强袭战|危局|强袭|强袭战|临界推演|临界|推演)排名$`,
+                    reg: rulePrefix + manage.rank.groupRankPattern.source,
                     fnc: 'switchGroupRank'
                 },
                 {
-                    reg: `${rulePrefix}(插件)?版本$`,
+                    reg: rulePrefix + manage.version.versionPattern,
                     fnc: 'getChangeLog'
                 },
                 {
-                    reg: `^${rulePrefix}(插件)?更新日志$`,
+                    reg: `${rulePrefix}(插件)?更新日志${manage.version.commitPageSuffix}`,
                     fnc: 'getCommitLog'
                 },
                 {
-                    reg: `^${rulePrefix}(插件)?检查更新$`,
+                    reg: `${rulePrefix}(插件)?检查更新${manage.version.commitPageSuffix}`,
                     fnc: 'hasUpdate'
                 },
                 {
@@ -129,11 +145,12 @@ export class Manage extends ZZZPlugin {
                     fnc: 'setCheckUpdateCron'
                 },
                 {
-                    reg: `${rulePrefix}(重置|清空)(式舆防卫战|式舆|深渊|防卫战|防卫)排名$`,
+                    reg: `${rulePrefix}(重置|清空)(式舆防卫战|式舆|深渊|防卫战|防卫|角色|面板|全部|活动|危局|临界|拟境|启幕编演|启幕|编演|爬塔(?:[Ss][1-4])?)排名$`,
                     fnc: 'resetGroupRank'
                 }
             ]
         });
+        this.showSettings = manage.config.showSettings;
         this.downloadAll = manage.assets.downloadAll;
         this.deleteAll = manage.assets.deleteAll;
         this.setDefaultGuide = manage.guides.setDefaultGuide;
@@ -141,6 +158,7 @@ export class Manage extends ZZZPlugin {
         this.setRenderPrecision = manage.config.setRenderPrecision;
         this.setRecallMsg = manage.config.setRecallMsg;
         this.setRefreshGachaInterval = manage.config.setRefreshGachaInterval;
+        this.setGachaDetails = manage.config.setGachaDetails;
         this.setRefreshPanelInterval = manage.config.setRefreshPanelInterval;
         this.setRefreshCharInterval = manage.config.setRefreshCharInterval;
         this.setPanelButtons = manage.config.setPanelButtons;

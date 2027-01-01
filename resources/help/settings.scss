@@ -1,0 +1,104 @@
+@use '../common/style/guide' as *;
+
+body { width: 1000px; }
+
+.guide > div { font-size: 21px; }
+
+.access, .sections {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.access {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  > div {
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: linear-gradient(120deg, #343a41, #23262d);
+  }
+  b { color: $mint; font-size: 24px; }
+  .off { color: #ffbd87; }
+}
+
+section {
+  background: $panel;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.title, .line, .switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  padding: 9px 17px;
+  background: linear-gradient(105deg, #393d45, #2a2d33);
+  .element-icon { width: 40px; }
+  h3 { font-size: 29px; transform: skewX(-6deg); }
+  &::after {
+    content: '';
+    margin-left: auto;
+    width: 58px;
+    height: 16px;
+    background: $lines;
+    color: #555963;
+  }
+}
+
+.row {
+  padding: 11px 20px 13px;
+  &:nth-child(odd) { background: #282b31; }
+}
+
+.line {
+  justify-content: space-between;
+  min-height: 34px;
+  font-size: 24px;
+  line-height: 1.25;
+  strong { flex: none; font-weight: 650; }
+}
+
+.setting {
+  font-size: 26px;
+  color: $lime;
+  text-align: right;
+  overflow-wrap: anywhere;
+  &.long { font: 700 21px/1.25 system-ui, sans-serif; }
+}
+
+.switch {
+  font-size: 22px;
+  color: $muted;
+  &::after {
+    content: '';
+    height: 26px;
+    width: 48px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 13px 50%, $muted 8px, transparent 9px), #454951;
+  }
+  &.on {
+    color: $mint;
+    &::after { background: radial-gradient(circle at 35px 50%, $ink 8px, transparent 9px), $mint; }
+  }
+}
+
+.hint {
+  color: $muted;
+  margin-top: 4px;
+  font: 500 20px/1.35 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 20px;
+  font-size: 22px;
+  color: $muted;
+  b { color: $lime; }
+}

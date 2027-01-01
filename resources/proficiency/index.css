@@ -1,296 +1,497 @@
-.user-info {
-  margin: 0 2em;
-  font-size: 0.9em;
+html, .container {
+  background: #101114;
 }
 
-.general-info {
-  border-image: url("./images/BgFrame.png");
-  border-image-slice: 105 82.5 162.5 82.5 fill;
-  border-image-width: 3em 1em 1em 1em;
-  border-image-outset: 0em 0em 0em 0em;
-  border-image-repeat: stretch;
+body {
+  width: 960px;
+  font-size: 22px;
+}
+
+.container {
   overflow: hidden;
-  padding: 4.2em 1em 1em 1em;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  justify-content: space-around;
-  margin: 0 2em;
+  color: #f6f7f8;
 }
-.general-info .item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.8em;
-}
-.general-info .item .value {
-  background-color: rgb(214, 188, 62);
-  color: rgb(0, 0, 0);
-  padding: 0.1em 0.5em;
-  border-radius: 0.3em;
-  font-size: 1.2em;
+.container b, .container h1, .container h2, .container strong {
+  font-weight: normal;
 }
 
-.special-title {
-  margin: 1em auto;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 1em;
-  padding: 0 2em;
-  margin-bottom: 1.5em;
-}
-.list .skew {
-  transform: skewX(-25deg);
-}
-.list .skew .content {
-  transform: skewX(25deg);
-}
-.list .item {
-  border-width: 0.1em;
-  border-style: solid;
-  margin: 0 0.5em;
-  border-radius: 0.5em;
-  overflow: hidden;
-}
-.list .item.s, .list .item.S {
-  border-color: rgb(233, 190, 79);
-}
-.list .item.a, .list .item.A {
-  border-color: rgb(164, 41, 210);
-}
-.list .item .content {
-  display: flex;
+.roster-head {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 198px;
+  padding: 15px 32px;
+  background: linear-gradient(105deg, #1b1d23 17%, transparent 62%), radial-gradient(rgba(255, 255, 255, 0.0705882353) 1.4px, transparent 1.6px) 0 0/8px 8px, #1b1e24;
+  border-bottom: 4px solid #e2ff38;
 }
-.list .item .content .tag {
+.roster-head::before, .roster-head::after {
+  content: "";
   position: absolute;
-  z-index: 1;
-  background-color: rgb(107, 107, 107);
-  font-size: 0.6em;
-  padding: 0.1em 1em;
-  border-radius: 0.5em;
+  inset: 0 0 0 auto;
+  z-index: -1;
+}
+.roster-head::before {
+  width: 470px;
+  clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(115deg, #e2ff38 32%, transparent 82%), radial-gradient(rgba(29, 33, 13, 0.2509803922) 1.5px, transparent 2px) 0 0/8px 8px, #e2ff38;
+}
+.roster-head::after {
+  right: 439px;
+  width: 29px;
+  transform: skewX(-28deg);
+  background: linear-gradient(to right, #e2ff38 5px, transparent 5px 11px, #e2ff38 11px);
+}
+.roster-head .header-emoji {
+  width: 205px;
+  right: 12px;
+}
+.roster-head .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: italic 900 20px/1 Arial, sans-serif;
+  letter-spacing: 1px;
+}
+.roster-head .brand img {
+  width: 33px;
+}
+.roster-head .brand span {
+  color: #e2ff38;
+  font-size: 16px;
+  padding-left: 12px;
+  border-left: 2px solid rgba(255, 255, 255, 0.3215686275);
+}
+.roster-head h1 {
+  font-size: 57px;
+  line-height: 1.25;
+  margin: 1px 0 4px;
+  letter-spacing: 2px;
+  transform: skewX(-8deg);
+  text-shadow: 3px 4px 0 #000;
+}
+.roster-head h1 span {
+  color: #e2ff38;
+}
+
+.roster-total {
+  position: absolute;
+  top: 25px;
+  right: 222px;
+  width: 160px;
+  color: #101114;
+  text-align: center;
+  transform: skewX(-9deg);
+}
+.roster-total strong {
+  display: block;
+  font-size: 93px;
+  line-height: 1.13;
+  letter-spacing: -3px;
+}
+.roster-total span {
+  display: inline-block;
+  background: #101114;
+  color: #e2ff38;
+  font-size: 22px;
+  padding: 2px 16px;
+  border-radius: 7px;
+}
+
+.owner, .account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.owner {
+  width: 422px;
+}
+.owner .identity {
+  min-width: 0;
+}
+
+.user-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 51px;
+  height: 51px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #32353c;
+  box-shadow: 0 0 0 2px #5f636a;
+}
+.user-avatar img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #25282e;
+}
+.user-avatar img:not(.loaded) {
+  visibility: hidden;
+}
+
+.account {
+  line-height: 1.15;
   white-space: nowrap;
 }
-.list .item .content .ranks {
-  top: 0;
-  left: 0.4em;
-}
-.list .item .content .level {
-  bottom: 0;
-  left: 8em;
-}
-.list .item .content .element-icon {
-  width: 0.8em;
-  position: absolute;
-  z-index: 1;
-  left: 6.9em;
-  top: 0.1em;
-}
-.list .item .content .avatar {
-  border-left: 0.1em solid;
-  border-right: 0.1em solid;
-  overflow: hidden;
-  margin-left: 1.2em;
-}
-.list .item .content .avatar .content {
-  width: 4.9em;
-  height: 2em;
-}
-.list .item .content .avatar .content img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.list .item .content .skills {
-  margin-left: 1.5em;
-  width: 10em;
-  height: 1.9em;
-  background: url("./images/skill_bg.png");
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-position: center;
-  display: flex;
-  align-items: flex-end;
-  padding-bottom: 0.1em;
-  padding-left: 0.05em;
-}
-.list .item .content .skills .skill {
-  width: 1.42em;
-  aspect-ratio: 1;
-  margin-right: 1.1em;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 0.6em;
-}
-.list .item .content .weapon {
-  border-left: 0.1em solid;
-  border-right: 0.1em solid;
-  overflow: hidden;
-  margin-left: -0.5em;
-}
-.list .item .content .weapon .content {
-  width: 4.5em;
-  height: 2em;
-}
-.list .item .content .weapon .content img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-.list .item .content .weapon_info {
-  font-size: 0.6em;
-  margin-left: 0.5em;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 6.5em;
-  flex-grow: 0;
-  flex-shrink: 0;
-}
-.list .item .content .weapon_info .empty {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: rgb(218, 218, 218);
-  height: 100%;
-}
-.list .item .content .weapon_info .base {
-  display: flex;
-  gap: 0.1em;
-  margin-top: 0.1em;
-}
-.list .item .content .weapon_info .base .rarity-icon {
-  width: 1.5em;
-}
-.list .item .content .weapon_info .base .name {
-  flex-grow: 1;
-  flex-shrink: 1;
+.account b {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 23px;
 }
-.list .item .content .weapon_info .tags {
-  display: flex;
-  gap: 0.05em;
-  font-size: 1.7em;
-  margin-left: -1.1em;
+.account span, .account small {
+  font-size: 16px;
+  padding: 2px 7px;
+  border-radius: 4px;
 }
-.list .item .content .weapon_info .tags .tag {
+.account span {
+  color: #101114;
+  background: #64f3d2;
+}
+.account small {
+  color: #e5e6ed;
+  background: rgba(255, 255, 255, 0.1254901961);
+}
+
+.uid {
+  margin-top: 3px;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #b6bac4;
+}
+
+.portrait {
   position: relative;
-}
-.list .item .content .equip {
-  border-left: 0.1em solid;
   overflow: hidden;
-  flex-grow: 1;
-  margin-left: 0.5em;
-  display: flex;
-  justify-content: center;
+  background: linear-gradient(120deg, rgba(20, 21, 26, 0.6901960784), transparent 125%), radial-gradient(rgba(255, 255, 255, 0.0705882353) 1.4px, transparent 1.6px) 0 0/8px 8px, var(--tone);
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+.portrait:not(:has(img))::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  opacity: 0.32;
+  background: url("../common/images/logo.png") center/contain no-repeat;
+}
+.portrait .element-icon {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 29px;
+  background-color: rgba(17, 18, 23, 0.8745098039);
+  background-size: 86%;
+  border-radius: 50%;
+}
+
+.cinema {
+  background-color: #757575;
+}
+.cinema.r1 {
+  background-color: #3a742b;
+}
+.cinema.r2 {
+  background-color: #3d84d6;
+}
+.cinema.r3 {
+  background-color: #df7676;
+}
+.cinema.r4 {
+  background-color: #3336a1;
+}
+.cinema.r5 {
+  background-color: #667f13;
+}
+.cinema.r6 {
+  background-color: #da3020;
+}
+.cinema {
+  display: inline-block;
+  color: white;
+  font-size: 17px;
+  padding: 2px 8px;
+  line-height: 1.12;
+  border-radius: 5px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4666666667);
+  transform: skewX(-7deg);
+}
+
+.empty {
+  color: #b6bac4;
+  text-align: center;
+  padding: 30px 0;
+}
+
+.copyright {
+  padding: 20px 0 23px;
+  color: #979ca7;
+  font-size: 16px;
+}
+
+.training {
+  padding: 0 20px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 18px 0;
+  padding: 16px 0;
+  border-radius: 15px;
+  background: linear-gradient(110deg, #282b31, #202127);
+  color: #d7d9e0;
+  text-align: center;
+  font-size: 19px;
+}
+.metrics > div + div {
+  border-left: 2px solid rgba(255, 255, 255, 0.0901960784);
+}
+.metrics strong {
+  display: block;
+  color: #e2ff38;
+  transform: skewX(-7deg);
+  font-size: 40px;
+  line-height: 1.16;
+  margin-bottom: 3px;
+}
+.metrics small {
+  font-size: 24px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 39px 214px 270px 266px 111px;
+  align-items: center;
+  padding: 0 10px;
+}
+
+.skills {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  text-align: center;
   align-items: center;
 }
-.list .item .content .equip .content {
+
+.heading {
+  background: #33363e;
+  border-radius: 12px 12px 0 0;
+  height: 48px;
+  text-align: center;
+  color: #e2ff38;
+  font-size: 22px;
+}
+.heading .skills {
+  font-size: 17px;
+  color: #f5f6f8;
+}
+
+.entry .c .comment,
+.entry .C .comment {
+  background: linear-gradient(0deg, rgba(39, 211, 30, 0.3), #27d31e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry .b .comment,
+.entry .B .comment {
+  background: linear-gradient(0deg, rgba(94, 189, 249, 0.3), #5ebdf9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry .a .comment,
+.entry .A .comment {
+  background: linear-gradient(0deg, rgba(210, 86, 255, 0.3), #d256ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry .s .comment,
+.entry .S .comment {
+  background: linear-gradient(0deg, rgba(255, 218, 190, 0.3), #ffdabe);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry .ss .comment,
+.entry .SS .comment {
+  background: linear-gradient(0deg, rgba(255, 225, 116, 0.4), #ffe174);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry .sss .comment,
+.entry .SSS .comment {
+  background: linear-gradient(0deg, rgba(255, 163, 59, 0.4), #ffa33b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry .ace .comment,
+.entry .ACE .comment {
+  background: linear-gradient(0deg, rgba(255, 59, 59, 0.4), #ff3b3b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry .max .comment,
+.entry .MAX .comment {
+  background: linear-gradient(0deg, rgba(255, 59, 59, 0.4), #ff3b3b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.entry {
+  height: 82px;
+  background: #1c1e24;
+}
+.entry:nth-of-type(even) {
+  background: #22252c;
+}
+.entry:last-child, .entry:has(+ .heading) {
+  border-radius: 0 0 12px 12px;
+}
+.entry:last-child:not(:last-child), .entry:has(+ .heading):not(:last-child) {
+  margin-bottom: 18px;
+}
+.entry .skills {
+  display: grid;
+  box-sizing: border-box;
+  width: 270px;
+  height: 56px;
+  grid-template-columns: repeat(6, 44.5px);
+  background: url("../proficiency/images/skill_bg.png") no-repeat;
+  background-position: -23px -3px;
+  background-size: 336px 56px;
+  align-items: end;
+  padding: 0 0 7px 1px;
+}
+.entry .skills .skill {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  line-height: 1;
+  color: white;
+}
+
+.position {
+  text-align: center;
+  font-size: 18px;
+  color: #a3a7b0;
+  transform: skewX(-8deg);
+}
+
+.agent, .engine {
   display: flex;
-  flex-direction: column;
-  font-size: 0.6em;
-  justify-content: center;
   align-items: center;
-  text-wrap: nowrap;
+  gap: 10px;
+  padding-right: 6px;
+}
+
+.portrait {
+  flex: 0 0 66px;
+  height: 66px;
+  border-radius: 10px;
+}
+.portrait .element-icon {
+  top: 2px;
+  left: 2px;
+  width: 21px;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.name, .details {
+  display: flex;
+  align-items: center;
+}
+
+.name {
+  gap: 4px;
+  height: 28px;
+}
+.name .rank-icon, .name .rarity-icon {
+  flex: 0 0 22px;
+}
+.name b {
+  font: 700 clamp(15px, 104px / var(--letters), 22px)/1.2 system-ui, sans-serif;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.list .item .content .equip .content .comment {
-  font-size: 1.2em;
+
+.details {
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 17px;
 }
-.list .item .content .equip .content.c .comment, .list .item .content .equip .content.C .comment {
-  background: linear-gradient(0deg, rgba(39, 211, 30, 0.3), rgb(39, 211, 30));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+
+.engine {
+  padding-left: 12px;
 }
-.list .item .content .equip .content.b .comment, .list .item .content .equip .content.B .comment {
-  background: linear-gradient(0deg, rgba(94, 189, 249, 0.3), rgb(94, 189, 249));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.engine .name b {
+  font-size: clamp(15px, 149px / var(--letters), 21px);
 }
-.list .item .content .equip .content.a .comment, .list .item .content .equip .content.A .comment {
-  background: linear-gradient(0deg, rgba(210, 86, 255, 0.3), rgb(210, 86, 255));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+
+.weapon-icon {
+  flex: 0 0 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(16, 17, 21, 0.568627451);
 }
-.list .item .content .equip .content.s .comment, .list .item .content .equip .content.S .comment {
-  background: linear-gradient(0deg, rgba(255, 218, 190, 0.3), rgb(255, 218, 190));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.weapon-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
-.list .item .content .equip .content.ss .comment, .list .item .content .equip .content.SS .comment {
-  background: linear-gradient(0deg, rgba(255, 225, 116, 0.4), rgb(255, 225, 116));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.weapon-icon:not(:has(img)) {
+  background: url("../common/images/logo.png") center/60% no-repeat #101115;
+  opacity: 0.35;
 }
-.list .item .content .equip .content.sss .comment, .list .item .content .equip .content.SSS .comment {
-  background: linear-gradient(0deg, rgba(255, 163, 59, 0.4), rgb(255, 163, 59));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+
+.star {
+  color: #e0e4ea;
+  background: rgba(255, 255, 255, 0.0901960784);
+  padding: 1px 7px;
+  border-radius: 5px;
+  transform: skewX(-7deg);
 }
-.list .item .content .equip .content.ace .comment, .list .item .content .equip .content.ACE .comment, .list .item .content .equip .content.max .comment, .list .item .content .equip .content.MAX .comment {
-  background: linear-gradient(0deg, rgba(255, 59, 59, 0.4), rgb(255, 59, 59));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+
+.drive {
+  text-align: center;
 }
-.list .item .content .r0 {
-  background: rgb(102, 102, 102);
+.drive strong {
+  display: block;
+  font-size: 23px;
+  margin-top: 3px;
 }
-.list .item .content .r1 {
-  background: rgb(58, 116, 43);
+
+.grade {
+  display: inline-block;
+  background: #0a0b0e;
+  padding: 2px 9px;
+  font-size: 21px;
+  line-height: 1.05;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1490196078);
+  transform: skewX(-7deg);
 }
-.list .item .content .r2 {
-  background: rgb(61, 132, 214);
-}
-.list .item .content .r3 {
-  background: rgb(223, 118, 118);
-}
-.list .item .content .r4 {
-  background: rgb(51, 54, 161);
-}
-.list .item .content .r5 {
-  background: rgb(102, 127, 19);
-}
-.list .item .content .r6 {
-  background: rgb(218, 48, 32);
-}
-.list .item .content .r7 {
-  background: rgb(187, 96, 10);
-}
-.list .item .content .r8 {
-  background: rgb(2, 88, 122);
-}
-.list .item .content .r9 {
-  background: rgb(186, 10, 10);
-}
-.list .item.s .avatar,
-.list .item.s .weapon,
-.list .item.s .equip, .list .item.S .avatar,
-.list .item.S .weapon,
-.list .item.S .equip {
-  border-color: rgb(233, 190, 79);
-}
-.list .item.a .avatar,
-.list .item.a .weapon,
-.list .item.a .equip, .list .item.A .avatar,
-.list .item.A .weapon,
-.list .item.A .equip {
-  border-color: rgb(164, 41, 210);
+
+.missing {
+  text-align: center;
+  color: #9ea3af;
+  font-size: 18px;
 }
 
 /*# sourceMappingURL=index.css.map */

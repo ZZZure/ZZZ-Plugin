@@ -136,7 +136,7 @@ export class Zenkov extends ZZZPlugin {
         const finalData = {
             zenkov: zenkovDetail,
         };
-        await this.render('zenkov/index.html', finalData, this);
+        await this.render('zenkov/index.html', finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' });
     }
     async zenkovDetail() {
         const { api, deviceFp } = await this.getAPI();
@@ -204,7 +204,7 @@ export class Zenkov extends ZZZPlugin {
         const finalData = {
             zenkov: zenkovDetailData,
         };
-        await this.render('zenkov/detail.html', finalData, this);
+        await this.render('zenkov/detail.html', finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' });
     }
 }
 //# sourceMappingURL=zenkov.js.map

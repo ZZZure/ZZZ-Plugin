@@ -1,0 +1,88 @@
+@forward 'brief';
+@use 'brief' as b;
+@use 'portrait';
+@use '../../panel/colors';
+
+@mixin theme($color) {
+  body { --accent: #{$color}; }
+  .hero {
+    border-color: $color;
+    &::before {
+      background: linear-gradient(115deg, $color 30%, transparent 105%),
+        radial-gradient(#0002 1.6px, transparent 2px) 0 0 / 9px 9px, $color;
+    }
+    &::after { background: $color; box-shadow: 24px 0 0 -9px $color; }
+    h1 span, .brand span { color: $color; }
+  }
+  .guide h2::before, .guide b, footer b { color: $color; }
+}
+
+main > :first-child { margin-top: 22px; }
+.muted, footer, .empty { color: b.$muted; }
+.empty, footer { text-align: center; font-size: 20px; }
+.empty { padding: 30px; }
+footer { margin: 18px 0 0; }
+
+.metrics {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  > div {
+    padding: 17px 22px;
+    border-radius: 18px;
+    background: linear-gradient(105deg, b.$panel 34%, transparent), portrait.$dots, #2c3038;
+    color: b.$muted;
+    font-size: 21px;
+    font-weight: 600;
+  }
+  b {
+    display: block;
+    margin-top: 5px;
+    color: b.$paper;
+    font-size: 41px;
+    line-height: 1.15;
+    small { font-size: 24px; color: b.$muted; }
+  }
+  > :first-child b { color: var(--accent); }
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 210px 1fr 196px;
+  gap: 18px;
+  align-items: center;
+  min-height: 65px;
+  margin: 0 24px;
+  & + & { border-top: 2px solid #ffffff0e; }
+  > b {
+    text-align: right;
+    font-size: 30px;
+    small { font-size: 22px; color: b.$muted; }
+  }
+}
+
+.unit {
+  position: relative;
+  isolation: isolate;
+  border-radius: 13px;
+  overflow: hidden;
+  --tone: #4b5261;
+  &.S { --tone: #{portrait.$gold}; }
+  &.A { --tone: #754ea2; }
+  @include portrait.background;
+  img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .rank-icon { position: absolute; top: 2px; left: 2px; width: 28%; }
+  .cinema {
+    @include colors.cinema;
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    min-width: 24px;
+    text-align: center;
+    color: white;
+    font-size: 18px;
+    line-height: 23px;
+    border-radius: 6px;
+  }
+}

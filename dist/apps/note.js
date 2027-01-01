@@ -33,7 +33,7 @@ export class Note extends ZZZPlugin {
         const finalData = {
             note: noteData
         };
-        await this.render('note/index.html', finalData);
+        await this.render('note/index.html', finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' });
     }
 }
 //# sourceMappingURL=note.js.map

@@ -26,9 +26,9 @@ export class update extends plugin {
         this.task = {
             name: 'ZZZ-Plugin自动检测更新',
             cron,
-            fnc: () => {
-                this.checkUpdateTask();
-            }
+            fnc: () => this.checkUpdateTask().catch(error => {
+                logger.warn(`[${pluginName}]检查更新或推送失败，将在下次定时任务重试`, error);
+            })
         };
     }
     async update(e = this.e) {
@@ -42,10 +42,11 @@ export class update extends plugin {
     async checkUpdateTask() {
         const updateConfig = _.get(settings.getConfig('config'), 'update', {});
         const enable = _.get(updateConfig, 'autoCheck', false);
-        if (!enable)
+        if (!enable || !ZZZUpdate)
             return;
-        if (!ZZZUpdate)
-            return false;
+        const master = config.masterQQ.find(id => /^[1-9]\d{0,10}$/.test(String(id)));
+        if (!master)
+            return;
         const up = new ZZZUpdate();
         const result = await up.hasUpdate();
         if (result.hasUpdate) {
@@ -68,23 +69,7 @@ export class update extends plugin {
                 });
             }
             const msg = await Bot.makeForwardMsg(msgs);
-            try {
-                ForMsg.data = ForMsg.data
-                    .replace(/\n/g, '')
-                    .replace(/<title color="#777777" size="26">(.+?)<\/title>/g, '___')
-                    .replace(/___+/, '<title color="#777777" size="26">ZZZ-Plugin更新</title>');
-            }
-            catch (err) {
-            }
-            const masters = config.masterQQ;
-            for (const master of masters) {
-                if (master.toString() === 'stdin')
-                    continue;
-                if (master.toString().length > 11)
-                    continue;
-                await Bot.pickFriend(+master).sendMsg(msg);
-                break;
-            }
+            await Bot.pickFriend(Number(master)).sendMsg(msg);
             updateInfo.lastCheckCommit = logs[0].commit;
         }
     }

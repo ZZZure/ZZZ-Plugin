@@ -1,0 +1,9 @@
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>{{label}}</span>
+  </div>
+  <h1>{{title}}<span>{{accent}}</span></h1>
+  {{include './briefPlayer.html'}}
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>

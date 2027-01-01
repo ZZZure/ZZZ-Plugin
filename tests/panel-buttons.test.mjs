@@ -142,7 +142,7 @@ for (const options of [
       const { panel, sent, renders } = await fixture({ ...options, msg })
       await panel.handleRule()
       assert.deepEqual(sent, [image])
-      if (!msg.includes('安比')) assert.equal(renders[0].config, undefined)
+      if (!msg.includes('安比')) assert.equal(renders[0].config.retType, undefined)
     })
   }
 }
@@ -262,7 +262,7 @@ test('panel.buttons=false keeps the original image-only reply on QQBot', async (
     const { panel, sent, renders } = await fixture({ buttons: false, msg })
     await panel.handleRule()
     assert.deepEqual(sent, [image])
-    if (!msg.includes('安比')) assert.equal(renders[0].config, undefined)
+    if (!msg.includes('安比')) assert.equal(renders[0].config.retType, undefined)
   }
 })
 

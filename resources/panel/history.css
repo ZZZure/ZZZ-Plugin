@@ -1,0 +1,447 @@
+html, .container {
+  background: #101114;
+}
+
+.container {
+  color: #f5f6f4;
+  font-family: system-ui, sans-serif;
+}
+.container b, .container h1, .container h2, .container h3, .container .management, .container .copyright {
+  font-family: "zzz", system-ui, sans-serif;
+  font-weight: normal;
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px 36px 25px;
+  background: linear-gradient(105deg, #191b20 28%, transparent 76%), radial-gradient(#373a40 1.5px, transparent 2px) 0 0/9px 9px;
+  border-bottom: 4px solid #dbff37;
+}
+.hero::before, .hero::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+}
+.hero::before {
+  width: 350px;
+  clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(120deg, #dbff37 28%, transparent 110%), radial-gradient(#a0bf0c 1.6px, transparent 2px) 0 0/9px 9px, #dbff37;
+}
+.hero::after {
+  width: 30px;
+  right: 340px;
+  background: #dbff37;
+  transform: skewX(-29deg);
+  box-shadow: 24px 0 0 -9px #dbff37;
+}
+.hero .mascot {
+  position: absolute;
+  right: 28px;
+  bottom: -35px;
+  width: 247px;
+  transform: rotate(-6deg);
+}
+.hero .brand,
+.hero .subtitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero .brand {
+  font: italic 900 21px/1 Arial, sans-serif;
+  letter-spacing: 1px;
+}
+.hero .brand img {
+  width: 37px;
+}
+.hero .brand span {
+  padding-left: 12px;
+  color: #dbff37;
+  font-size: 16px;
+  border-left: 2px solid #62656b;
+}
+.hero h1 {
+  font-size: 68px;
+  line-height: 1.25;
+  transform: skewX(-8deg);
+  text-shadow: 3px 4px 0 #000;
+}
+.hero h1 span {
+  color: #dbff37;
+}
+.hero .subtitle {
+  margin-top: 7px;
+  font-size: 23px;
+  color: #bcc1ca;
+}
+.hero .subtitle b {
+  color: #f5f6f4;
+  line-height: 1;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: #35383f;
+}
+
+main {
+  padding: 0 24px;
+}
+
+.guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20px 6px 16px;
+  color: #bcc1ca;
+  font-size: 23px;
+}
+.guide h2 {
+  font-size: 32px;
+  color: #f5f6f4;
+  transform: skewX(-8deg);
+}
+.guide h2::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -1px;
+  width: 22px;
+  height: 26px;
+  margin-right: 10px;
+  background: repeating-linear-gradient(115deg, currentColor 0 6px, transparent 6px 10px);
+  color: #dbff37;
+}
+.guide b {
+  color: #dbff37;
+}
+
+.copyright {
+  color: #999faa;
+  padding: 19px 0 23px;
+}
+
+body {
+  width: 1000px;
+}
+
+.hero {
+  border-color: var(--tone);
+}
+.hero::before {
+  background: linear-gradient(120deg, var(--base), var(--tone));
+}
+.hero::after {
+  background: var(--tone);
+  box-shadow: 24px 0 0 -9px var(--tone);
+}
+.hero .brand span, .hero h1 span {
+  color: var(--tone);
+}
+.hero h1 {
+  font-size: 55px;
+  max-width: 600px;
+}
+
+.face {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 265px;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+  mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+
+.guide {
+  font-size: 21px;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.guide h2 {
+  margin-right: auto;
+}
+
+.guide b, .guide h2::before, footer b, .value b {
+  color: var(--tone);
+}
+
+article, section, .empty {
+  background: #202227;
+  border-radius: 16px;
+  padding: 17px 22px;
+  font-size: 20px;
+  color: #bcc1ca;
+  line-height: 1.55;
+}
+article h3, section h3, .empty h3 {
+  color: #f5f6f4;
+  font-size: 23px;
+}
+
+article {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+  margin-bottom: 10px;
+}
+article:first-of-type {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--base) 30%, #202227), #202227);
+}
+article .details {
+  flex: 1;
+}
+article .number {
+  font-size: 34px;
+  color: var(--tone);
+}
+article .value {
+  min-width: 145px;
+  text-align: right;
+}
+article .value b {
+  font-size: 31px;
+  display: block;
+}
+
+.pair {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.pair section {
+  border-top: 5px solid #767f94;
+}
+.pair section:first-child {
+  border-color: var(--tone);
+}
+.pair section > b {
+  display: block;
+  color: var(--tone);
+  font-size: 40px;
+}
+.pair .meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+.pair .meta b {
+  color: #f5f6f4;
+  font-size: 23px;
+}
+.pair .cinema {
+  background-color: #757575;
+}
+.pair .cinema.r1 {
+  background-color: #3a742b;
+}
+.pair .cinema.r2 {
+  background-color: #3d84d6;
+}
+.pair .cinema.r3 {
+  background-color: #df7676;
+}
+.pair .cinema.r4 {
+  background-color: #3336a1;
+}
+.pair .cinema.r5 {
+  background-color: #667f13;
+}
+.pair .cinema.r6 {
+  background-color: #da3020;
+}
+.pair .cinema {
+  display: inline-block;
+  color: white;
+  font-size: 17px;
+  padding: 2px 8px;
+  line-height: 1.12;
+  border-radius: 5px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4666666667);
+  transform: skewX(-7deg);
+  font-size: 20px;
+  margin: 0 6px;
+}
+.pair .skills {
+  display: grid;
+  box-sizing: border-box;
+  width: 383.4px;
+  height: 79.52px;
+  grid-template-columns: repeat(6, 63.19px);
+  background: url("../proficiency/images/skill_bg.png") no-repeat;
+  background-position: -32.66px -4.26px;
+  background-size: 477.12px 79.52px;
+  align-items: end;
+  padding: 0 0 9.94px 1.42px;
+}
+.pair .skills .skill {
+  display: grid;
+  place-items: center;
+  width: 31.24px;
+  height: 31.24px;
+  font-size: 22.72px;
+  line-height: 1;
+  color: white;
+}
+.pair .skills {
+  margin: 12px auto 0;
+}
+.pair .skills .skill {
+  font-family: zzz, sans-serif;
+}
+.pair .skills .different {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #ffda67;
+  background: black;
+}
+.pair .damage {
+  border-top: 1px solid rgba(255, 255, 255, 0.1450980392);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.table {
+  background: #202227;
+  border-radius: 17px;
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 28% 24% 24% 24%;
+  align-items: center;
+  text-align: right;
+  font-size: 21px;
+  padding: 7px 22px;
+  color: #bcc1ca;
+}
+.row > :first-child {
+  text-align: left;
+}
+.row:nth-child(even) {
+  background: rgba(255, 255, 255, 0.0196078431);
+}
+.row.labels {
+  background: #30333a;
+  padding-block: 11px;
+}
+.row b {
+  font-size: 24px;
+  color: #f5f6f4;
+}
+.row.primary {
+  background: color-mix(in srgb, var(--base) 13%, #202227);
+}
+.row .up {
+  color: #68ed82;
+}
+.row .down {
+  color: #ff7979;
+}
+
+.discs .row {
+  grid-template-columns: 7% 40% 40% 13%;
+  font-size: 19px;
+  padding: 13px 16px;
+}
+.discs .row.labels span:not(:last-child) {
+  text-align: left;
+}
+.discs .disc {
+  padding: 0 14px;
+  text-align: left;
+}
+.discs .disc + .disc {
+  border-left: 1px solid rgba(255, 255, 255, 0.1254901961);
+}
+.discs .set {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #f5f6f4;
+}
+.discs small {
+  background: rgba(17, 19, 25, 0.5333333333);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin: 4px 0 7px;
+}
+.discs .subs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 15px;
+}
+.discs .subs div {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+}
+.discs .subs i {
+  color: var(--tone);
+  font-size: 14px;
+  font-style: normal;
+  margin-left: 3px;
+}
+.discs .subs strong {
+  color: #f5f6f4;
+  margin-left: auto;
+  font-size: 17px;
+}
+
+footer {
+  margin-top: 18px;
+  line-height: 1.7;
+  color: #bcc1ca;
+  font-size: 19px;
+  text-align: center;
+}
+
+.trend {
+  padding: 6px 20px 12px;
+}
+
+.trend svg {
+  display: block;
+  width: 100%;
+}
+
+.trend div, .person {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.number small, .discs small {
+  display: block;
+  font-size: 17px;
+}
+
+.person {
+  justify-content: flex-start;
+  gap: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  margin-bottom: 8px;
+}
+
+.person img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.changed {
+  color: #ffda67;
+}
+
+.guide .up {
+  color: #68ed82;
+}
+
+.guide .down {
+  color: #ff7979;
+}
+
+/*# sourceMappingURL=history.css.map */

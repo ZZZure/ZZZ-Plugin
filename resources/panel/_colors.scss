@@ -1,0 +1,44 @@
+@use 'sass:string';
+
+// 角色面板和排名共用驱动盘评级，保留单盘评级的小写类名。
+@mixin drive-grades {
+  @each $grade, $color, $alpha in
+    (C, #27d31e, .3),
+    (B, #5ebdf9, .3),
+    (A, #d256ff, .3),
+    (S, #ffdabe, .3),
+    (SS, #ffe174, .4),
+    (SSS, #ffa33b, .4),
+    (ACE, #ff3b3b, .4),
+    (MAX, #ff3b3b, .4) {
+    .#{string.to-lower-case($grade)} .comment,
+    .#{$grade} .comment {
+      background: linear-gradient(0deg, rgba($color, $alpha), $color);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+}
+
+@mixin cinema {
+  background-color: #757575;
+  &.r1 { background-color: #3a742b; }
+  &.r2 { background-color: #3d84d6; }
+  &.r3 { background-color: #df7676; }
+  &.r4 { background-color: #3336a1; }
+  &.r5 { background-color: #667f13; }
+  &.r6 { background-color: #da3020; }
+}
+
+@mixin cinema-badge {
+  @include cinema;
+  display: inline-block;
+  color: white;
+  font-size: 17px;
+  padding: 2px 8px;
+  line-height: 1.12;
+  border-radius: 5px;
+  text-shadow: 0 1px 2px #0007;
+  transform: skewX(-7deg);
+}

@@ -1,13 +1,15 @@
 import { char, element } from '../lib/convert.js';
 import { getRoleImage, getSmallSquareAvatar, getSquareAvatar, } from '../lib/download.js';
 import { idToShortName2 } from '../lib/convert/property.js';
+import { agentColor, paintingSkin } from '../lib/agentColor.js';
+import { panelTheme } from '../lib/panelTheme.js';
 import { imageResourcesPath } from '../lib/path.js';
 import { avatar_calc } from './damage/avatar.js';
 import { baseValueData } from '../lib/score.js';
 import { Equip, Weapon } from './equip.js';
 import { Property } from './property.js';
 import Score from './score/Score.js';
-import { Skill } from './skill.js';
+import { Skill, skillLevels } from './skill.js';
 import path from 'path';
 import _ from 'lodash';
 import fs from 'fs';
@@ -126,6 +128,7 @@ export class ZZZAvatarInfo {
     element_str;
     sub_element_str;
     role_vertical_painting_url;
+    vertical_painting_color;
     isNew;
     skin_id;
     level_rank;
@@ -138,7 +141,7 @@ export class ZZZAvatarInfo {
     small_square_icon;
     role_icon;
     constructor(data) {
-        const { id, level, name_mi18n, full_name_mi18n, element_type, sub_element_type, camp_name_mi18n, avatar_profession, rarity, group_icon_path, hollow_icon_path, equip, weapon, properties, skills, rank, ranks, role_vertical_painting_url, isNew, skin_id, } = data;
+        const { id, level, name_mi18n, full_name_mi18n, element_type, sub_element_type, camp_name_mi18n, avatar_profession, rarity, group_icon_path, hollow_icon_path, equip, weapon, properties, skills, rank, ranks, role_vertical_painting_url, isNew, } = data;
         this.id = id;
         this.level = level;
         this.name_mi18n = name_mi18n;
@@ -159,15 +162,16 @@ export class ZZZAvatarInfo {
         this.weapon = weapon ? new Weapon(weapon) : null;
         this.properties =
             properties && properties.map(property => new Property(property));
-        this.skills = skills && skills.map(skill => new Skill(skill));
+        this.skills = (skills ?? []).map(skill => new Skill(skill));
         this.rank = rank;
         this.ranks = ranks && ranks.map(rank => new Rank(rank));
         this.ranks_num = rank;
         this.element_str = element.idToName(element_type);
         this.sub_element_str = element.idToName(element_type, sub_element_type);
         this.role_vertical_painting_url = role_vertical_painting_url;
+        this.vertical_painting_color = agentColor(id, data);
         this.isNew = isNew || false;
-        this.skin_id = +(skin_id || this.role_vertical_painting_url?.match?.(/role_vertical_painting_\d+_(\d+).png$/)?.[1] || 0);
+        this.skin_id = paintingSkin(data);
         this.level_rank = Math.floor(this.level / 10);
         const weight = Score.getFinalWeight(this);
         this.weightRule = weight[0];
@@ -175,6 +179,12 @@ export class ZZZAvatarInfo {
         for (const equip of this.equip) {
             equip.get_score(this.scoreWeight);
         }
+    }
+    get panel_theme() {
+        return panelTheme(this.vertical_painting_color);
+    }
+    get skill_levels() {
+        return skillLevels(this.skills);
     }
     getProperty(name) {
         return this.properties.find(property => property.property_name === name);
@@ -245,6 +255,9 @@ export class ZZZAvatarInfo {
         if (this._damages)
             return this._damages;
         return this._damages = avatar_calc(this)?.calc();
+    }
+    get main_skill() {
+        return avatar_calc(this)?.find_main_skill();
     }
     get showInPanelBuffs() {
         return avatar_calc(this)?.calc_showInPanel_buffs();
@@ -324,6 +337,15 @@ export class ZZZAvatarInfo {
             }
         });
         return result;
+    }
+    get equip_sets() {
+        const sets = new Map();
+        for (const item of this.equip || []) {
+            const name = item.equip_suit?.name;
+            if (name)
+                sets.set(name, (sets.get(name) || 0) + 1);
+        }
+        return [...sets].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]);
     }
     get propertyStats() {
         const stats = {};

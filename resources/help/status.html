@@ -1,0 +1,20 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}status.css">{{/block}}
+{{block 'main'}}
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png">ZZZ-PLUGIN <span>SYSTEM STATUS</span></div>
+  <h1>插件<span>状态</span></h1>
+  <div class="subtitle"><b>v{{plugin}}</b>{{bot}}</div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  {{each sections section i}}
+  <div class="guide"><h2>{{section.title}}</h2>
+    {{if i===0}}<b class="{{healthy ? 'ok' : 'warning'}}">{{healthy ? 'Redis 与数据目录正常' : '请检查 Redis 或数据目录'}}</b>
+    {{else if i===1}}按各类数据文件单独计数{{/if}}
+  </div>
+  <section>{{each section.rows item}}<div><span>{{item[0]}}</span><b>{{item[1]}}</b></div>{{/each}}</section>
+  {{/each}}
+  <footer><b>%插件设置</b>　查看配置　　<b>%清理插件缓存</b>　释放内存缓存</footer>
+</main>
+{{/block}}

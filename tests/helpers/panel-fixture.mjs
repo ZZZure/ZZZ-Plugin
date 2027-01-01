@@ -1,9 +1,8 @@
+import { rosterAssets } from '../../dist/lib/rosterAssets.js'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-import ts from 'typescript'
+import { loadSource } from './isolated-source.mjs'
 
-const panelSource = readFileSync(new URL('../../src/apps/panel.ts', import.meta.url), 'utf8')
-const buttonSource = readFileSync(new URL('../../src/lib/panelButtons.ts', import.meta.url), 'utf8')
 const commonSource = readFileSync(new URL('../../src/lib/common.ts', import.meta.url), 'utf8')
 export const rulePrefix = commonSource.match(/export const rulePrefix = '([^']+)'/)[1]
 export const image = { type: 'image', file: 'fixture-panel.png' }
@@ -41,6 +40,7 @@ export async function fixture(options = {}) {
   const event = {
     user_id: Object.hasOwn(options, 'userId') ? options.userId : 'fixture-user',
     group_id: options.groupId,
+    isPrivate: options.isPrivate,
     isGuild: options.isGuild,
     at: options.at,
     msg: options.msg ?? '#zzz面板列表',
@@ -68,30 +68,21 @@ export async function fixture(options = {}) {
   })
   if (options.missingSegment) delete context.segment
   const ContextError = vm.runInContext('Error', context)
-  const compile = source => ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
-  }).outputText
-  const settingsModule = new vm.SyntheticModule(['default'], function () {
-    this.setExport('default', settingsMock)
-  }, { context })
-  const buttonsModule = new vm.SourceTextModule(compile(buttonSource), { context })
-  await buttonsModule.link(specifier => {
-    if (specifier === './settings.js') return settingsModule
-    throw new Error(`Unexpected button helper dependency: ${specifier}`)
-  })
-  await buttonsModule.evaluate()
+  const buttons = loadSource(context, 'lib/panelButtons.ts', { './settings.js': { default: settingsMock } })
 
   class ZZZPlugin {
     constructor(config) { this.rule = config.rule; this.e = event }
+    get queryUserId() { return event.at || event.user_id }
+    get queryEvent() { return event }
     async getUID() {
-      if (event.at) event.user_id = event.at
       const uid = options.uid ?? 'fixture-uid'
       uidQueries.push(uid)
       return uid
     }
     async getAPI() {
       if (options.apiFailure) throw new ContextError('fixture API failure')
-      return { api: { uid: options.uid ?? 'fixture-uid' }, deviceFp: 'fixture-device' }
+      const getFinalData = options.getFinalData ?? (async () => null)
+      return { api: { uid: options.uid ?? 'fixture-uid', getFinalData }, deviceFp: 'fixture-device' }
     }
     async getPlayerInfo() {}
     reply(msg) { return event.reply(msg) }
@@ -104,11 +95,21 @@ export async function fixture(options = {}) {
     }
   }
   const dependencies = {
+    '../lib/panelRank.js': {
+      refreshHighlights: async () => null,
+      registerPanelRank: options.registerPanelRank ?? (async () => {}),
+      getRegisteredGameAvatar: options.getRegisteredGameAvatar ?? (async () => {})
+    },
+    '../lib/rosterAssets.js': { rosterAssets },
     '../lib/avatar.js': {
-      mergePanel: async () => characters,
+      mergePanel: async () => {
+        if (options.saveFailure) throw new ContextError('面板保存失败')
+        return characters
+      },
       getPanelList: () => characters,
       refreshPanel: async (_api, _deviceFp, charIds) => {
         refreshCalls.push(charIds)
+        if (options.saveFailure) throw new ContextError('面板保存失败')
         if (options.mysFailure) {
           await panel.reply('fixture MYS failure')
           return null
@@ -139,7 +140,7 @@ export async function fixture(options = {}) {
       parsePlayerInfo: data => data,
       refreshPanelFromEnka: async () => {
         if (options.enkaFailure) throw new ContextError('fixture Enka failure')
-        return { playerInfo: {}, panelList: characters }
+        return { playerInfo: {}, panelList: characters, profileId: options.profileId }
       }
     },
     '../lib/common.js': { rulePrefix, getCk: async () => options.hasCk ? {} : undefined },
@@ -147,21 +148,8 @@ export async function fixture(options = {}) {
     '../lib/settings.js': { default: settingsMock },
     lodash: { default: { get: (value, key, fallback) => value?.[key] ?? fallback } }
   }
-  const modules = new Map()
-  const panelModule = new vm.SourceTextModule(compile(panelSource), { context })
-  await panelModule.link(specifier => {
-    if (specifier === '../lib/panelButtons.js') return buttonsModule
-    if (!dependencies[specifier]) throw new Error(`Unexpected dependency: ${specifier}`)
-    if (!modules.has(specifier)) {
-      const values = dependencies[specifier]
-      modules.set(specifier, new vm.SyntheticModule(Object.keys(values), function () {
-        for (const [name, value] of Object.entries(values)) this.setExport(name, value)
-      }, { context }))
-    }
-    return modules.get(specifier)
-  })
-  await panelModule.evaluate()
-  const panel = new panelModule.namespace.Panel()
+  const { Panel } = loadSource(context, 'apps/panel.ts', { ...dependencies, '../lib/panelButtons.js': buttons })
+  const panel = new Panel()
   event.runtime.handler = {
     has: () => true,
     async call(key, e, data) {
@@ -179,6 +167,6 @@ export async function fixture(options = {}) {
     characters,
     uidQueries,
     refreshCalls,
-    buttons: buttonsModule.namespace
+    buttons
   }
 }

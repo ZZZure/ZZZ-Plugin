@@ -1,6 +1,9 @@
+import { registerActivityRank } from '../lib/rank.js';
+import { saveCurtainData } from '../lib/db.js';
+import { opening } from '../lib/challenge.js';
+import { showBattle } from '../lib/challengeView.js';
 import { rulePrefix } from '../lib/common.js';
 import { ZZZPlugin } from '../lib/plugin.js';
-import { VoidFrontBattlePeriod } from '../model/voidFrontBattlePeriod.js';
 import settings from '../lib/settings.js';
 export class voidFrontBattlePeriod extends ZZZPlugin {
     constructor() {
@@ -18,7 +21,7 @@ export class voidFrontBattlePeriod extends ZZZPlugin {
         });
     }
     async voidFrontBattlePeriod() {
-        const { api, deviceFp } = await this.getAPI();
+        const { api, deviceFp, uid } = await this.getAPI();
         await this.getPlayerInfo();
         const isPeriod = Boolean(this.e.msg.match('(上期|往期)'));
         const method = isPeriod ? 'zzzVoidFrontBattlePeriodDetailPeriod' : 'zzzVoidFrontBattlePeriodDetail';
@@ -33,19 +36,12 @@ export class voidFrontBattlePeriod extends ZZZPlugin {
         if (!periodData?.has_detail_record) {
             return this.reply('没有启幕编演数据');
         }
-        const voidFrontBattlePeriod = new VoidFrontBattlePeriod(periodData, this.e.playerCard);
-        const timer = setTimeout(() => {
-            if (this?.reply) {
-                this.reply('查询成功，正在下载图片资源，请稍候。');
-            }
-        }, 5000);
-        await voidFrontBattlePeriod.get_assets();
-        clearTimeout(timer);
-        const finalData = {
-            voidFrontBattlePeriod,
-            isPeriod,
-        };
-        await this.render('voidFrontBattlePeriod/index.html', finalData, this);
+        const userRankAllowed = !isPeriod && Number(periodData.total_score) > 0
+            ? await registerActivityRank(this, uid, 'CURTAIN', () => saveCurtainData(uid, {
+                player: this.e.playerCard, result: periodData, updateTime: Math.floor(Date.now() / 1000)
+            }))
+            : null;
+        return showBattle(this, opening(periodData), !!isPeriod, userRankAllowed);
     }
 }
 //# sourceMappingURL=voidFrontBattlePeriod.js.map

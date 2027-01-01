@@ -139,6 +139,23 @@
   }
 }
 
+// 榜单中的评级与分数同行。按图内留白调整，避免长评级挤占相邻列。
+.battle-rating {
+  display: flex;
+  align-items: center;
+  height: 1em;
+  line-height: 1;
+  white-space: nowrap;
+
+  img { height: 1.85em; margin-inline: -.22em; }
+  &.A img, &.B img, &.S img { height: 1.08em; margin-inline: -.48em; }
+  &.SP img { height: 1.08em; margin-inline: -.27em; }
+  &.SP2 img, &.SS img { margin-inline: -.56em; }
+
+  em { font-style: normal; }
+  img + em { display: none; }
+}
+
 .team-icon {
   aspect-ratio: 1;
   background-repeat: no-repeat;
@@ -153,16 +170,13 @@
 }
 
 .max-score-icon {
+  // 素材自带黑色投影，滤色后只保留彩色数字。
+  mix-blend-mode: screen;
+  filter: brightness(1.1) saturate(1.35);
   aspect-ratio: 1;
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
-
-  @each $i in (50000, 65000, 149500, 150000, 182000, 195000, 481000, 663000) {
-    &.score#{$i} {
-      background-image: url('../images/max_score/#{$i}.png');
-    }
-  }
 }
 
 .rarity-icon {
@@ -484,3 +498,14 @@
     z-index: 1;
   }
 }
+
+.rating-icon.normalized {
+  display: grid;
+  place-items: center;
+  .battle-rating { width: 100%; height: 100%; justify-content: center; }
+  .battle-rating img { width: 100%; height: 100%; object-fit: contain; margin: 0; }
+}
+img.max-score-icon { object-fit: contain; max-width: 100%; }
+.max-score-icon + .full-fallback { display: none; }
+.full-fallback { color: #ffdf79; font-style: italic; }
+.full-fallback::after { content: ' 满分'; font-size: .6em; }

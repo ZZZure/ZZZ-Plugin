@@ -1,0 +1,29 @@
+<header class="agent-hero">
+  <div class="art">
+    <div class="mark">ZZZ</div>
+    {{if cinema && agent.artwork}}
+    <div class="scene">
+      <img src="{{agent.artwork}}" alt="" onerror="this.parentElement.remove()">
+    </div>
+    {{/if}}
+    {{if agent.avatar}}
+    <img class="portrait" src="{{agent.avatar}}" alt="" onerror="this.remove()">
+    {{/if}}
+  </div>
+  <div class="agent-info">
+    <div class="brand">
+      <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+      {{if cinema}}MINDSCAPE CINEMA{{else}}AGENT SKILLS{{/if}}
+      <span>{{if cinema}}意象影画{{else}}战斗天赋{{/if}}</span>
+    </div>
+    <div class="identity">
+      <h1 style="--letters: {{agent.name.length}}">{{agent.name}}</h1>
+      <div class="rank-icon {{agent.rarity}}"></div>
+    </div>
+    <div class="traits">
+      <b>{{if agent.elementIcon}}<i class="element-icon {{agent.elementIcon}}"></i>{{/if}}{{agent.element}}</b>
+      <b>{{agent.profession}}</b>
+      <span>{{agent.camp}}</span>
+    </div>
+  </div>
+</header>

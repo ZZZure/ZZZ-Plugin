@@ -1,11 +1,14 @@
+import { rosterAssets } from '../lib/rosterAssets.js';
 import { mergePanel, getPanelList, refreshPanel as refreshPanelFunction, getPanelOrigin, updatePanelData, formatPanelData, getPanelListOrigin, resolvePanelChar, splitPanelCharNames, } from '../lib/avatar.js';
 import { parsePlayerInfo, refreshPanelFromEnka } from '../model/Enka/enkaApi.js';
 import { rulePrefix } from '../lib/common.js';
+import { refreshHighlights, getRegisteredGameAvatar, registerPanelRank } from '../lib/panelRank.js';
 import { ZZZPlugin } from '../lib/plugin.js';
 import { PanelButtons, appendPanelButtons } from '../lib/panelButtons.js';
 import settings from '../lib/settings.js';
 import { getCk } from '../lib/common.js';
 import _ from 'lodash';
+const rosterRender = { scale: ZZZPlugin.widePageScale };
 export class Panel extends ZZZPlugin {
     constructor() {
         super({
@@ -15,7 +18,7 @@ export class Panel extends ZZZPlugin {
             priority: _.get(settings.getConfig('priority'), 'panel', 70),
             rule: [
                 {
-                    reg: `${rulePrefix}(.*)面板(展柜)?(刷新|更新|列表)?$`,
+                    reg: `${rulePrefix}(?!.*历史面板$)(.*)面板(展柜)?(刷新|更新|列表)?$`,
                     fnc: 'handleRule'
                 },
                 {
@@ -62,6 +65,7 @@ export class Panel extends ZZZPlugin {
     }
     async refreshPanel(charNames) {
         const buttons = new PanelButtons(this.e);
+        const sender = this.e.user_id;
         const uid = await this.getUID();
         let targets;
         if (charNames?.length) {
@@ -88,13 +92,22 @@ export class Panel extends ZZZPlugin {
         if (lastQueryTime && Date.now() - Number(lastQueryTime) < 1000 * coldTime) {
             return this.reply(`${coldTime}秒内只能更新一次，请稍后再试`);
         }
-        const hasCk = !!(await getCk(this.e));
+        const hasCk = !!(await getCk(this.queryEvent));
         if (targets?.length && !hasCk) {
             return this.reply('指定角色更新需要绑定Cookie，请先绑定后重试，或使用%更新展柜面板 更新展柜角色');
+        }
+        let previous;
+        try {
+            previous = getPanelListOrigin(uid);
+        }
+        catch (err) {
+            logger.warn('[ZZZ-Plugin] 面板不可读', err);
+            return this.reply('原面板文件不可读，已停止更新，请联系机器人主人检查');
         }
         const isEnka = this.e.msg.includes('展柜') || !hasCk;
         const targetLabel = targets?.map(item => item.name).join('、');
         let result = null;
+        let profile;
         if (isEnka) {
             const data = await refreshPanelFromEnka(uid)
                 .catch(err => err);
@@ -103,12 +116,18 @@ export class Panel extends ZZZPlugin {
                 return this.reply(`Enka服务调用失败：${data.message}`);
             }
             if (typeof data === 'object') {
-                await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now());
                 const { playerInfo, panelList } = data;
+                profile = { profileId: data.profileId };
                 if (!panelList.length) {
                     return this.reply('面板列表为空，请确保已于游戏中展示角色');
                 }
-                result = await mergePanel(uid, panelList);
+                try {
+                    result = await mergePanel(uid, panelList);
+                }
+                catch (error) {
+                    logger.error('展柜面板保存或处理失败', error);
+                    return this.reply('展柜面板保存或处理失败，请检查数据目录或稍后再试');
+                }
                 await this.getPlayerInfo(playerInfo);
             }
             else if (typeof data === 'number') {
@@ -124,9 +143,9 @@ export class Panel extends ZZZPlugin {
             };
             try {
                 const { api, deviceFp } = await this.getAPI();
+                profile = { api, deviceFp };
                 await oriReply(targets?.length ? `正在更新${targetLabel}面板，请稍候...` : '正在更新面板列表，请稍候...');
                 await this.getPlayerInfo();
-                await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now());
                 result = await refreshPanelFunction(api, deviceFp, targets?.map(item => item.id));
                 if (targets?.length && !result) {
                     errorMsg = `未能获取角色${targetLabel}的面板数据，请确认已拥有该角色` + errorMsg;
@@ -144,11 +163,21 @@ export class Panel extends ZZZPlugin {
         if (!result)
             return false;
         const newChar = result.filter(item => item.isNew);
+        if (newChar.length)
+            await redis.set(`ZZZ:PANEL:${uid}:LASTTIME`, Date.now());
+        let gameAvatar;
+        if (sender && String(sender) === String(this.queryUserId) && newChar.length) {
+            gameAvatar = await registerPanelRank(this.e, uid, profile).catch(err => {
+                logger.warn('[ZZZ-Plugin] 登记角色排名失败', err);
+            });
+        }
         const finalData = {
+            gameAvatar: gameAvatar || newChar[0]?.square_icon,
+            highlights: await refreshHighlights(previous, newChar),
             newChar: newChar.length,
             list: result
         };
-        await this.renderPanel('panel/refresh.html', finalData, buttons.list([...newChar, ...result.filter(item => !item.isNew)], true));
+        await this.renderRoster('panel/refresh.html', finalData, buttons.list([...newChar, ...result.filter(item => !item.isNew)], true));
     }
     async getCharPanelList() {
         const buttons = new PanelButtons(this.e);
@@ -157,22 +186,23 @@ export class Panel extends ZZZPlugin {
         if (!result.length) {
             return this.reply(`UID:${uid}无本地面板数据，请先%更新面板 或 %更新展柜面板`);
         }
-        const hasCk = !!(await getCk(this.e));
+        const data = await this.prepareRoster(uid, result);
+        await this.renderRoster('panel/list.html', data, buttons.list(result));
+    }
+    async prepareRoster(uid, list, withWeapons = false) {
+        const hasCk = !!(await getCk(this.queryEvent));
         await this.getPlayerInfo(hasCk ? undefined : parsePlayerInfo({ uid }));
         const timer = setTimeout(() => {
-            if (this?.reply) {
-                this.reply('查询成功，正在下载图片资源，请稍候。');
-            }
+            this.reply('查询成功，正在下载图片资源，请稍候。');
         }, 5000);
-        for (const item of result) {
-            await item.get_basic_assets();
+        try {
+            await rosterAssets(list, withWeapons);
         }
-        clearTimeout(timer);
-        const finalData = {
-            count: result?.length || 0,
-            list: result
-        };
-        await this.renderPanel('panel/list.html', finalData, buttons.list(result));
+        finally {
+            clearTimeout(timer);
+        }
+        const gameAvatar = await getRegisteredGameAvatar(this.e, uid, this.queryUserId);
+        return { list, gameAvatar: gameAvatar || list[0]?.square_icon };
     }
     async getCharPanelListTool(uid, origin = false) {
         if (!uid) {
@@ -259,10 +289,10 @@ export class Panel extends ZZZPlugin {
         }
         return image;
     }
-    async renderPanel(renderPath, data, buttons) {
+    async renderRoster(renderPath, data, buttons) {
         if (!buttons)
-            return this.render(renderPath, data);
-        const image = await this.render(renderPath, data, { retType: 'base64' });
+            return this.render(renderPath, data, rosterRender);
+        const image = await this.render(renderPath, data, { ...rosterRender, retType: 'base64' });
         if (!image)
             return false;
         return this.reply(appendPanelButtons(image, buttons));
@@ -270,10 +300,10 @@ export class Panel extends ZZZPlugin {
     async proficiency() {
         const uid = await this.getUID();
         const result = getPanelList(uid);
-        if (!result) {
+        if (!result.length) {
             return this.reply('未找到面板数据，请先%更新面板 或 %更新展柜面板');
         }
-        await this.getPlayerInfo();
+        const data = await this.prepareRoster(uid, result, true);
         result.sort((a, b) => {
             return b.proficiency_score - a.proficiency_score;
         });
@@ -282,7 +312,7 @@ export class Panel extends ZZZPlugin {
         const general = {
             total: result.length,
             SCount: result.filter(item => item.rarity === 'S').length,
-            SWeaponRate: (SWeaponCount / WeaponCount) * 100,
+            SWeaponRate: WeaponCount ? (SWeaponCount / WeaponCount) * 100 : 0,
             SSSCount: result.reduce((acc, item) => {
                 if (item.equip) {
                     acc += item.equip.filter(equip => ['SSS', 'ACE', 'MAX'].includes(String(equip.comment))).length;
@@ -291,20 +321,7 @@ export class Panel extends ZZZPlugin {
             }, 0),
             highRank: result.filter(item => item.rank > 4).length
         };
-        const timer = setTimeout(() => {
-            if (this?.reply) {
-                this.reply('查询成功，正在下载图片资源，请稍候。');
-            }
-        }, 5000);
-        for (const item of result) {
-            await item.get_small_basic_assets();
-        }
-        clearTimeout(timer);
-        const finalData = {
-            general,
-            list: result
-        };
-        await this.render('proficiency/index.html', finalData);
+        await this.renderRoster('proficiency/index.html', { ...data, general });
     }
     async getCharOriImage() {
         let source;

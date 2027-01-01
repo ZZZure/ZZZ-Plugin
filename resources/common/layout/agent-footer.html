@@ -1,0 +1,10 @@
+{{if agent.impressions.some(text => text && text !== '...')}}
+<aside class="impressions">
+  {{each agent.impressions text i}}
+  {{if text && text !== '...'}}
+  <div><b>{{i ? '哲' : '铃'}}</b><span>{{text}}</span></div>
+  {{/if}}
+  {{/each}}
+</aside>
+{{/if}}
+<div class="source">数据来源 <b>Nanoka</b></div>

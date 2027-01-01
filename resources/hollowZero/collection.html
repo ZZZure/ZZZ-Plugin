@@ -1,0 +1,17 @@
+{{set list = hollowZero.abyss_collect || []}}
+<div class="guide">
+  <h2>收集进度</h2>
+  <div>已完成 <b>{{list.filter(item => item.max_collect > 0 && item.cur_collect >= item.max_collect).length}}</b> / {{list.length}} 项</div>
+</div>
+<section class="sheet collection">
+  {{each list item}}
+  {{set total = item.max_collect}}
+  {{set count = item.cur_collect}}
+  <div class="stat-row {{if total && count >= total}}complete{{/if}}">
+    <h3>{{labels[item.type - 1] || '收集项 ' + item.type}}</h3>
+    <div class="meter"><i style="--value: {{total ? count * 100 / total : 0}}%"></i></div>
+    <b>{{count ?? '—'}} <small>/ {{total ?? '—'}}</small></b>
+  </div>
+  {{/each}}
+  {{if !list.length}}<div class="empty">暂无收集数据</div>{{/if}}
+</section>

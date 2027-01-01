@@ -1,0 +1,11 @@
+@use '../common/style/guide' as *;
+body { width: 1000px; }
+.guide { font-size: 20px; .ok { color: $mint; } .warning { color: #ffac71; } }
+section {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px;
+  div { padding: 16px 20px; background: $panel; border-radius: 13px; display: flex; align-items: center; justify-content: space-between; }
+  span { font-size: 21px; color: $muted; }
+  b { font-size: 23px; }
+  &:first-of-type b { color: $mint; }
+}
+footer { font-size: 20px; margin-top: 20px; color: $muted; text-align: center; b { color: $mint; } }

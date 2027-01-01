@@ -61,5 +61,8 @@ jobs:
       - name: pnpm build:src
         run: pnpm build:src
 
+      - name: pnpm build:css
+        run: pnpm build:css
+
       - name: pnpm test
         run: pnpm test

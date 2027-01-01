@@ -7,12 +7,12 @@ export class Card extends ZZZPlugin {
     constructor() {
         super({
             name: '[ZZZ-Plugin]Card',
-            dsc: 'zzzcard',
+            dsc: '绳匠卡片、代理人和邦布列表',
             event: 'message',
             priority: _.get(settings.getConfig('priority'), 'card', 70),
             rule: [
                 {
-                    reg: `${rulePrefix}(card|卡片|个人信息|角色)$`,
+                    reg: `${rulePrefix}(card|卡片(?:列表)?|个人信息|角色)$`,
                     fnc: 'card'
                 }
             ]
@@ -20,51 +20,48 @@ export class Card extends ZZZPlugin {
     }
     async card() {
         const { api, deviceFp } = await this.getAPI();
-        await this.getPlayerInfo();
-        const indexData = await api.getFinalData('zzzIndex', {
-            deviceFp
-        }).catch((e) => {
+        const player = await this.getPlayerInfo();
+        const [index, agents, buddies] = await Promise.all([
+            api.getFinalData('zzzIndex', { deviceFp }),
+            api.getFinalData('zzzAvatarList', { deviceFp }),
+            api.getFinalData('zzzBuddyList', { deviceFp })
+        ]).catch((e) => {
             this.reply(e.message);
             throw e;
         });
-        if (!indexData)
+        if (!index || !agents || !buddies)
             return false;
-        const zzzAvatarList = await api.getFinalData('zzzAvatarList', {
-            deviceFp
-        }).catch((e) => {
-            this.reply(e.message);
-            throw e;
+        const brief = index.stats.void_front_brief;
+        const checkLimit = brief?.has_ending_record && brief.void_front_id && !brief.max_score && Number(brief.total_score) === 481000;
+        const detail = checkLimit
+            ? api.getFinalData('zzzVoidFrontBattle', { deviceFp }).catch(() => null)
+            : null;
+        const card = new ZZZIndexResp({
+            ...index,
+            avatar_list: agents.avatar_list ?? [],
+            buddy_list: (buddies.list ?? []).map(item => ({
+                bangboo_rectangle_url: item.bangboo_square_url,
+                ...item
+            }))
         });
-        if (!zzzAvatarList)
-            return false;
-        indexData.avatar_list = zzzAvatarList.avatar_list;
-        const zzzBuddyList = await api.getFinalData('zzzBuddyList', {
-            deviceFp
-        }).catch((e) => {
-            this.reply(e.message);
-            throw e;
-        });
-        if (!zzzBuddyList)
-            return false;
-        indexData.buddy_list = zzzBuddyList.list?.map((item) => ({
-            ...item,
-            bangboo_rectangle_url: item.bangboo_rectangle_url || item.bangboo_square_url
-        }));
-        const finalIndexData = new ZZZIndexResp(indexData);
-        if (this.e.playerCard?.player) {
-            this.e.playerCard.player.region_name = finalIndexData.stats.world_level_name;
-        }
         const timer = setTimeout(() => {
-            if (this?.reply) {
-                this.reply('查询成功，正在下载图片资源，请稍候。');
-            }
+            this.reply('查询成功，正在下载图片资源，请稍候。');
         }, 5000);
-        await finalIndexData.get_assets();
-        clearTimeout(timer);
-        const data = {
-            card: finalIndexData
-        };
-        await this.render('card/index.html', data);
+        try {
+            const [result] = await Promise.all([detail, card.get_assets()]);
+            const current = result?.void_front_battle_detail?.void_front_battle_abstract_info_brief;
+            if (current?.max_score && current.void_front_id === brief?.void_front_id) {
+                card.stats = { ...card.stats, void_front_brief: { ...brief, max_score: current.max_score } };
+            }
+        }
+        finally {
+            clearTimeout(timer);
+        }
+        await this.render('card/index.html', {
+            card,
+            player: { ...player, region_name: card.stats.world_level_name || player.region_name },
+            gameAvatar: card.cur_head_icon_url || card.avatar_list[0]?.square_icon
+        }, { scale: ZZZPlugin.widePageScale, waitUntil: 'networkidle0' });
     }
 }
 //# sourceMappingURL=card.js.map

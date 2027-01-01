@@ -1,6 +1,13 @@
 import * as convert from './convert.js';
 import { downloadMysImage, downloadResourceImage, downloadHakushFile, downloadNanokaFile, } from './download/download.js';
-export const getSquareAvatar = async (charID) => {
+export const getSquareAvatar = async (charID, skinID) => {
+    if (skinID) {
+        const image = convert.char.skinIdToFilename(charID, skinID);
+        if (!image || !/^IconRole\d+_\d+$/.test(image))
+            return null;
+        const filename = image.replace(/^IconRole/, 'IconRoleCrop') + '.webp';
+        return downloadHakushFile('ZZZ_UI', 'HAKUSH_ZZZ_SQUARE_AVATAR_PATH', filename);
+    }
     let result = '';
     const sprite = convert.char.idToSprite(charID);
     if (sprite) {

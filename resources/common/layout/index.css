@@ -17,6 +17,16 @@ body {
   color: white;
 }
 
+.header-emoji {
+  position: absolute;
+  height: 96%;
+  width: 222px;
+  right: 40px;
+  bottom: 0;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
 .copyright {
   font-size: 0.7em;
   color: #797979;

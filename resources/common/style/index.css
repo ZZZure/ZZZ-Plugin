@@ -1,3 +1,4 @@
+@charset "UTF-8";
 @font-face {
   font-family: "zzz";
   src: url("../fonts/inpinhongmengti.ttf");
@@ -81,6 +82,35 @@
   background-image: url("../images/rating/B-corner.png");
 }
 
+.battle-rating {
+  display: flex;
+  align-items: center;
+  height: 1em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.battle-rating img {
+  height: 1.85em;
+  margin-inline: -0.22em;
+}
+.battle-rating.A img, .battle-rating.B img, .battle-rating.S img {
+  height: 1.08em;
+  margin-inline: -0.48em;
+}
+.battle-rating.SP img {
+  height: 1.08em;
+  margin-inline: -0.27em;
+}
+.battle-rating.SP2 img, .battle-rating.SS img {
+  margin-inline: -0.56em;
+}
+.battle-rating em {
+  font-style: normal;
+}
+.battle-rating img + em {
+  display: none;
+}
+
 .team-icon {
   aspect-ratio: 1;
   background-repeat: no-repeat;
@@ -98,34 +128,12 @@
 }
 
 .max-score-icon {
+  mix-blend-mode: screen;
+  filter: brightness(1.1) saturate(1.35);
   aspect-ratio: 1;
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
-}
-.max-score-icon.score50000 {
-  background-image: url("../images/max_score/50000.png");
-}
-.max-score-icon.score65000 {
-  background-image: url("../images/max_score/65000.png");
-}
-.max-score-icon.score149500 {
-  background-image: url("../images/max_score/149500.png");
-}
-.max-score-icon.score150000 {
-  background-image: url("../images/max_score/150000.png");
-}
-.max-score-icon.score182000 {
-  background-image: url("../images/max_score/182000.png");
-}
-.max-score-icon.score195000 {
-  background-image: url("../images/max_score/195000.png");
-}
-.max-score-icon.score481000 {
-  background-image: url("../images/max_score/481000.png");
-}
-.max-score-icon.score663000 {
-  background-image: url("../images/max_score/663000.png");
 }
 
 .rarity-icon {
@@ -360,6 +368,41 @@
   text-align: center;
   position: inherit;
   z-index: 1;
+}
+
+.rating-icon.normalized {
+  display: grid;
+  place-items: center;
+}
+.rating-icon.normalized .battle-rating {
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+}
+.rating-icon.normalized .battle-rating img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  margin: 0;
+}
+
+img.max-score-icon {
+  object-fit: contain;
+  max-width: 100%;
+}
+
+.max-score-icon + .full-fallback {
+  display: none;
+}
+
+.full-fallback {
+  color: #ffdf79;
+  font-style: italic;
+}
+
+.full-fallback::after {
+  content: " 满分";
+  font-size: 0.6em;
 }
 
 /*# sourceMappingURL=index.css.map */
