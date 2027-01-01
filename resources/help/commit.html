@@ -1,27 +1,75 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/commit.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}commit.css">
 {{/block}}
 
 {{block 'main'}}
-<div class="card">
-  <% include(sys.specialTitle, {en: 'COMMIT' , cn: '更新日志' }) %>
-
-    <div class="list">
-      {{each commitData commit i}}
-      <div class="item {{commit.current ? 'current' : ''}} {{!commit.local ? 'newc' : ''}}">
-        <div class="version">
-          <div class="id no-zzz-font">{{commit.commit}}</div>
-          <div class="time">{{commit.date}}</div>
-        </div>
-        <div class="content no-zzz-font">
-          {{@commit.msg}}
-        </div>
+<header class="hero">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>{{check ? 'UPDATE CHECK' : 'COMMIT LOG'}}</span>
+  </div>
+  <h1>{{if check}}检查<span>更新</span>{{else}}更新<span>日志</span>{{/if}}</h1>
+  <div class="subtitle">
+    {{if current}}当前提交 <code>{{current}}</code>{{/if}}
+    {{if check}}对比 origin/main{{else}}最近 {{count}} 条记录{{/if}}
+  </div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  {{if cached}}
+  <div class="warning">远端刷新失败，以下为本地缓存，暂时无法确认最新状态。</div>
+  {{/if}}
+  {{if count}}
+  <div class="guide">
+    <h2>{{if check}}远端差异 <b>{{count}}</b> 条{{else}}提交记录{{/if}}</h2>
+    <div>第 <b>{{page}}</b> / {{pages}} 页</div>
+  </div>
+  {{each days day}}
+  <section>
+    <h3>{{day.date}}</h3>
+    {{each day.items item}}
+    <article class="{{item.current ? 'current' : ''}}">
+      <div class="stamp">
+        <code>{{item.commit}}</code>
+        <time>{{item.time}}</time>
       </div>
-      {{/each}}
-    </div>
-
-
-</div>
+      <div class="entry">
+        <div class="meta">
+          <span class="author">
+            <span class="avatar">
+              {{item.initial}}
+              {{if item.avatar}}<img src="{{item.avatar}}" alt="" onerror="this.remove()">{{/if}}
+            </span>
+            {{item.author}}
+          </span>
+          <b class="type {{item.tone}}">{{item.label}}</b>
+          {{if item.scope}}<span class="scope">{{item.scope}}</span>{{/if}}
+          {{if item.source}}<span>源提交 {{item.source}}</span>{{/if}}
+          {{if item.current}}<b class="flag">当前</b>{{else if !check && !item.local}}<b class="flag remote">远端</b>{{/if}}
+        </div>
+        <div class="subject">{{@item.msg}}</div>
+      </div>
+    </article>
+    {{/each}}
+  </section>
+  {{/each}}
+  {{else}}
+  <div class="empty">
+    {{if cached || !check}}
+    <h2>暂无{{if check}}远端差异{{else}}提交记录{{/if}}</h2>
+    {{else}}
+    <i></i><h2>已是最新</h2>
+    <div>本地已包含远端的近期提交</div>
+    {{/if}}
+  </div>
+  {{/if}}
+  <footer>
+    {{if previous}}<span>上一页 <b>{{previous}}</b></span>{{/if}}
+    {{if next}}<span>下一页 <b>{{next}}</b></span>{{/if}}
+    {{if check}}<span>提交记录 <b>%更新日志</b></span>{{else}}<span>检查更新 <b>%检查更新</b></span>{{/if}}
+    {{if !previous || !next}}<span>版本说明 <b>%版本</b></span>{{/if}}
+  </footer>
+</main>
 {{/block}}

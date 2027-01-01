@@ -1,107 +1,101 @@
-.char-info {
-  display: flex;
-  align-items: flex-start;
-  padding: 1em;
-  gap: 1em;
+@use '../common/style/agent-wiki' as wiki;
 
-  .avatar {
-    width: 5em;
-    aspect-ratio: 1;
-    flex-grow: 0;
-    flex-shrink: 0;
-    background-color: white;
-    border-radius: 50%;
-    overflow: hidden;
+.agent-hero { height: 255px; }
+.art::after { transform: skewX(-24deg); }
 
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  & + .portrait { display: none; }
+  img {
+    width: 124%;
+    height: 136%;
+    right: -9%;
+    bottom: -17%;
+    object-position: center bottom;
   }
+}
 
-  .info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5em;
-
-    .name {
-      display: flex;
-      align-items: flex-end;
-      gap: 0.5em;
-
-      .simple {
-        font-size: 1.5em;
-      }
+// 宽图保留完整轮廓，仅在接近标题处淡出。无法读取透明度时按常见素材的留白比例排版。
+.panorama {
+  --fade-start: 444px;
+  height: 215px;
+  .scene {
+    left: -100%;
+    &:not(.fits) {
+      mask-image: linear-gradient(to right, transparent var(--fade-start), black calc(var(--fade-start) + 70px));
     }
-
-    .description {
-      font-size: 0.8em;
+    img {
+      width: auto;
+      height: 132%;
+      bottom: -16%;
+      right: 0;
     }
   }
 }
 
-.cinema {
-  padding: 1em;
+.mindscapes {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px 0;
+}
 
-  .header {
-    margin-bottom: 1rem;
+.frame {
+  display: grid;
+  grid-template-columns: 114px 1fr;
+  overflow: hidden;
+  border-radius: 15px;
+  background: wiki.$surface;
+  box-shadow: wiki.$shadow;
+}
+
+.index {
+  text-align: center;
+  padding: 17px 0;
+  background:
+    linear-gradient(130deg, var(--panel-glow, #e3ff3824), transparent 80%),
+    wiki.$dots, #16181d;
+  border-right: 1px solid #ffffff10;
+  b {
+    display: block;
+    color: wiki.$accent;
+    font-size: 48px;
+    line-height: 1.1;
+    transform: skewX(-8deg);
+    text-shadow: 2px 3px #0b0b10;
   }
+}
 
-  .title {
-    color: white;
-    font-size: 2rem;
-    margin: 0;
-    font-weight: normal;
+.stops {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  transform: skewX(-14deg);
+  margin-top: 8px;
+  i {
+    width: 8px;
+    height: 11px;
+    background: #494b54;
+    &.on { background: wiki.$accent; }
   }
+}
 
-  .subtitle {
-    color: #6666ff;
-    font-size: 1.5rem;
-    margin: 0;
-  }
-
-  .content {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-  }
-
-  .section {
-    margin-bottom: 1rem;
-  }
-
-  .section-title {
-    font-size: 1.5rem;
-    font-weight: normal;
-    margin-bottom: 0.5rem;
-  }
-
-  .section-content {
-    font-size: 1.3rem;
-    line-height: 1.5;
-
-    strong {
-      font-weight: normal;
+.effect {
+  padding: 14px 23px 18px;
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-size: 27px;
+    line-height: 1.35;
+    margin-bottom: 6px;
+    &::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(90deg, #ffffff29, transparent);
     }
   }
-
-  .highlight {
-    color: #ffd700;
-  }
-
-  .skill-tag {
-    display: inline-block;
-    margin-right: 0.5rem;
-  }
-
-  .image-container {
-    text-align: center;
-    margin-top: 1rem;
-  }
-
-  .character-image {
-    max-width: 100%;
-    border-radius: 0.5rem;
-  }
+  .description { font-size: 21px; line-height: 1.58; }
 }

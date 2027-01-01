@@ -57,6 +57,7 @@ export async function refreshPanelFromEnka(uid: string | number) {
   }
   return {
     playerInfo: parsePlayerInfo(data.PlayerInfo.SocialDetail),
+    profileId: data.PlayerInfo.SocialDetail?.ProfileDetail?.ProfileId,
     panelList: Enka2Mys(panelList)
   }
 }

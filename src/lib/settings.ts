@@ -151,11 +151,20 @@ class Setting {
     return this.getYaml(app, 'defSet')
   }
 
+  private mergeConfig<T extends files>(app: T, base: Config.KeyValue[T], patch: Config.KeyValue[T]) {
+    const merged = { ...base, ...patch }
+    // 兼容只配置精度的旧文件，也允许锅巴单独保存精度或 JPEG 质量。
+    if (app === 'config' && 'render' in base && 'render' in merged) {
+      merged.render = { ...base.render, ...merged.render }
+    }
+    return merged
+  }
+
   /**
    * 获取对应模块用户配置（配置文件名）
    */
   getConfig<T extends files>(app: T): Config.KeyValue[T] {
-    return { ...this.getdefSet(app), ...this.getYaml(app, 'config') }
+    return this.mergeConfig(app, this.getdefSet(app), this.getYaml(app, 'config'))
   }
 
   /**
@@ -180,11 +189,7 @@ class Setting {
    * 设置对应模块用户配置
    */
   setConfig<T extends files>(app: T, obj: Config.KeyValue[T]) {
-    // 先获取默认配置
-    const defSet = this.getdefSet(app)
-    // 再获取用户配置
-    const config = this.getConfig(app)
-    return this.setYaml(app, 'config', { ...defSet, ...config, ...obj })
+    return this.setYaml(app, 'config', this.mergeConfig(app, this.getConfig(app), obj))
   }
 
   /**
@@ -249,6 +254,8 @@ class Setting {
     const file = this.getFilePath(app, type)
     try {
       fs.writeFileSync(file, YAML.stringify(Object), 'utf8')
+      // 写入后立即失效，避免连续设置时在文件监听回调之前读到旧值。
+      delete this[type][app]
       return true
     } catch (error) {
       logger.error(`[${app}] 写入失败 ${error}`)

@@ -3,15 +3,27 @@ import type { EventType, Mys } from '#interface'
 import NoteUser from '../../../genshin/model/mys/NoteUser.js'
 import { pluginName, resourcesPath } from './path.js'
 import { getCk, rulePrefix } from './common.js'
+import { optionalImage, playerAvatar } from './playerAvatar.js'
+import { battleRating, isFullScore } from './battleRating.js'
+import { pickEmoji } from './emoji.js'
 import request from '../utils/request.js'
 import settings from './settings.js'
 import MysZZZApi from './mysapi.js'
 import version from './version.js'
 import fetch from 'node-fetch'
 import path from 'path'
-import _ from 'lodash'
 
 export class ZZZPlugin extends plugin {
+
+  /** 宽版页面按 150% 渲染，沿用旧版页面的 200% 作为基准。 */
+  static readonly widePageScale = 1.5 / 2
+
+  static renderSettings() {
+    const render = settings.getConfig('config').render
+    const precision = Math.min(200, Math.max(50, render?.scale ?? 120))
+    const quality = render?.quality
+    return { precision, quality: Number.isInteger(quality) && quality >= 1 && quality <= 100 ? quality : 90 }
+  }
 
   User: NoteUser
 
@@ -22,24 +34,23 @@ export class ZZZPlugin extends plugin {
     return this.e.msg?.replace(new RegExp(rulePrefix), '').trim()
   }
 
-  /**
-   * 获取用户 UID（如果需要同时获取API，可以直接调用 getAPI）
-   */
+  // 只把目标身份交给账号查询。消息发送者、按钮权限和参榜资格始终使用原始事件。
+  get queryUserId() {
+    const { at, atBot, user_id } = this.e
+    return at && !atBot && settings.getConfig('config').query?.others !== false ? at : user_id
+  }
+
+  get queryEvent() {
+    const id = this.queryUserId
+    if (id === this.e.user_id && !this.e.at) return this.e
+    return Object.create(this.e, {
+      user_id: { value: id, writable: true, enumerable: true },
+      at: { value: undefined, writable: true }
+    }) as typeof this.e
+  }
+
   async getUID(): Promise<string> {
-    // 默认为当前用户
-    let user: any = this.e
-    // 获取配置
-    const query = settings.getConfig('config').query
-    const allow = _.get(query, 'others', true)
-    // 如果 at 存在且允许查看其他用户
-    if (this.e.at && allow) {
-      // 将当前用户的 user_id 设置为 at 对象的 user_id
-      this.e.user_id = this.e.at
-      // 将当前用户设置为 at 对象
-      user = this.e.at
-    }
-    // 获取用户信息（米游社），因此这里会导致查询一次米游社的信息
-    this.User = await NoteUser.create(user)
+    this.User = await NoteUser.create(this.e.at ? this.queryUserId : this.e)
     // 获取用户 UID
     const uid = this.User?.getUid('zzz')
     // 如果 UID 不存在，说明没有绑定 cookie
@@ -58,7 +69,7 @@ export class ZZZPlugin extends plugin {
    */
   async getLtuid(): Promise<string> {
     const uid = await this.getUID()
-    const ck = await getCk(this.e)
+    const ck = await getCk(this.queryEvent)
     if (!ck || Object.keys(ck).filter(k => ck[k].ck).length === 0) {
       await this.reply('尚未绑定cookie，请先绑定cookie，或者#扫码登录')
       throw new Error('CK为空')
@@ -77,7 +88,7 @@ export class ZZZPlugin extends plugin {
     // 直接调用获取 UID
     const uid = await this.getUID()
     // 获取用户的 cookie
-    const ck = await getCk(this.e)
+    const ck = await getCk(this.queryEvent)
     // 如果 cookie 不存在或者 cookie 为空，说明没有绑定 cookie
     if (!ck || Object.keys(ck).filter(k => ck[k].ck).length === 0) {
       await this.reply('尚未绑定cookie，请先绑定cookie，或者#扫码登录')
@@ -204,19 +215,8 @@ export class ZZZPlugin extends plugin {
       throw new Error('获取玩家信息失败')
     }
 
-    // 获取用户头像
-    let avatar = ''
-    if (this.e.group?.pickMember) {
-      // 适配getUID修改了e.user_id为e.at的情况
-      avatar = await this.e.group.pickMember(this.e.user_id).getAvatarUrl()
-    } else if (this.e.member?.getAvatarUrl) {
-      avatar = await this.e.member.getAvatarUrl()
-    } else if (this.e.friend?.getAvatarUrl) {
-      avatar = await this.e.friend.getAvatarUrl()
-    } else {
-      // @ts-ignore
-      avatar = this.e?.bot?.avatar
-    }
+    // 头像接口不可用时仍保留玩家信息，避免阻断面板更新及本群排名登记。
+    const avatar = await optionalImage(playerAvatar(this.e, this.queryUserId)) || ''
     // 写入数据
     this.e.playerCard = {
       avatar,
@@ -242,8 +242,10 @@ export class ZZZPlugin extends plugin {
        * @description 最终缩放比例为：该值 * (用户配置渲染精度 / 100 * 2)
        */
       scale?: number
-      /** 渲染质量，取值范围为1-100，默认90 */
-      quality?: number
+      /** 指定页眉表情的候选文件名，默认从公共图库中选取。 */
+      emojiPool?: readonly string[]
+      /** 纯本地页面可在 load 后截图，远程头像仍需等待加载或回退。 */
+      waitUntil?: 'load' | 'networkidle0' | 'networkidle2'
       retType?: 'default' | 'base64' | 'msgId'
       recallMsg?: number
       beforeRender?: (options: { data: any }) => any
@@ -255,13 +257,8 @@ export class ZZZPlugin extends plugin {
       logger.error('未找到e.runtime，请升级至最新版Yunzai')
     }
 
-    // 获取渲染精度配置
-    const renderCfg = _.get(settings.getConfig('config'), 'render', {})
-    const scaleCfg = _.get(renderCfg, 'scale', 100)
-    // 计算配置缩放比例
-    const scaleCfgValue = Math.min(2, Math.max(0.5, scaleCfg / 100)) * 2
-    // 将函数参数中的缩放比例与配置缩放比例相乘
-    const scale = (cfg?.scale || 1) * scaleCfgValue
+    const { precision, quality } = ZZZPlugin.renderSettings()
+    const scale = (cfg?.scale || 1) * 2 * precision / 100
     // 将缩放比例转换为style属性
     const pct = `style='transform:scale(${scale})'`
     // 获取布局路径
@@ -272,6 +269,7 @@ export class ZZZPlugin extends plugin {
       // 合并传入的配置
       ...cfg,
       beforeRender({ data }: { data: any }) {
+        if (cfg.waitUntil) data.pageGotoParams = { ...data.pageGotoParams, waitUntil: cfg.waitUntil }
         // 资源路径
         const resPath = data.pluResPath
         // 布局路径
@@ -280,6 +278,7 @@ export class ZZZPlugin extends plugin {
         // 可能有多级（e.g., rank/abyss/index.html），取目录
         const renderPathDir = renderPath.substring(0, renderPath.lastIndexOf('/') + 1)
         const renderPathFull = data.pluResPath + renderPathDir
+        let emoji: string | undefined
         // 合并数据
         return {
           // 玩家信息
@@ -296,12 +295,18 @@ export class ZZZPlugin extends plugin {
           defaultLayout: path.join(layoutPathFull, 'index.html'),
           // 系统配置
           sys: {
+            // 仅用到表情的模板取图，同一张图内多次读取保持一致。
+            get emoji() {
+              return emoji ??= pickEmoji(renderPath, cfg.emojiPool)
+            },
             // 缩放比例
             scale: pct,
             // 资源路径
             resourcesPath: resPath,
             // 当前渲染的路径
             currentPath: renderPathFull,
+            // 云崽按字符串编译模板，include 需要模板所在目录的本地绝对路径。
+            templatePath: path.resolve(resourcesPath, renderPathDir),
             /**
              * 下面两个模块的作用在于，你可以在你的布局文件中使用这两个模块，就可以显示用户信息和特殊标题，使用方法如下：
              * 1. 展示玩家信息：首先你要在查询的时候调用`this.getPlayerInfo()`，这样，玩家数据就会保存在`e.playerCard`中，然后你就可以在布局文件中使用`{{include sys.playerInfo}}`来展示玩家信息。
@@ -309,6 +314,10 @@ export class ZZZPlugin extends plugin {
              */
             // 玩家信息模块
             playerInfo: path.join(layoutPathFull, 'playerinfo.html'),
+            playerAvatar: path.join(layoutPathFull, 'avatar.html'),
+            rating: battleRating, isFullScore,
+            battleRating: path.join(layoutPathFull, 'rating.html'),
+            fullScore: path.join(layoutPathFull, 'full-score.html'),
             // 特殊标题模块
             specialTitle: path.join(layoutPathFull, 'specialtitle.html'),
             // 版权信息
@@ -316,7 +325,7 @@ export class ZZZPlugin extends plugin {
             // 版权信息（简化版）
             createdby: `Created By <div class="highlight"><span>${pluginName}</span><div class="version">${version.version}</div></div> & Powered By <div class="highlight">ZZZure</div>`,
           },
-          quality: cfg.quality || 90,
+          quality,
         }
       },
     })

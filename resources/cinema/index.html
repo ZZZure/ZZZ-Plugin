@@ -1,43 +1,81 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+<% include(sys.templatePath + '/../panel/_theme.html', { theme: agent.theme }) %>
 {{/block}}
 
 {{block 'main'}}
-<div class="char-info">
-  <div class="avatar">
-    <img src="{{charData.square_icon}}" alt="Avatar">
-  </div>
-  <div class="info">
-    <div class="name">
-      <div class="simple">{{charData.PartnerInfo.Name || charData.Name}}</div>
-      <div class="full">{{charData.PartnerInfo.FullName}}</div>
-    </div>
-    <div class="description no-zzz-font">
-      <div class="f">{{@charData.PartnerInfo.ImpressionF}}</div>
-      <div class="m">{{@charData.PartnerInfo.ImpressionM}}</div>
-    </div>
-  </div>
-</div>
-<div class="cinema">
-  <div class="header">
-    <h1 class="title">意象影画</h1>
-    <h2 class="subtitle">CINEMA</h2>
-  </div>
-
-  <div class="content">
-    {{each charData.Talent talent}}
-    <div class="section">
-      <h3 class="section-title">{{talent.Level}}. {{talent.Name}}</h3>
-      <div class="section-content no-zzz-font">
-        {{@talent.description}}
+<% include(sys.templatePath + '/../common/layout/agent-header.html', { sys, agent, cinema: true }) %>
+<main class="mindscapes">
+  {{each talents talent}}
+  <article class="frame">
+    <div class="index">
+      <b>{{('0' + talent.level).slice(-2)}}</b>
+      <div class="stops">
+        {{each talents step}}<i class="{{if step.level <= talent.level}}on{{/if}}"></i>{{/each}}
       </div>
     </div>
-    {{/each}}
-  </div>
-  <div class="image-container">
-    <img src="{{charData.cinema_image}}" alt="角色插图" class="character-image">
-  </div>
-  <div style="text-align: center; font-size: 1em; color: #666; margin: 2em 0;">数据来源于Nanoka</div>
-  {{/block}}
+    <div class="effect">
+      <h2>{{talent.name}}</h2>
+      <div class="description">{{@talent.description}}</div>
+    </div>
+  </article>
+  {{/each}}
+</main>
+<% include(sys.templatePath + '/../common/layout/agent-footer.html', { agent }) %>
+{{if agent.artwork}}
+<script>
+  window.addEventListener('load', () => {
+    const image = document.querySelector('.scene img')
+    if (!image || image.naturalWidth / image.naturalHeight <= image.width / image.height) return
+
+    const header = document.querySelector('.agent-hero')
+    const maxHeight = header.clientHeight
+    header.classList.add('panorama')
+
+    // 缩略图只用来测量内容边界，展示时仍使用原始 WebP。
+    const canvas = document.createElement('canvas')
+    const w = canvas.width = 640
+    const h = canvas.height = Math.round(w * image.naturalHeight / image.naturalWidth)
+    const ctx = canvas.getContext('2d')
+    let pixels
+    try {
+      ctx.drawImage(image, 0, 0, w, h)
+      pixels = ctx.getImageData(0, 0, w, h).data
+    } catch {
+      return
+    }
+    let left = w, right = 0, top = h, bottom = 0
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (pixels[(y * w + x) * 4 + 3] < 24) continue
+        left = Math.min(left, x)
+        right = Math.max(right, x + 1)
+        top = Math.min(top, y)
+        bottom = Math.max(bottom, y + 1)
+      }
+    }
+    if (right <= left || bottom <= top) return
+
+    // 保留标题和评级的空间。按可见内容等比缩放，让上下切口刚好落在边界外。
+    const rank = header.querySelector('.rank-icon')
+    const start = Math.max(444, rank.offsetLeft + rank.offsetWidth + 24)
+    const available = header.clientWidth - start - 8
+    const ratio = (right - left) / (bottom - top)
+    const height = Math.max(204, Math.min(maxHeight, Math.floor(available / ratio) - 4))
+    // 上下各留 2px 余量，避免缩略图取整后露出一线透明边。
+    const scale = (height + 4) / (bottom - top)
+    const width = (right - left) * scale
+    const gap = right === w ? -1 : Math.max(6, header.clientWidth / 4 - width / 2)
+    header.style.height = (height + header.offsetHeight - header.clientHeight) + 'px'
+    header.style.setProperty('--fade-start', start + 'px')
+    image.style.height = h * scale + 'px'
+    image.style.top = (-top * scale - 2) + 'px'
+    image.style.right = (gap - (w - right) * scale) + 'px'
+    // 左侧已有完整轮廓且放得下时，保留原图的描边。
+    if (left > 0 && header.clientWidth - gap - width >= start) image.parentElement.classList.add('fits')
+  })
+</script>
+{{/if}}
+{{/block}}

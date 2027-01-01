@@ -1,0 +1,10 @@
+<div class="result">
+  {{if stat.rating}}<% include(sys.battleRating, { sys, rating: stat.rating }) %>{{/if}}
+  {{if stat.value !== undefined}}
+    {{if stat.full}}<% include(sys.fullScore, {sys, score: stat.value, fallback: true}) %>
+    {{else}}<b class="number">{{stat.value}}</b>{{/if}}
+  {{/if}}
+  {{if stat.rank}}
+  <span class="percent" style="background-image:url('{{@sys.resourcesPath}}common/images/rank_bg/{{stat.rank.image}}.png')">{{stat.rank.text}}</span>
+  {{/if}}
+</div>

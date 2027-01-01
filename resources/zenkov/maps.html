@@ -1,0 +1,28 @@
+<div class="guide">
+  <h2>高危模式</h2>
+  <div>本赛季最高排名　<b>{{zenkov.formatted_max_rank || '—'}}</b></div>
+</div>
+<section class="sheet maps">
+  <div class="map head"><span>地图</span><span>撤离率</span><span>最高带出</span><span>最高排名</span></div>
+  {{each zenkov.map_list map}}
+  <div class="map">
+    <h3>{{map.map_name}}</h3>
+    {{if map.hell_unlock}}
+    <div class="rate">
+      <div class="meter"><i style="--value: {{map.leave_percent_display}}"></i></div>
+      <b>{{map.leave_percent_display || '—'}}</b>
+    </div>
+    <b class="price">{{map.max_price ?? '—'}}</b>
+    <div class="position">
+      {{if map.max_rank && map.is_show_percent}}
+      <i class="rank-icon bg{{map.rank_bg}}"></i>
+      {{/if}}
+      <b>{{map.formatted_max_rank || '—'}}</b>
+    </div>
+    {{else}}
+    <div class="locked">未解锁</div>
+    {{/if}}
+  </div>
+  {{/each}}
+  {{if !zenkov.map_list?.length}}<div class="empty">暂无地图记录</div>{{/if}}
+</section>

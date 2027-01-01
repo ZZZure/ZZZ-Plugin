@@ -1,0 +1,4 @@
+{{if avatar || gameAvatar}}
+<img class="face" data-avatar="{{avatar || gameAvatar}}" alt=""
+     {{if avatar && gameAvatar && avatar !== gameAvatar}}data-game="{{gameAvatar}}"{{/if}}>
+{{/if}}

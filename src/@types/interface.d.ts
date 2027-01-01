@@ -28,13 +28,16 @@ export namespace Config {
 
   export interface config {
     render: {
-      /** 渲染精度 */
+      /** 渲染精度，50～200 */
       scale: number
+      /** JPEG 质量，1～100 */
+      quality: number
     }
     /** 提示类消息自动撤回时间（秒），取值0~120，0为不撤回 */
     recallMsg: number
     query: {
       /** 允许查询他人信息 */
+      others: boolean
     }
     update: {
       /** 自动查询更新 */
@@ -64,6 +67,8 @@ export namespace Config {
   }
 
   export interface gacha {
+    /** 官方历史同步成功后是否继续补充逐抽明细 */
+    sync_details: boolean
     /** 刷新抽卡记录的时间间隔（单位：秒） */
     interval: number
     /** 是否允许群组使用刷新抽卡功能 */
@@ -84,6 +89,7 @@ export namespace Config {
     interval: number
     /** 查询每个角色的间隔时间（单位：毫秒） */
     roleInterval: number
+    historyLimit?: number
     /** 是否开启 QQBot 面板操作按钮（默认关闭） */
     buttons: boolean
   }
@@ -147,10 +153,14 @@ export namespace Config {
   }
 
   export interface rank {
-    /** 是否允许群组使用群内排名功能 */
+    /** 群排名总开关，优先于活动榜黑白名单和各群角色榜设置 */
+    enable: boolean
+    /** 活动榜默认开关 */
     allow_group: boolean
-    /** 排名显示最大数量 */
+    /** 活动排名显示上限 */
     max_display: number
+    /** 角色排名每页条数，所有群共用 */
+    panel_page_size: number
     /** 白名单群组 */
     white_list: number[]
     /** 黑名单群组 */
@@ -170,6 +180,7 @@ export namespace ZZZ {
 
   /** 插件data数据 */
   export interface DBMap {
+    gachaHistory: import('../lib/gacha/history.js').GachaHistory
     gacha: {
       音擎频段: Mys.Gacha['list']
       音擎回响: Mys.Gacha['list']
@@ -179,6 +190,7 @@ export namespace ZZZ {
       邦布频段: Mys.Gacha['list']
     }
     panel: Mys.Avatar[]
+    panelHistory: import('../lib/panelHistory.js').PanelHistory
     monthly: Mys.Monthly[]
     abyss: {
       player: ZZZ.playerCard
@@ -187,6 +199,11 @@ export namespace ZZZ {
     deadly: {
       player: ZZZ.playerCard
       result: Mys.Deadly
+    }
+    curtain: {
+      player: ZZZ.playerCard
+      result: Mys.VoidFrontBattlePeriodDetail
+      updateTime: number
     }
     voidFrontBattle: {
       player: ZZZ.playerCard
@@ -635,8 +652,9 @@ export namespace Mys {
     }[]
     role_vertical_painting_url: string
     equip_plan_info: EquipPlanInfo | null
+    skill_awaken?: { awaken_level: number }
     us_full_name: string
-    vertical_painting_color: string
+    vertical_painting_color?: string | null
     sub_element_type: number
     skin_list: {
       skin_id: number
@@ -789,6 +807,7 @@ export namespace Mys {
         selected: boolean
       }[]
     }
+    climbing_tower_s4?: ClimbingTower['climbing_tower_s3']
   }
 
   /** 首页数据 */
@@ -812,6 +831,7 @@ export namespace Mys {
       memory_battlefield: {
         rank_percent: number
         total_score: number
+        total_max_score?: number
         total_star: number
         zone_id: number
       }
@@ -843,6 +863,7 @@ export namespace Mys {
         has_ending_record: boolean
         ending_record_name: string
         total_score: number
+        max_score?: number
         rank_percent: number
       }
       challenge_full_s_times: number
@@ -975,6 +996,8 @@ export namespace Mys {
       num: number
       total: number
       refresh_time: number
+      unlock?: boolean
+      hide?: boolean
     }
     survey_points: null
     abyss_refresh: number
@@ -983,6 +1006,7 @@ export namespace Mys {
       refresh_time: number
       cur_point: number
       max_point: number
+      unlock?: boolean
     }
     member_card: {
       is_open: boolean
@@ -999,6 +1023,11 @@ export namespace Mys {
       weekly_currency_max: string
       currency_next_refresh_ts: string
       current_currency: string
+      auto_work?: {
+        is_auto_work_running: boolean
+        auto_work_ended: boolean
+        left_ts: number
+      }
     }
   }
 
@@ -1023,6 +1052,7 @@ export namespace Mys {
     size: string
     list: {
       uid: string
+      region_time_zone?: number
       gacha_id: string
       gacha_type: string
       item_id: string
@@ -1095,6 +1125,7 @@ export namespace Mys {
       fitfh_layer_detail?: {
         layer_challenge_info_list: {
           layer_id: number
+          challenge_time?: Time | number
           rating: string
           buffer: {
             title: string
@@ -1142,7 +1173,8 @@ export namespace Mys {
     rating: string
     layer_challenge_info_list: {
       layer_id: number
-      battle_time: number
+      challenge_time?: Time
+      battle_time?: number
       avatar_list: AvatarlistItem[]
       buddy: {
         id: number
@@ -1150,7 +1182,7 @@ export namespace Mys {
         level: number
         bangboo_rectangle_url: string
       }
-    }
+    }[]
   }
 
   /** 危局强袭战数据 */
@@ -1255,6 +1287,8 @@ export namespace Mys {
       max_score: number
       left_ts: number
       ending_record_id: number
+      start_time?: Time | null
+      end_time?: Time | null
     }
     has_detail_record: boolean
   }
@@ -1497,6 +1531,8 @@ export namespace MapJSON {
     EquipBaseValue: EquipBaseValue
     EquipMainStats: EquipMainStats
     EquipScore: EquipScore
+    PoolHistory: import('../lib/poolHistory.js').Banner[]
+    PanelColors: Record<string, Record<string, string>>
     PartnerId2Data: PartnerId2Data
     Property2Name: Property2Name
     SuitData: SuitData

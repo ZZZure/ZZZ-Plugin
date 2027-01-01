@@ -588,7 +588,6 @@ export function parseInfo(enkaAvatar: Enka.Avatar) {
   info.group_icon_path = ''
   info.hollow_icon_path = ''
   info.role_vertical_painting_url = ''
-  info.vertical_painting_color = ''
   info.role_square_url = ''
   info.skin_id = enkaAvatar.SkinId
   return info

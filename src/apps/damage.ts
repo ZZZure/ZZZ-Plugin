@@ -4,6 +4,9 @@ import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
 
+// 「版本面板与伤害」等分类名应交给版本查询。
+const damageCommand = new RegExp(`${rulePrefix}(?!(?:插件)?版本)(.+)伤害(\\d*)$`)
+
 export class Damage extends ZZZPlugin {
   constructor() {
     super({
@@ -13,7 +16,7 @@ export class Damage extends ZZZPlugin {
       priority: settings.getConfig('priority')?.panel ?? 70,
       rule: [
         {
-          reg: `${rulePrefix}(.+)伤害\\d*$`,
+          reg: damageCommand.source,
           fnc: 'charDamagePanel'
         }
       ]
@@ -25,8 +28,7 @@ export class Damage extends ZZZPlugin {
     if (!uid) {
       return this.reply('UID为空')
     }
-    const reg = new RegExp(`${rulePrefix}(.+)伤害(\\d*)$`)
-    const match = this.e.msg.match(reg)
+    const match = this.e.msg.match(damageCommand)
     if (!match) return false
     const name = match[4]
     const data = getPanelOrigin(uid, name)

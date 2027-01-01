@@ -1,0 +1,46 @@
+@forward '../common/style/report';
+@use '../common/style/report' as *;
+
+@include theme(#ffbf62);
+.map {
+  display: grid;
+  grid-template-columns: 236px 1fr 180px 178px;
+  align-items: center;
+  padding: 0 24px;
+  min-height: 66px;
+  font-size: 27px;
+  text-align: right;
+  > :first-child { text-align: left; }
+  h3 { font-size: 25px; }
+  &:nth-child(odd) { background: #272a31; }
+  &.head {
+    color: $muted;
+    font-size: 20px;
+    font-weight: 700;
+    background: #30333b;
+    min-height: 48px;
+    span:nth-child(2) { text-align: left; }
+  }
+  .rate {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: $mint;
+    --accent: #{$mint};
+    b { min-width: 108px; }
+    .meter { flex: 1; }
+    .meter i { width: clamp(0%, var(--value, 0%), 100%); }
+  }
+  .locked { grid-column: 2 / -1; color: #a2a6af; font-size: 21px; }
+  .position {
+    position: relative;
+    height: 43px;
+    display: grid;
+    align-items: center;
+    justify-items: end;
+    color: var(--accent);
+    i { position: absolute; width: 148px; height: 100%; background-position: right center; }
+    i + b { position: relative; width: 132px; text-align: center; color: $ink; font-size: 23px; padding-right: 20px; }
+  }
+}
+.fund { width: 35px; vertical-align: -6px; margin-right: 6px; }

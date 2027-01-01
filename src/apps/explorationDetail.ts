@@ -37,6 +37,6 @@ export class ExplorationDetail extends ZZZPlugin {
     const finalData = {
       explorationDetail,
     }
-    await this.render("explorationDetail/index.html", finalData, this)
+    await this.render("explorationDetail/index.html", finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
   }
 }

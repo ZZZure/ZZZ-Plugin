@@ -36,13 +36,27 @@ export function supportGuoba() {
           field: 'config.render.scale',
           label: '渲染精度',
           bottomHelpMessage:
-            '设置插件的渲染精度，可选值50~200，建议100。设置高精度会提高图片的精细度，但因图片较大可能会影响渲染与发送速度，官方QQBot建议不要超过85，否则可能会因为文件过大发送失败',
+            '渲染精度范围 50～200，默认 120。精度越高，图片尺寸越大，渲染和发送耗时也会增加。官方 QQBot 建议不超过 85，以免文件过大发送失败。',
           component: 'InputNumber',
           required: true,
           componentProps: {
             min: 50,
             max: 200,
             placeholder: '请输入数字',
+          },
+        },
+        {
+          field: 'config.render.quality',
+          label: 'JPEG 质量',
+          bottomHelpMessage: '全局 JPEG 截图质量，取值 1～100，默认 90。数值越高，压缩损失越小，文件通常越大，图片尺寸保持不变。',
+          component: 'InputNumber',
+          required: true,
+          componentProps: {
+            min: 1,
+            max: 100,
+            step: 1,
+            precision: 0,
+            placeholder: '默认 90',
           },
         },
         {
@@ -122,7 +136,7 @@ export function supportGuoba() {
           field: 'gacha.interval',
           label: '冷却时间',
           bottomHelpMessage:
-            '设置刷新抽卡记录的冷却时间，单位为秒，取值范围为0～1000',
+            '同一 UID 更新抽卡记录和链接导入共用冷却，成功后计时，范围为 0～1000 秒，0 不限制',
           component: 'InputNumber',
           required: true,
           componentProps: {
@@ -131,6 +145,12 @@ export function supportGuoba() {
             placeholder: '请输入数字',
             addonAfter: "s",
           },
+        },
+        {
+          field: 'gacha.sync_details',
+          label: '补充抽卡明细',
+          bottomHelpMessage: '国服同步官方历史后继续更新逐抽记录，用于统计 A/B 数量。关闭后仍可通过链接导入，国际服和历史接口失败时仍使用原接口。',
+          component: 'Switch',
         },
         {
           field: 'gacha.allow_group',
@@ -209,11 +229,43 @@ export function supportGuoba() {
           },
         },
         {
+          field: 'panel.historyLimit',
+          label: '历史面板保留数量',
+          bottomHelpMessage: '每个角色默认保留 10 份，锁定的记录另计，调低后在下次更新时生效',
+          component: 'InputNumber',
+          componentProps: { min: 1, max: 30, precision: 0 }
+        },
+        {
           field: 'panel.buttons',
           label: 'QQBot 面板按钮',
           bottomHelpMessage:
             '是否在 QQBot（TRSS + QQBot-Plugin）环境下为角色面板、面板列表和更新结果附加操作按钮；默认关闭，仅对 QQ 群/C2C 本人查询生效',
           component: 'Switch',
+        },
+        {
+          component: 'SOFT_GROUP_BEGIN',
+          label: '群排名设置',
+        },
+        {
+          field: 'rank.enable',
+          label: '群排名总开关',
+          bottomHelpMessage: '默认开启。关闭后所有群的角色榜和活动榜均停用，白名单群也不例外。重新开启后沿用原有群设置。',
+          component: 'Switch',
+        },
+        {
+          field: 'rank.panel_page_size',
+          label: '角色排名每页条数',
+          bottomHelpMessage: '所有群共用，每页显示 1～30 个账号，默认 15 个。活动排名沿用原有设置。',
+          component: 'InputNumber',
+          required: true,
+          componentProps: {
+            min: 1,
+            max: 30,
+            step: 1,
+            precision: 0,
+            placeholder: '请输入 1～30 的整数',
+            addonAfter: '条',
+          },
         },
         {
           component: 'SOFT_GROUP_BEGIN',
@@ -507,11 +559,10 @@ export function supportGuoba() {
       },
       // 设置配置的方法（前端点确定后调用的方法）
       setConfigData(data, { Result }) {
-        let config = {}
+        const config = {}
         for (let [keyPath, value] of Object.entries(data)) {
           lodash.set(config, keyPath, value)
         }
-        config = lodash.merge({}, settings.merge, config)
         settings.analysis(config)
         return Result.ok({}, '保存成功~')
       },

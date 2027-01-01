@@ -1,0 +1,71 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}index.css">{{/block}}
+{{block 'main'}}
+<main class="arena {{report.mode}}">
+  <% include(sys.templatePath + '/_banner.html', {sys, previous, title, en, report, cover, player, avatar, gameAvatar}) %>
+  <div class="battles">
+    {{each report.stages stage i}}
+    {{if stage.group}}<h2 class="{{stage.hard ? 'hard' : ''}}">{{stage.group}}<i></i></h2>{{/if}}
+    <section class="fight {{stage.hard ? 'hard' : ''}} {{stage.teams.length > 1 ? 'duo' : ''}}"
+      {{if stage.art}}style="--boss-image: url('{{stage.art}}')"{{/if}}>
+      {{if report.mode === 'holo' && stage.art}}<div class="boss-backdrop"></div>{{/if}}
+      <div class="match">
+        {{if stage.art}}
+        <div class="target">
+          <div class="boss-figure"></div>
+          {{if stage.emblem}}<img class="emblem" src="{{@stage.emblem}}">{{/if}}
+        </div>
+        {{/if}}
+        <div class="fight-body">
+          <div class="stage-info">
+            <div class="heading">
+              <h3>
+                {{if report.mode !== 'void' && (report.mode !== 'abyss' || stage.art)}}<em>{{stage.position || (i + 1 < 10 ? '0' : '') + (i + 1)}}</em>{{/if}}
+                <span style="--letters: {{stage.title.length || 1}}">{{stage.title}}</span>
+              </h3>
+              <% include(sys.templatePath + '/_stat.html', {sys, stat: stage}) %>
+            </div>
+            {{set lead = stage.teams[0]}}
+            <div class="meta">
+              {{if stage.maxStars}}
+              <div class="stars"><% for (let n = 1; n <= stage.maxStars; n++) { %><i class="{{n <= stage.stars ? 'lit' : ''}}"></i><% } %></div>
+              {{/if}}
+              {{if stage.clean}}<b class="flawless">无伤通关</b>{{/if}}
+              {{if stage.meta}}<strong>{{stage.meta}}</strong>{{/if}}
+              {{if lead && lead.buff}}<span>{{if lead.icon}}<img src="{{@lead.icon}}">{{/if}}{{lead.buff}}</span>{{/if}}
+              {{if stage.time}}<time>{{stage.time}}</time>{{/if}}
+            </div>
+          </div>
+          <div class="teams">
+            {{each stage.teams team}}<% include(sys.templatePath + '/_team.html', {sys, team, compact: false}) %>{{/each}}
+          </div>
+        </div>
+      </div>
+      {{if stage.support && stage.support.length}}
+        <div class="support {{stage.support.length === 3 ? 'triple' : ''}}">
+          {{each stage.support team}}<% include(sys.templatePath + '/_team.html', {sys, team, compact: true}) %>{{/each}}
+        </div>
+      {{/if}}
+      {{if stage.bonds && stage.bonds.length}}
+      <div class="bonds">
+        <b>羁绊</b>
+        {{each stage.bonds bond}}
+        <div class="bond rarity-{{bond.rarity}}">
+          {{if bond.icon}}<img src="{{@bond.icon}}">{{/if}}
+          {{if bond.count != null}}<span>{{bond.count}}</span>{{/if}}
+        </div>
+        {{/each}}
+      </div>
+      {{/if}}
+    </section>
+    {{/each}}
+    {{if !report.stages.length}}<div class="empty">暂无分关战绩</div>{{/if}}
+  </div>
+  <footer>
+    {{if userRankAllowed != null}}
+      <div class="switch"><b>{{command}}排名：{{userRankAllowed ? '已开启' : '已关闭'}}</b> %{{userRankAllowed ? '隐藏' : '显示'}}{{command}}排名 <i></i> %{{command}}排名</div>
+    {{/if}}
+    {{if report.notice}}<p>{{report.notice}}</p>{{/if}}
+  </footer>
+</main>
+{{/block}}

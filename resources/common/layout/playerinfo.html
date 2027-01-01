@@ -1,7 +1,11 @@
 <link rel="stylesheet" type="text/css" href="{{@sys.resourcesPath}}/common/layout/playerinfo.css" />
 <div class="user-info">
   <div class="avatar">
-    <img src="{{avatar}}" alt="Avatar">
+    {{if gameAvatar}}
+    {{include sys.playerAvatar}}
+    {{else if avatar}}
+    <img src="{{avatar}}" alt="">
+    {{/if}}
   </div>
   <div class="info-bar">
     <div class="info">

@@ -4,7 +4,9 @@ import crypto from 'crypto'
 import path from 'path'
 import fs from 'fs'
 
-const pluginName = path.basename(path.dirname(fileURLToPath(import.meta.url)))
+const pluginDir = path.dirname(fileURLToPath(import.meta.url))
+const pluginName = path.basename(pluginDir)
+const inHost = path.basename(path.dirname(pluginDir)) === 'plugins' && fs.existsSync('../../lib/plugins')
 
 const toBuild = ['apps', 'lib', 'model', 'utils']
 
@@ -16,20 +18,11 @@ const assetDirs = [
 async function init() {
   const args = process.argv.slice(2)
   const onlySrc = args.includes('--only-src')
-  const tsconfig = onlySrc ? 'tsconfig.src.json' : 'tsconfig.json'
-  if (!onlySrc) {
-    console.log('编译 SCSS 资源……')
-    try {
-      execSync('npx sass resources:resources --update --no-error-css', { stdio: 'inherit' })
-    } catch (err) {
-      console.warn('编译 SCSS 资源异常：', err.message)
-    }
-  }
+  // 在云崽内编译时依赖会跨出 src，独立检出时直接输出到 dist。
+  // 完整构建已由 package.json 先编译 SCSS。
+  const tsconfig = inHost ? 'tsconfig.json' : 'tsconfig.src.json'
   console.log('开始编译……')
-  try {
-    execSync(`tsc -p ${tsconfig}`)
-    // eslint-disable-next-line no-empty
-  } catch { }
+  execSync(`tsc -p ${tsconfig} --noEmitOnError`, { stdio: 'inherit' })
   const files = []
   const md5 = (filePath) => crypto.createHash('md5').update(fs.readFileSync(filePath)).digest('hex')
   function copyAssets() {
@@ -67,7 +60,7 @@ async function init() {
       }
     })
   }
-  if (!onlySrc) {
+  if (inHost) {
     console.log('编译完成，开始更新编译文件……')
     toBuild.forEach((item) => {
       const oriDirPath = `dist/plugins/${pluginName}/src/${item}`

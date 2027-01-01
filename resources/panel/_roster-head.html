@@ -1,0 +1,26 @@
+<header class="roster-head">
+  <div class="brand">
+    <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+    ZZZ-PLUGIN <span>{{caption}}</span>
+  </div>
+  <h1>{{title}}<span>{{accent}}</span></h1>
+  <div class="owner">
+    <div class="user-avatar">
+      {{(player.nickname || '绳匠').slice(0, 1)}}
+      {{include sys.playerAvatar}}
+    </div>
+    <div class="identity">
+      <div class="account">
+        <b>{{player.nickname || '绳匠'}}</b>
+        <span>Lv.{{player.level}}</span>
+        {{if player.region_name}}<small>{{player.region_name}}</small>{{/if}}
+      </div>
+      <div class="uid">UID {{player.game_uid}}</div>
+    </div>
+  </div>
+  <div class="roster-total">
+    <strong>{{total}}</strong>
+    <span>{{label}}</span>
+  </div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" alt="" onerror="this.remove()">{{/if}}
+</header>

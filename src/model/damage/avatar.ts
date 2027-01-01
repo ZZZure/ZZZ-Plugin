@@ -99,7 +99,8 @@ async function init() {
   }
 }
 
-function watchFile(path: string, fnc: () => void) {
+export let damageRevision = 0
+function watchFile(path: string, fnc: () => void | Promise<void>) {
   if (!fs.existsSync(path)) return
   const watcher = chokidar.watch(path, {
     awaitWriteFinish: {
@@ -108,7 +109,7 @@ function watchFile(path: string, fnc: () => void) {
   })
   watcher.on('change', (path) => {
     debug('重载' + path)
-    fnc()
+    void Promise.resolve().then(fnc).catch(err => logger.error('计算规则重载失败', err)).finally(() => { damageRevision++ })
   })
 }
 
@@ -188,7 +189,8 @@ async function importFile(type: 'weapon' | 'set', name: string, isWatch = false)
   }
 }
 
-init()
+// 首次查询群排名时，确保伤害和自定义评分规则都已加载。
+export const damageReady = init()
 
 const weakMapCalc = new WeakMap<ZZZAvatarInfo, Calculator>()
 

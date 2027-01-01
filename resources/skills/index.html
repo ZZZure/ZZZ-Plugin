@@ -1,112 +1,82 @@
 {{extend defaultLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css">
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+<% include(sys.templatePath + '/../panel/_theme.html', { theme: agent.theme }) %>
 {{/block}}
 
 {{block 'main'}}
-<div class="char-info">
-  <div class="avatar">
-    <img src="{{charData.square_icon}}" alt="Avatar">
-  </div>
-  <div class="info">
-    <div class="name">
-      <div class="simple">{{charData.Name}}</div>
-      <div class="full">{{charData.PartnerInfo.FullName}}</div>
-    </div>
-    <div class="description no-zzz-font">
-      <div class="f">{{@charData.PartnerInfo.ImpressionF}}</div>
-      <div class="m">{{@charData.PartnerInfo.ImpressionM}}</div>
-    </div>
-  </div>
-</div>
-<div class="skills">
-  {{each displays display}}
-  <div class="skill">
-    <div class="description">
-      <div class="icon">
-        <div class="skill-icon {{display.icon}}"></div>
-      </div>
-      <div class="info">
-        <div class="name">{{display.name}}</div>
-        {{each charData.Skill[display.key].Description skill}}
-        {{if !!skill.description}}
-        <div class="item">
-          <div class="title">{{skill.Name}}</div>
-          <div class="content no-zzz-font">{{@skill.description}}</div>
-        </div>
-        {{/if}}
-        {{/each}}
-      </div>
-    </div>
-    <div class="detail">
-      <div class="title">详细属性<span class="level">Lv.{{charData.Skill[display.key].level}}</span></div>
-      {{if !!charData.Skill[display.key].rate}}
-      {{each charData.Skill[display.key].rate rate}}
-      <div class="item">
-        <div class="name">{{rate.name}}</div>
-        <div class="rate no-zzz-font">
-          {{each rate.data.rate rt}}
-          <div class="tb-tr">
-            <div class="tb-td">{{rt.label}}</div>
-            <div class="tb-td">{{rt.value}}</div>
-          </div>
-          {{/each}}
-        </div>
+<% include(sys.templatePath + '/../common/layout/agent-header.html', { sys, agent }) %>
 
-        <div class="detail no-zzz-font">
-          <div class="tb-tr">
-            <div class="tb-td">#</div>
-            <div class="tb-td">A</div>
-            <div class="tb-td">B</div>
-            <div class="tb-td">C</div>
-            <div class="tb-td">D</div>
-            <div class="tb-td">E</div>
-            <div class="tb-td">F</div>
-            <div class="tb-td">G</div>
-          </div>
-          {{each rate.data.details detail i}}
-          <div class="tb-tr">
-            <div class="tb-td">{{i + 1}}</div>
-            <div class="tb-td">{{detail.A}}</div>
-            <div class="tb-td">{{detail.B}}</div>
-            <div class="tb-td">{{detail.C}}</div>
-            <div class="tb-td">{{detail.D}}</div>
-            <div class="tb-td">{{detail.E}}</div>
-            <div class="tb-td">{{detail.F}}</div>
-            <div class="tb-td"></div>
-          </div>
+{{set stats = [
+  { key: 'damage', label: '伤害倍率' }, { key: 'stun', label: '失衡倍率' },
+  { key: 'energy', label: '能量回复' }, { key: 'decibels', label: '喧响值' },
+  { key: 'buildup', label: '异常积蓄' }
+]}}
+{{set groups = [stats.slice(0, 2), stats.slice(2)]}}
+<main class="abilities">
+  {{each sections section}}
+  <section class="ability {{section.icon}}">
+    <div class="ability-title">
+      <div class="skill-icon {{section.icon}}"></div>
+      <h2>{{section.name}}</h2>
+      <div class="rule"></div>
+      <b class="level">Lv.{{section.level}}</b>
+    </div>
+    {{each section.moves move}}
+      {{set cols = stats.filter(col => move.rows.some(row => row[col.key]))}}
+      {{set single = move.rows.length === 1 && !move.rows[0].label}}
+      {{set short = move.instructions.length === 1 && move.instructions[0].replace(/<[^>]+>/g, '').length <= 112}}
+      {{set split = short && !move.extras.length && move.rows.length && (single || (cols.length <= 2 && move.rows.length <= 4))}}
+    <article class="move {{if split}}split{{/if}}">
+      <div class="copy">
+        <h3>{{move.name}}</h3>
+        <div class="instructions">
+          {{each move.instructions text}}<div class="description">{{@text}}</div>{{/each}}
+        </div>
+      </div>
+      {{if single}}
+      <div class="quick-rates">
+        {{each groups group}}
+        {{set values = group.filter(col => move.rows[0][col.key])}}
+        {{if values.length}}
+        <div class="numbers">
+          {{each values col}}
+          <div><span>{{col.label}}</span><b class="{{col.key}}">{{move.rows[0][col.key]}}</b></div>
           {{/each}}
         </div>
-      </div>
-      {{/each}}
-      {{/if}}
-    </div>
-  </div>
-  {{/each}}
-  {{if !!charData.Passive.currentLevel}}
-  <div class="skill">
-    <div class="description">
-      <div class="icon">
-        <div class="skill-icon core"></div>
-      </div>
-      <div class="info">
-        <div class="name">核心技</div>
-        <div class="detail">
-          <div class="title">详细属性<span class="level">Lv.{{charData.Passive._level}}</span></div>
-        </div>
-        {{if !!charData.Passive.currentLevel.description}}
-        {{each charData.Passive.currentLevel.description skill i}}
-        <div class="item">
-          <div class="title">{{charData.Passive.currentLevel.Name[i]}}</div>
-          <div class="content no-zzz-font">{{@skill}}</div>
-        </div>
-        {{/each}}
         {{/if}}
+        {{/each}}
       </div>
-    </div>
-  </div>
-  {{/if}}
-</div>
-<div style="text-align: center; font-size: 1em; color: #666; margin: 2em 0;">数据来源于Nanoka</div>
+      {{else if move.rows.length}}
+      <table>
+        <thead>
+          <tr>
+            <th>攻击方式</th>
+            {{each cols col}}<th>{{col.label}}</th>{{/each}}
+          </tr>
+        </thead>
+        <tbody>
+          {{each move.rows row}}
+          <tr>
+            <th>{{row.label || '本次攻击'}}</th>
+            {{each cols col}}<td class="{{col.key}}">{{row[col.key] ?? '—'}}</td>{{/each}}
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      {{if move.extras.length}}
+      <div class="extras">
+        {{each move.extras extra}}
+        <div>{{extra.label}} <b>{{extra.value}}</b></div>
+        {{/each}}
+      </div>
+      {{/if}}
+    </article>
+    {{/each}}
+  </section>
+  {{/each}}
+</main>
+<% include(sys.templatePath + '/../common/layout/agent-footer.html', { agent }) %>
 {{/block}}

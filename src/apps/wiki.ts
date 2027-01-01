@@ -1,7 +1,15 @@
 import { getNanokaCharacterData, isSkillLevelLegal } from '../lib/nanoka.js'
+import { type Character, getCinemaImage } from '../model/nanoka/character.js'
+import type { SkillMove } from '../model/nanoka/skill.js'
+import { char } from '../lib/convert.js'
+import { getPanelData } from '../lib/db.js'
+import { agentColor } from '../lib/agentColor.js'
+import { panelTheme } from '../lib/panelTheme.js'
+import { getMapData } from '../utils/file.js'
 import { rulePrefix } from '../lib/common.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
+import { readFile } from 'node:fs/promises'
 import _ from 'lodash'
 
 const displays = [
@@ -30,7 +38,15 @@ const displays = [
     name: '连携技',
     icon: 'chain'
   }
-]
+] as const
+
+const elements = getMapData('ElementData')
+const renderOptions = { scale: ZZZPlugin.widePageScale, waitUntil: 'load' } as const
+const wikiPrefix = rulePrefix + '(?!(?:插件)?版本)'
+const skillsCommand = new RegExp(`${wikiPrefix}(.*)(?:天赋|技能)(.*)$`)
+const cinemaCommand = new RegExp(`${wikiPrefix}(.*?)(?:意象影画|意象|影画|命座)$`)
+const cinemaImageCommand = new RegExp(`${rulePrefix}(.+?)(?:意象)?影画图$`)
+type SkillSection = { name: string, icon: string, level: number, moves: SkillMove[] }
 
 export class Wiki extends ZZZPlugin {
   constructor() {
@@ -41,20 +57,51 @@ export class Wiki extends ZZZPlugin {
       priority: _.get(settings.getConfig('priority'), 'wiki', 70),
       rule: [
         {
-          reg: `${rulePrefix}(.*)(天赋|技能)(.*)$`,
+          reg: cinemaImageCommand.source,
+          fnc: 'cinemaImage'
+        },
+        {
+          reg: skillsCommand.source,
           fnc: 'skills'
         },
         {
-          reg: `${rulePrefix}(.*)(意象影画|意象|影画|命座)$`,
+          reg: cinemaCommand.source,
           fnc: 'cinema'
         }
       ]
     })
   }
 
+  private theme(id: number) {
+    // 图鉴对未绑定用户也开放。仅使用云崽已加载的 UID 和本地面板，不调用要求绑定的 getUID。
+    try {
+      const uid = this.e.user?.getUid?.('zzz')
+      const panel = uid ? getPanelData(String(uid)).find(item => item?.id === id) : undefined
+      return panelTheme(agentColor(id, panel))
+    } catch {
+      return panelTheme(agentColor(id))
+    }
+  }
+
+  private profile(agent: Character) {
+    const elementId = Number(Object.keys(agent.ElementType)[0])
+    const element = elements.find(item => item.element_type === elementId &&
+      (agent.SpecialElement ? item.zh_sub === agent.SpecialElement : item.sub_element_type === 0))
+    return {
+      theme: this.theme(agent.Id),
+      name: agent.PartnerInfo.FullName || agent.PartnerInfo.Name || agent.Name,
+      rarity: agent.Rarity === 4 ? 'S' : 'A',
+      camp: Object.values(agent.Camp)[0],
+      profession: Object.values(agent.WeaponType)[0],
+      element: agent.SpecialElement || Object.values(agent.ElementType)[0],
+      elementIcon: element?.en_sub,
+      avatar: agent.square_icon,
+      impressions: [agent.PartnerInfo.ImpressionF, agent.PartnerInfo.ImpressionM]
+    }
+  }
+
   async skills() {
-    const reg = new RegExp(`${rulePrefix}(.*)(?:天赋|技能)(.*)$`)
-    const match = this.e.msg.match(reg)
+    const match = this.e.msg.match(skillsCommand)
     const charname = match?.[4]?.trim()
     if (!charname) return false
     const levelsChar = match?.[5]?.trim()
@@ -98,17 +145,35 @@ export class Wiki extends ZZZPlugin {
       ChainLevel
     })
     charData.Passive.getPassiveData(CoreLevel)
-    await charData.get_assets()
-    const finalData = {
-      charData,
-      displays
+    await charData.get_assets(false)
+    const sections: SkillSection[] = displays.map(({ key, name, icon }) => {
+      const { level, moves } = charData.Skill[key]
+      return { name, icon, level, moves }
+    })
+    const core = charData.Passive.currentLevel
+    if (core) {
+      sections.push({
+        name: '核心技', icon: 'core', level: CoreLevel,
+        moves: core.description.map((description, i) => ({
+          name: core.Name[i], instructions: [description], rows: [], extras: []
+        }))
+      })
     }
-    await this.render('skills/index.html', finalData)
+    await this.render('skills/index.html', { agent: this.profile(charData), sections }, renderOptions)
+  }
+
+  async cinemaImage() {
+    const name = this.e.msg.match(cinemaImageCommand)?.[4]?.trim()
+    if (!name) return false
+    const id = char.aliasToId(name)
+    if (!id) return this.reply(`未找到${name}的数据`)
+    const image = await getCinemaImage(id)
+    if (!image) return this.reply(`暂时无法获取${name}的影画图`)
+    return this.reply(segment.image(image))
   }
 
   async cinema() {
-    const reg = new RegExp(`${rulePrefix}(.*)(意象影画|意象|影画|命座)$`)
-    const match = this.e.msg.match(reg)
+    const match = this.e.msg.match(cinemaCommand)
     const charname = match?.[4]?.trim()
     if (!charname) return false
     const charData = await getNanokaCharacterData(charname)
@@ -117,10 +182,14 @@ export class Wiki extends ZZZPlugin {
       return this.reply(`未找到${charname}的数据`)
     }
     await charData.get_assets()
-    const finalData = {
-      charData
-    }
-    await this.render('cinema/index.html', finalData)
+    // 内嵌本地 WebP 供页面测量透明边界，避免 file:// 图片导致画布无法读取。
+    const artwork = charData.cinema_image
+      ? await readFile(charData.cinema_image, 'base64').catch(() => null)
+      : null
+    await this.render('cinema/index.html', {
+      agent: { ...this.profile(charData), artwork: artwork ? 'data:image/webp;base64,' + artwork : null },
+      talents: cinemaData.map(({ Name: name, Level: level, description }) => ({ name, level, description }))
+    }, renderOptions)
   }
 
 }

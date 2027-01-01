@@ -1,3 +1,9 @@
+import path from 'node:path'
+import { dataPath } from './path.js'
+import { historyStore } from './db/history.js'
+export { panelRevision } from './db/core.js'
+import settings from './settings.js'
+import { archivePanels, retention } from './panelHistory.js'
 import type { ZZZ } from '#interface'
 import {
   getDB,
@@ -17,7 +23,15 @@ export function getGachaLog(uid: string) {
  * 保存抽卡记录
  */
 export function saveGachaLog(uid: string, data: ZZZ.DBMap['gacha']) {
-  setDB('gacha', uid, data)
+  if (!setDB('gacha', uid, data)) throw new Error('逐抽记录保存失败，请检查数据目录')
+}
+
+export function getGachaHistory(uid: string) {
+  return getDB('gachaHistory', uid) ?? {}
+}
+
+export function saveGachaHistory(uid: string, data: ZZZ.DBMap['gachaHistory']) {
+  if (!setDB('gachaHistory', uid, data)) throw new Error('调频历史保存失败，请检查数据目录')
 }
 
 /**
@@ -31,14 +45,48 @@ export function getPanelData(uid: string) {
  * 保存面板数据
  */
 export function savePanelData(uid: string, data: ZZZ.DBMap['panel']) {
-  setDB('panel', uid, data)
+  if (!setDB('panel', uid, data)) throw new Error('面板保存失败，请检查数据目录权限及磁盘空间')
+}
+
+const userHistory = (uid: string) => historyStore(path.join(dataPath, 'panelHistory'), uid)
+export function getPanelHistory(uid: string, id: number) {
+  return userHistory(uid).get(id)
+}
+
+export function savePanelHistory(uid: string, id: number, value: ZZZ.DBMap['panelHistory'][number]) {
+  try {
+    userHistory(uid).update(id, () => value)
+    return true
+  } catch (err) {
+    logger.warn('[ZZZ-Plugin] 历史面板写入失败', err)
+    return false
+  }
+}
+
+// 主面板写入成功后才归档。单个角色存储异常不应影响其他角色。
+export function recordPanelHistory(uid: string, previous: ZZZ.DBMap['panel'], updated: ZZZ.DBMap['panel']) {
+  if (!updated.length) return
+  const old = new Map(previous.map(p => [p.id, p]))
+  const now = Date.now()
+  const limit = retention(settings.getConfig('panel').historyLimit)
+  const store = userHistory(uid)
+  for (const panel of updated) {
+    const { id } = panel
+    const before = old.get(id)
+    try {
+      store.update(id, current =>
+        archivePanels(current ? { [id]: current } : {}, before ? [before] : [], [panel], now, limit)[id])
+    } catch (err) {
+      logger.warn(`[ZZZ-Plugin] 角色 ${id} 历史面板归档失败`, err)
+    }
+  }
 }
 
 /**
  * 保存深渊数据
  */
 export function saveAbyssData(uid: string, data: ZZZ.DBMap['abyss']) {
-  setDB('abyss', uid, data)
+  return setDB('abyss', uid, data)
 }
 
 /**
@@ -73,7 +121,7 @@ export function removeAllAbyssData(): boolean {
  * 保存危局数据
  */
 export function saveDeadlyData(uid: string, data: ZZZ.DBMap['deadly']) {
-  setDB('deadly', uid, data)
+  return setDB('deadly', uid, data)
 }
 
 /**
@@ -108,7 +156,7 @@ export function removeAllDeadlyData(): boolean {
  * 保存临界推演数据
  */
 export function saveVoidFrontBattleData(uid: string, data: ZZZ.DBMap['voidFrontBattle']) {
-  setDB('voidFrontBattle', uid, data);
+  return setDB('voidFrontBattle', uid, data)
 }
 
 /**
@@ -157,7 +205,7 @@ export function saveMonthlyData(uid: string, data: ZZZ.DBMap['monthly']) {
  * 保存爬塔数据
  */
 export function saveClimbingTowerData(uid: string, data: ZZZ.DBMap['climbingTower']) {
-  setDB('climbingTower', uid, data);
+  return setDB('climbingTower', uid, data)
 }
 
 /**
@@ -192,7 +240,7 @@ export function removeAllClimbingTowerData() {
  * 保存拟境湮灭战数据
  */
 export function saveHoloBossData(uid: string, data: ZZZ.DBMap['holoBoss']) {
-  setDB('holoBoss', uid, data)
+  return setDB('holoBoss', uid, data)
 }
 
 /**
@@ -221,4 +269,18 @@ export function getHoloBossDataInGroupRank(uids: string[]) {
  */
 export function removeAllHoloBossData(): boolean {
   return removeAllDB('holoBoss')
+}
+
+/**
+ * 保存启幕编演数据
+ */
+export function saveCurtainData(uid: string, data: ZZZ.DBMap['curtain']) {
+  return setDB('curtain', uid, data)
+}
+
+/**
+ * 批量获取启幕编演数据
+ */
+export function getCurtainDataInGroupRank(uids: string[]) {
+  return uids.map(uid => getDB('curtain', uid)).filter((row): row is ZZZ.DBMap['curtain'] => row !== null)
 }

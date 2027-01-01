@@ -1,0 +1,59 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}history.css">{{/block}}
+{{block 'main'}}
+<div class="report" style="--tone:{{theme?.accent || '#64f3d2'}};--base:{{theme?.base || '#37ae9a'}}">
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png">ZZZ-PLUGIN <span>AGENT ARCHIVE</span></div>
+  <h1>{{name}}<span>面板对比</span></h1>
+  <div class="subtitle"><b>UID {{uid}}</b>LOCAL DATA　·　北京时间</div>
+  {{if portrait}}<img class="face" src="{{portrait}}" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  <div class="pair">
+    {{each pair item i}}
+    <section>
+      {{if people[i]}}<div class="person">{{if people[i].face}}<img src="{{people[i].face}}" onerror="this.remove()">{{/if}}{{people[i].nickname || (i ? '群友' : '我')}}</div>{{/if}}
+      <div class="meta"><b>{{i ? label : '我的当前面板'}}</b>{{item.time}}</div>
+      <h3>Lv.{{item.level}} <b class="cinema r{{item.rank}}">{{item.rank}}影</b> <span class="{{left.weapon !== pair[1].weapon ? 'changed' : ''}}">{{item.weapon}}</span></h3>
+      <div class="{{left.sets !== pair[1].sets ? 'changed' : ''}}">{{item.sets}}</div>
+      <div class="skills">{{each item.skills level k}}<span class="skill {{left.skills[k] !== pair[1].skills[k] ? 'different' : ''}}">{{level}}</span>{{/each}}</div>
+      <div class="damage">{{item.skill || '暂无主技能伤害'}}</div>
+      <b>{{item.value || '—'}}</b>
+    </section>
+    {{/each}}
+  </div>
+  <div class="guide"><h2>面板差异</h2>{{if ratio}}伤害变化 <strong class="{{ratio.tone}}">{{ratio.delta}}</strong>　{{/if}}当前 − {{label}}</div>
+  <div class="table">
+    <div class="row labels"><span>项目</span><span>当前</span><span>对比</span><span>差值</span></div>
+    {{each main row}}
+    <div class="row primary"><span>{{row.label}}</span><b>{{row.left}}</b><b>{{row.right}}</b><b class="{{row.tone}}">{{row.delta}}</b></div>
+    {{/each}}
+    {{each attributes row}}
+    <div class="row"><span>{{row.label}}</span><b>{{row.left}}</b><b>{{row.right}}</b><b class="{{row.tone}}">{{row.delta}}</b></div>
+    {{/each}}
+  </div>
+  <div class="guide"><h2>驱动盘评分</h2>按盘位对比</div>
+  <div class="table discs">
+    <div class="row labels"><span>盘位</span><span>当前</span><span>对比</span><span>差值</span></div>
+    {{each discs row}}
+    <div class="row">
+      <span>{{row.label}} 号</span>
+      {{each row.sides disc}}
+      <div class="disc">
+        <div class="set">{{disc.set}}<b>{{disc.score}}</b></div>
+        <small class="{{row.changed ? 'changed' : ''}}">{{disc.main}}</small>
+        <div class="subs">
+          {{each disc.subs p}}
+          <div>{{p.name}}{{if p.count > 0}}<i>+{{p.count}}</i>{{/if}}<strong>{{p.value}}</strong></div>
+          {{/each}}
+        </div>
+      </div>
+      {{/each}}
+      <b class="{{row.tone}}">{{row.delta}}</b>
+    </div>
+    {{/each}}
+  </div>
+  <footer>金色描边表示技能等级不同　·　双方使用当前评分和伤害规则</footer>
+</main>
+</div>
+{{/block}}

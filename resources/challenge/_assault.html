@@ -1,0 +1,12 @@
+<div class="assault-scores">
+  {{set divisions = [report.hardStat, report]}}
+  {{each divisions stat i}}
+  <div class="assault-row {{i === 0 ? 'hard' : 'normal'}}">
+    <div class="division">
+      <b>{{i === 0 ? '绝境' : '试炼'}}</b>
+      <span>{{stat.stars}} 星</span>
+    </div>
+    <% include(sys.templatePath + '/_stat.html', {sys, stat}) %>
+  </div>
+  {{/each}}
+</div>

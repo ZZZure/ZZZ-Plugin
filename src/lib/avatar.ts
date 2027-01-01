@@ -1,7 +1,8 @@
+import { rosterAssets } from './rosterAssets.js'
 import type MysZZZApi from './mysapi.js'
 import type { Mys } from '#interface'
 import { ZZZAvatarBasic, ZZZAvatarInfo } from '../model/avatar.js'
-import { getPanelData, savePanelData } from './db.js'
+import { getPanelData, savePanelData, recordPanelHistory } from './db.js'
 import settings from './settings.js'
 import { char } from './convert.js'
 import _ from 'lodash'
@@ -110,6 +111,7 @@ export const updatePanelData = (uid: string, newData: Mys.Avatar[]) => {
 
   // 保存数据
   savePanelData(uid, finalData)
+  recordPanelHistory(uid, originData, newData)
 
   // 标记新数据
   finalData.forEach(item => {
@@ -141,10 +143,7 @@ export const mergePanel = async (uid: string, newData: Mys.Avatar[]) => {
   // 合并新旧数据
   const finalData = updatePanelData(uid, newData)
   const formattedData = finalData.map(item => new ZZZAvatarInfo(item))
-  for (const item of formattedData) {
-    // 下载图片资源
-    await item.get_basic_assets()
-  }
+  await rosterAssets(formattedData)
   return formattedData
 }
 

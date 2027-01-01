@@ -6,13 +6,15 @@ import {
   getSquareAvatar,
 } from '../lib/download.js'
 import { idToShortName2 } from '../lib/convert/property.js'
+import { agentColor, paintingSkin } from '../lib/agentColor.js'
+import { panelTheme } from '../lib/panelTheme.js'
 import { imageResourcesPath } from '../lib/path.js'
 import { avatar_calc } from './damage/avatar.js'
 import { baseValueData } from '../lib/score.js'
 import { Equip, Weapon } from './equip.js'
 import { Property } from './property.js'
 import Score from './score/Score.js'
-import { Skill } from './skill.js'
+import { Skill, skillLevels } from './skill.js'
 import path from 'path'
 import _ from 'lodash'
 import fs from 'fs'
@@ -168,6 +170,8 @@ export class ZZZAvatarInfo {
   sub_element_str: string
   /** 立绘链接 */
   role_vertical_painting_url: string
+  /** 米游社立绘主题色 */
+  vertical_painting_color?: string | null
   /** 插件更新面板标记 */
   isNew: boolean
   /** 时装ID */
@@ -228,7 +232,6 @@ export class ZZZAvatarInfo {
       ranks,
       role_vertical_painting_url,
       isNew,
-      skin_id,
     } = data
     this.id = id
     this.level = level
@@ -250,15 +253,16 @@ export class ZZZAvatarInfo {
     this.weapon = weapon ? new Weapon(weapon) : null
     this.properties =
       properties && properties.map(property => new Property(property))
-    this.skills = skills && skills.map(skill => new Skill(skill))
+    this.skills = (skills ?? []).map(skill => new Skill(skill))
     this.rank = rank
     this.ranks = ranks && ranks.map(rank => new Rank(rank))
     this.ranks_num = rank
     this.element_str = element.idToName(element_type)
     this.sub_element_str = element.idToName(element_type, sub_element_type)
     this.role_vertical_painting_url = role_vertical_painting_url
+    this.vertical_painting_color = agentColor(id, data)
     this.isNew = isNew || false
-    this.skin_id = +(skin_id || this.role_vertical_painting_url?.match?.(/role_vertical_painting_\d+_(\d+).png$/)?.[1] || 0)
+    this.skin_id = paintingSkin(data)
     this.level_rank = Math.floor(this.level / 10)
     const weight = Score.getFinalWeight(this)
     this.weightRule = weight[0]
@@ -266,6 +270,14 @@ export class ZZZAvatarInfo {
     for (const equip of this.equip) {
       equip.get_score(this.scoreWeight)
     }
+  }
+
+  get panel_theme() {
+    return panelTheme(this.vertical_painting_color)
+  }
+
+  get skill_levels() {
+    return skillLevels(this.skills)
   }
 
   getProperty(name: string) {
@@ -342,6 +354,11 @@ export class ZZZAvatarInfo {
   get damages() {
     if (this._damages) return this._damages
     return this._damages = avatar_calc(this)?.calc()
+  }
+
+  /** 面板标记与角色排名、伤害详情共用同一主技能。 */
+  get main_skill() {
+    return avatar_calc(this)?.find_main_skill()
   }
 
   get showInPanelBuffs() {
@@ -424,6 +441,16 @@ export class ZZZAvatarInfo {
       }
     })
     return result
+  }
+
+  /** 面板和群排名共用，按实际装备件数展示已生效的套装。 */
+  get equip_sets() {
+    const sets = new Map<string, number>()
+    for (const item of this.equip || []) {
+      const name = item.equip_suit?.name
+      if (name) sets.set(name, (sets.get(name) || 0) + 1)
+    }
+    return [...sets].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])
   }
 
   /** 词条统计 */

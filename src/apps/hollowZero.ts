@@ -16,7 +16,7 @@ export class HollowZero extends ZZZPlugin {
                     fnc: "hollowZeroHelp",
                 },
                 {
-                    reg: `${rulePrefix}(枯萎苗圃|枯萎|苗圃)$`,
+                    reg: `${rulePrefix}(枯萎之都|枯萎苗圃|枯萎|苗圃)$`,
                     fnc: "hollowZero",
                 },
                 {
@@ -40,7 +40,7 @@ export class HollowZero extends ZZZPlugin {
     async hollowZeroHelp() {
         const help_msg = [
             '当前可供查询的零号空洞数据有：',
-            '- %枯萎苗圃',
+            '- %枯萎之都',
             '- %迷失之地',
         ]
         this.reply(help_msg.join('\n'))
@@ -59,7 +59,7 @@ export class HollowZero extends ZZZPlugin {
                 throw e
             })
         if (!hollowZeroDetail) {
-            return this.reply("暂无零号空洞：枯萎苗圃数据")
+            return this.reply("暂无零号空洞：枯萎之都数据")
         }
 
         let hollowZeroChallengeDetail = null
@@ -83,7 +83,7 @@ export class HollowZero extends ZZZPlugin {
             hollowZero: hollowZeroDetail,
             hollowZeroChallenge: hollowZeroChallengeDetail || null,
         }
-        await this.render("hollowZero/hollowZero/index.html", finalData, this)
+        await this.render("hollowZero/hollowZero/index.html", finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
     }
 
     async hollowZeroS2() {
@@ -116,6 +116,6 @@ export class HollowZero extends ZZZPlugin {
         const finalData = {
             hollowZero: hollowZeroDetail,
         }
-        await this.render("hollowZero/hollowZeroS2/index.html", finalData, this)
+        await this.render("hollowZero/hollowZeroS2/index.html", finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
     }
 }

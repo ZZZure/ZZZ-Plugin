@@ -1,7 +1,7 @@
 {
   "name": "zzz-plugin",
   "type": "module",
-  "version": "2.5.4",
+  "version": "3.0.0",
   "description": "绝区零云崽插件",
   "main": "index.js",
   "keywords": [],
@@ -39,6 +39,7 @@
     "@types/node": "^25.0.10",
     "@typescript-eslint/eslint-plugin": "^8.53.1",
     "@typescript-eslint/parser": "^8.53.1",
+    "art-template": "^4.13.2",
     "chokidar": "^4.0.3",
     "eslint": "^9.39.2",
     "globals": "^17.1.0",

@@ -7,6 +7,7 @@ import {
 } from './assets/const.js'
 
 // 保存上次找的节点
+let finding: Promise<string> | undefined
 let lastFindFastestUrl = {
   url: '',
   time: 0,
@@ -23,16 +24,12 @@ export const getFatestUrl = async () => {
     // 如果上次找到的节点在 5 分钟内，直接返回
     return lastFindFastestUrl.url
   }
-  // 获取最快节点
-  const urls = Object.values(URL_LIB)
-  const url = await findLowestLatencyUrl(urls)
-  // 保存节点
-  lastFindFastestUrl = {
-    url,
-    time: Date.now(),
-  }
-  // 返回节点
-  return url
+  // 同一批缺图只探测一次节点。
+  finding ??= findLowestLatencyUrl(Object.values(URL_LIB)).then(url => {
+    lastFindFastestUrl = { url, time: Date.now() }
+    return url
+  }).finally(() => { finding = undefined })
+  return finding
 }
 
 /**

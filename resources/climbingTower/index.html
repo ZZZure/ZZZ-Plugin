@@ -1,155 +1,85 @@
-{{extend defaultLayout}} {{block 'css'}}
-<link rel="stylesheet" href="{{@sys.currentPath}}/index.css" />
-{{/block}} {{block 'main'}}
-<div class="card">
-  {{include sys.playerInfo}}
+{{extend defaultLayout}}
 
-  <!-- S1 拟真鏖战试炼 -->
-  {{if climbingTower.climbing_tower_s1}}
-  <div class="season-container s1">
-    <div class="season-header">
-      <div class="season-title">拟真鏖战试炼</div>
-      <div class="medal-icon">
-        <img src="{{climbingTower.climbing_tower_s1.medal_icon}}" alt="S1徽章" />
-      </div>
-    </div>
-    <div class="season-content">
-      <div class="layer-info">
-        <span class="label">层数</span>
-        <span class="value">{{climbingTower.climbing_tower_s1.climbing_tower_layer}}</span>
-      </div>
-    </div>
-  </div>
-  {{/if}}
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+{{/block}}
 
-  <!-- S2 鏖战试炼：末路 -->
-  {{if climbingTower.climbing_tower_s2}}
-  <div class="season-container s2">
-    <div class="season-header">
-      <div class="season-title">鏖战试炼：末路</div>
-      <div class="medal-icon">
-        <img src="{{climbingTower.climbing_tower_s2.medal_icon}}" alt="S2徽章" />
-      </div>
+{{block 'main'}}
+<% include(sys.templatePath + '/../common/layout/report-header.html', { sys, player, avatar, title: '拟真鏖战', accent: '试炼', label: 'BATTLE TOWER' }) %>
+<main>
+  {{each seasons season}}
+  {{set layer = season.layer || {} }}
+  {{set mvp = season.mvp || {} }}
+  {{set agents = season.agents}}
+  <section class="sheet season {{if season.id < 4}}past{{/if}}">
+    <div class="headline">
+      <b>S{{season.id}}</b>
+      <h2>{{season.id === 1 ? '' : '鏖战试炼 · '}}{{season.name}}</h2>
+      {{if season.period}}<span>{{season.period}}</span>{{/if}}
     </div>
-    <div class="season-content">
-      <div class="layer-info">
-        <span class="label">层数</span>
-        <span class="value">{{climbingTower.climbing_tower_s2.climbing_tower_layer}}</span>
-      </div>
-      <div class="mvp-info">
-        <span class="label">无伤通关</span>
-        <span class="value">{{climbingTower.climbing_tower_s2.floor_mvp_num}}</span>
-      </div>
-    </div>
-  </div>
-  {{/if}}
-
-  <!-- S3 鏖战试炼：荣耀 -->
-  {{if climbingTower.climbing_tower_s3}}
-  <div class="season-container s3">
-    <!-- 第一行：徽章、层数、分数 -->
-    <div class="season-header">
-      <div class="season-title">鏖战试炼：荣耀</div>
-      <div class="medal-icon">
-        <img src="{{climbingTower.climbing_tower_s3.layer_info.medal_icon}}" alt="S3徽章" />
-      </div>
-    </div>
-    <div class="season-content">
-      <div class="layer-info">
-        <span class="label">层数</span>
-        <span class="value">{{climbingTower.climbing_tower_s3.layer_info.climbing_tower_layer}}</span>
-      </div>
-      <div class="score-info">
-        <span class="label">分数</span>
-        <span class="value">{{climbingTower.climbing_tower_s3.layer_info.total_score}}</span>
-      </div>
-    </div>
-    <!-- 第二行：MVP -->
-    <div class="mvp-section">
-      <div class="mvp-info">
-        <span class="label">无伤通关</span>
-        <span class="value">{{climbingTower.climbing_tower_s3.mvp_info.floor_mvp_num}}</span>
-      </div>
-      <div class="rank-info">
-        <span class="label">排名</span>
-        <span class="value">{{(climbingTower.climbing_tower_s3.mvp_info.rank_percent / 100).toFixed(2)}}%</span>
-      </div>
-    </div>
-  </div>
-  {{/if}}
-
-  <!-- S4 鏖战试炼：狂澜 -->
-  {{if climbingTower.climbing_tower_s4}}
-  <div class="season-container s4">
-    <!-- 第一行：徽章、层数、分数 -->
-    <div class="season-header">
-      <h3 class="season-title">鏖战试炼：狂澜</h3>
-      <div class="medal-icon">
-        <img src="{{climbingTower.climbing_tower_s4.layer_info.medal_icon}}" alt="S4徽章" />
-      </div>
-    </div>
-    <div class="season-content">
-      <div class="layer-info">
-        <span class="label">层数</span>
-        <span class="value">{{climbingTower.climbing_tower_s4.layer_info.climbing_tower_layer}}</span>
-      </div>
-      <div class="score-info">
-        <span class="label">分数</span>
-        <span class="value">{{climbingTower.climbing_tower_s4.layer_info.total_score}}</span>
-      </div>
-    </div>
-    <!-- 第二行：MVP -->
-    <div class="mvp-section">
-      <div class="mvp-info">
-        <span class="label">无伤通关</span>
-        <span class="value">{{climbingTower.climbing_tower_s4.mvp_info.floor_mvp_num}}</span>
-      </div>
-      <div class="rank-info">
-        <span class="label">排名</span>
-        <span class="value">{{(climbingTower.climbing_tower_s4.mvp_info.rank_percent / 100).toFixed(2)}}%</span>
-      </div>
-    </div>
-    <!-- 角色排名列表 -->
-    {{if climbingTower.climbing_tower_s4.display_avatar_rank_list && climbingTower.climbing_tower_s4.display_avatar_rank_list.length > 0}}
-    <div class="boss-row boss-team-row">
-      <div class="list">
-        {{each climbingTower.climbing_tower_s4.display_avatar_rank_list avatar i}}
-        {{if i < 3}}
-        <div class="item char">
-          <div class="rank_disp">
-            <div class="rank rank-icon {{avatar.rarity}}"></div>
-          </div>
-          <div class="image">
-            <img src="{{avatar.icon}}" alt="{{avatar.name}}" />
-          </div>
-          <div class="c-info">
-            <div class="score">
-              {{avatar.score}}
-            </div>
-            <div class="rank">
-              {{(avatar.rank_percent / 100).toFixed(2)}}%
-            </div>
-          </div>
+    {{if season.id === 4}}
+    <div class="stats">
+      <div class="stat">
+        {{if layer.medal_icon}}<img src="{{layer.medal_icon}}" alt="" onerror="this.remove()">{{/if}}
+        <div class="figures">
+          <div>最高层数<b>{{layer.climbing_tower_layer ?? '—'}} <small>层</small></b></div>
+          <div>累计总分<b class="score">{{layer.total_score?.toLocaleString('en-US') ?? '—'}}</b></div>
         </div>
-        {{/if}}
-        {{/each}}
       </div>
+      <div class="stat">
+        <img src="{{@sys.currentPath}}images/no-damage.png" alt="">
+        <div class="figures">
+          <div>无伤通关<b>{{mvp.floor_mvp_num ?? '—'}}</b></div>
+          <div>奖章排名<b>{{mvp.rank_percent > 0 ? (mvp.rank_percent / 100).toFixed(2) + '%' : '—'}}</b></div>
+        </div>
+      </div>
+    </div>
+    {{else}}
+    {{if season.id === 3}}
+    <div class="figures">
+      <div>最高层数<b>{{layer.climbing_tower_layer ?? '—'}} <small>层</small></b></div>
+      <div>奖章排名<b>{{mvp.rank_percent > 0 ? (mvp.rank_percent / 100).toFixed(2) + '%' : '—'}}</b></div>
     </div>
     {{/if}}
-  </div>
-  {{/if}}
-
-  <!-- 提示信息 -->
-  <div class="item-card">
-    <ul class="notes">
-      {{if userRankAllowed !== null}}
-      <li>
-        当前拟真鏖战试炼排名状态：{{userRankAllowed ? '显示' : '隐藏'}}，可通过<span class="command">%显示/隐藏爬塔S[1-4]排名</span>切换
-      </li>
-      {{else}}
-      <li>请在群内查询<span class="command">%拟真鏖战试炼</span>，以参与对应群的拟真鏖战试炼排名</li>
-      {{/if}}
-    </ul>
-  </div>
-</div>
+    {{if season.id >= 2}}
+    <div class="medal flawless">
+      <img src="{{@sys.currentPath}}images/no-damage.png" alt="">
+      <b>{{mvp.floor_mvp_num ?? '—'}}</b>
+      无伤通关
+    </div>
+    {{/if}}
+    <div class="medal">
+      {{if layer.medal_icon}}<img src="{{layer.medal_icon}}" alt="" onerror="this.remove()">{{/if}}
+      <b>{{(season.id === 3 ? layer.total_score : layer.climbing_tower_layer)?.toLocaleString('en-US') ?? '—'}}</b>
+      {{season.id === 3 ? '累计总分' : '最高层数'}}
+    </div>
+    {{/if}}
+    {{if agents.length}}
+    <div class="agents">
+      {{each agents agent}}
+      <div class="agent">
+        <div class="unit {{agent.rarity}}">
+          <img src="{{agent.icon}}" alt="" onerror="this.remove()">
+          <i class="rank-icon {{agent.rarity}}"></i>
+        </div>
+        <div>
+          <h3>{{agent.name}}</h3>
+          <b>{{agent.score?.toLocaleString('en-US') ?? '—'}}</b>
+          {{if agent.rank}}<span class="rank-icon bg{{agent.rank.bg}}">{{agent.rank.percent}}%</span>{{/if}}
+        </div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+  </section>
+  {{/each}}
+  {{if !seasons.length}}<div class="sheet empty">暂无试炼记录</div>{{/if}}
+  <footer>
+    {{if userRankAllowed !== null}}
+    群排名 · {{userRankAllowed ? '全部显示' : '部分或全部隐藏'}}　发送 <b>%显示爬塔S4排名</b> 或 <b>%隐藏爬塔S4排名</b>，可替换 S1～S4
+    {{else}}
+    在群内发送 <b>%爬塔</b> 参与排名，发送 <b>%爬塔排名</b> 查看各赛季榜单
+    {{/if}}
+  </footer>
+</main>
 {{/block}}

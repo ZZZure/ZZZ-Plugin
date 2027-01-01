@@ -1,0 +1,3 @@
+<div class="detail">{{report.detail || '已记录 ' + report.stages.length + ' 场战斗'}}{{if report.cleanCount != null}}
+  <b class="{{report.cleanCount ? 'flawless' : 'no-clear'}}">无伤 {{report.cleanCount}} 间</b>
+{{/if}}</div>

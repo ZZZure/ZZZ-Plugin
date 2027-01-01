@@ -9,8 +9,15 @@ import {
 /**
  * 获取角色头像（方形）
  * @param charID 角色ID
+ * @param skinID 指定外观时只返回对应的高清头像，缺图由调用方回退至原图
  */
-export const getSquareAvatar = async (charID: string | number) => {
+export const getSquareAvatar = async (charID: string | number, skinID?: string | number) => {
+  if (skinID) {
+    const image = convert.char.skinIdToFilename(charID, skinID)
+    if (!image || !/^IconRole\d+_\d+$/.test(image)) return null
+    const filename = image.replace(/^IconRole/, 'IconRoleCrop') + '.webp'
+    return downloadHakushFile('ZZZ_UI', 'HAKUSH_ZZZ_SQUARE_AVATAR_PATH', filename)
+  }
   let result: string | null = ''
   const sprite = convert.char.idToSprite(charID)
   if (sprite) {

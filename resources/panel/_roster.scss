@@ -1,0 +1,214 @@
+@use 'colors';
+@use '../common/style/portrait';
+
+$ink: #101114;
+$lime: #e2ff38;
+$mint: #64f3d2;
+$muted: #b6bac4;
+$dots: portrait.$dots;
+
+html, .container { background: $ink; }
+
+body {
+  width: 960px;
+  font-size: 22px;
+}
+
+.container {
+  overflow: hidden;
+  color: #f6f7f8;
+
+  b, h1, h2, strong { font-weight: normal; }
+}
+
+.roster-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 198px;
+  padding: 15px 32px;
+  background: linear-gradient(105deg, #1b1d23 17%, transparent 62%), $dots, #1b1e24;
+  border-bottom: 4px solid $lime;
+
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -1;
+  }
+
+  &::before {
+    width: 470px;
+    clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%);
+    background:
+      linear-gradient(115deg, $lime 32%, transparent 82%),
+      radial-gradient(#1d210d40 1.5px, transparent 2px) 0 0 / 8px 8px,
+      $lime;
+  }
+
+  &::after {
+    right: 439px;
+    width: 29px;
+    transform: skewX(-28deg);
+    background: linear-gradient(to right, $lime 5px, transparent 5px 11px, $lime 11px);
+  }
+
+  .header-emoji {
+    width: 205px;
+    right: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: italic 900 20px/1 Arial, sans-serif;
+    letter-spacing: 1px;
+
+    img { width: 33px; }
+
+    span {
+      color: $lime;
+      font-size: 16px;
+      padding-left: 12px;
+      border-left: 2px solid #ffffff52;
+    }
+  }
+
+  h1 {
+    font-size: 57px;
+    line-height: 1.25;
+    margin: 1px 0 4px;
+    letter-spacing: 2px;
+    transform: skewX(-8deg);
+    text-shadow: 3px 4px 0 #000;
+    span { color: $lime; }
+  }
+}
+
+.roster-total {
+  position: absolute;
+  top: 25px;
+  right: 222px;
+  width: 160px;
+  color: $ink;
+  text-align: center;
+  transform: skewX(-9deg);
+
+  strong {
+    display: block;
+    font-size: 93px;
+    line-height: 1.13;
+    letter-spacing: -3px;
+  }
+
+  span {
+    display: inline-block;
+    background: $ink;
+    color: $lime;
+    font-size: 22px;
+    padding: 2px 16px;
+    border-radius: 7px;
+  }
+}
+
+.owner, .account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.owner {
+  width: 422px;
+  .identity { min-width: 0; }
+}
+
+.user-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 51px;
+  height: 51px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #32353c;
+  box-shadow: 0 0 0 2px #5f636a;
+
+  img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #25282e;
+    &:not(.loaded) { visibility: hidden; }
+  }
+}
+
+.account {
+  line-height: 1.15;
+  white-space: nowrap;
+  b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 23px;
+  }
+
+  span, small {
+    font-size: 16px;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  span { color: $ink; background: $mint; }
+  small { color: #e5e6ed; background: #ffffff20; }
+}
+
+.uid {
+  margin-top: 3px;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: $muted;
+}
+
+.portrait {
+  position: relative;
+  overflow: hidden;
+  @include portrait.background;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 28%;
+  }
+
+  &:not(:has(img))::before {
+    content: '';
+    position: absolute;
+    inset: 22%;
+    opacity: .32;
+    background: url('../common/images/logo.png') center / contain no-repeat;
+  }
+
+  .element-icon {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 29px;
+    background-color: #111217df;
+    background-size: 86%;
+    border-radius: 50%;
+  }
+}
+
+.cinema {
+  @include colors.cinema-badge;
+}
+
+.empty { color: $muted; text-align: center; padding: 30px 0; }
+
+.copyright {
+  padding: 20px 0 23px;
+  color: #979ca7;
+  font-size: 16px;
+}

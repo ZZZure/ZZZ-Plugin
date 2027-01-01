@@ -1,0 +1,47 @@
+{{extend defaultLayout}}
+{{block 'css'}}<link rel="stylesheet" href="{{@sys.currentPath}}mine.css">{{/block}}
+{{block 'main'}}
+<header class="hero">
+  <div class="brand"><img src="{{@sys.resourcesPath}}common/images/logo.png">ZZZ-PLUGIN <span>GROUP RANKING</span></div>
+  <h1>我的<span>排名</span></h1>
+  <div class="subtitle"><b>本群</b><span>{{nickname}}</span></div>
+  {{if sys.emoji}}<img class="header-emoji" src="{{@sys.resourcesPath}}{{sys.emoji}}" onerror="this.remove()">{{/if}}
+</header>
+<main>
+  <section class="summary">
+    {{if panelsEnabled}}<div>参榜代理人<b>{{panels.length}}</b></div>{{/if}}
+    {{if activitiesEnabled}}<div>挑战榜单<b>{{activities.length}}</b></div>{{/if}}
+    <div>进入前三<b>{{podium}}</b></div>
+  </section>
+  {{if activitiesEnabled}}
+  <div class="guide"><h2>挑战战绩</h2>按各活动榜规则排名</div>
+  <section class="events">
+    {{each activities row}}
+    <div class="event">
+      <div class="place pos{{row.position}}"><b>#{{row.position}}</b> / {{row.total}}</div>
+      <div><h3>{{row.name}} <span>{{row.tag}}</span></h3>{{row.summary}}</div>
+    </div>
+    {{/each}}
+  </section>
+  {{if !activities.length}}<div class="empty">暂无本群活动名次。可发送 %显示危局排名 后查询 %危局 参榜。</div>{{/if}}
+  {{/if}}
+  {{if panelsEnabled}}
+  <div class="guide"><h2>代理人排名</h2>名次 / 参榜账号数</div>
+  <section class="agents">
+    {{each panels row}}
+    <article>
+      <div class="portrait">{{if row.icon}}<img src="{{row.icon}}" onerror="this.remove()">{{/if}}<b>{{row.name[0]}}</b></div>
+      <div class="info">
+        <div class="head"><h3 class="{{row.name.length > 4 ? 'small' : ''}}">{{row.name}}</h3>
+          <div class="place pos{{row.position}}"><b>#{{row.position}}</b> / {{row.total}}</div>
+        </div>
+        <div class="numbers">{{row.metric}} <b>{{row.value}}</b>{{if row.metric !== '盘分'}}　盘分 <b>{{row.score}}</b>{{/if}}</div>
+      </div>
+    </article>
+    {{/each}}
+  </section>
+  {{if !panels.length}}<div class="empty">本群暂无你的角色名次。发送 %更新面板 参榜，已隐藏时用 %显示角色排名 恢复。</div>{{/if}}
+  {{/if}}
+  <footer>仅统计本群可见榜单　·　多个 UID 取各榜最佳名次　·　<b>%排名帮助</b></footer>
+</main>
+{{/block}}

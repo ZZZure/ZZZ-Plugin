@@ -30,11 +30,11 @@ export class Note extends ZZZPlugin {
       throw e
     })
     if (!noteResponse) return false
-    const noteData = new ZZZNoteResp(noteResponse as any)
+    const noteData = new ZZZNoteResp(noteResponse)
     const finalData = {
       note: noteData
     }
-    await this.render('note/index.html', finalData)
+    await this.render('note/index.html', finalData, { scale: ZZZPlugin.widePageScale, waitUntil: 'load' })
   }
 
 }

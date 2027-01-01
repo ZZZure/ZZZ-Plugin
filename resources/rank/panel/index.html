@@ -1,0 +1,111 @@
+{{extend defaultLayout}}
+
+{{block 'css'}}
+<link rel="stylesheet" href="{{@sys.currentPath}}index.css">
+<% include(sys.templatePath + '/../../panel/_theme.html', { theme }) %>
+{{/block}}
+
+{{block 'main'}}
+<header class="banner">
+  <div class="splash"></div>
+  <div class="shadow-text">ZZZ</div>
+  {{if portrait}}<img class="portrait" src="{{portrait}}" alt="">{{/if}}
+  <div class="banner-copy">
+    <div class="brand">
+      <img src="{{@sys.resourcesPath}}common/images/logo.png" alt="">
+      <span>AGENT RANKING</span>
+      <b>群内角色排名</b>
+    </div>
+    <div class="agent">
+      <h1 class="{{title.length > 6 ? 'long' : ''}}">{{title}}</h1>
+      <div class="element-icon {{element}}"></div>
+    </div>
+    <div class="metric">
+      <span>{{skill ? '期望伤害' : '驱动盘总分'}}</span>
+      {{if skill}}{{skill}}{{else}}按角色评分权重计算{{/if}}
+    </div>
+  </div>
+  <div class="stripes"></div>
+</header>
+
+<div class="summary">
+  <span>参榜账号 <b>{{total}}</b></span>
+  <span>我的名次 <b>{{mine ? '#' + mine : '未上榜'}}</b></span>
+  <span class="page">PAGE <b>{{page}}</b> / {{pages}}</span>
+</div>
+
+<main>
+  <div class="columns grid">
+    <span>名次</span>
+    <span>绳匠</span>
+    <span>影画</span>
+    <span>音擎</span>
+    <span>{{skill ? '驱动盘总分' : '驱动盘套装'}}</span>
+    <span>{{skill ? '期望伤害' : '驱动盘总分'}} <i></i></span>
+  </div>
+  {{each list row}}
+  <section class="grid entry place-{{row.position}} {{row.isMe ? 'self' : ''}}">
+    <div class="place"><b>{{row.position < 10 ? '0' : ''}}{{row.position}}</b></div>
+    <div class="player">
+      <div class="avatar">
+        <span>{{row.initial}}</span>
+        {{if portrait}}<img src="{{portrait}}" alt="" onerror="this.remove()">{{/if}}
+        {{include sys.playerAvatar row}}
+      </div>
+      <div class="identity">
+        <div class="name">
+          <strong>{{row.nickname}}</strong>
+          {{if row.isMe}}<em>我</em>{{/if}}
+        </div>
+        <small>UID {{row.uid}}</small>
+      </div>
+    </div>
+    <div class="cinema">
+      <b class="r{{row.rank}}">{{row.rank}}影</b>
+      <small>Lv.{{row.level}}</small>
+    </div>
+    <div class="engine">
+      {{if row.weapon}}
+      <div class="disc">
+        {{if icons[row.weapon.id]}}<img src="{{icons[row.weapon.id]}}" alt="">{{/if}}
+      </div>
+      <div class="weapon-info">
+        <strong style="--letters: {{row.weapon.name?.length || 1}}">{{row.weapon.name}}</strong>
+        <small><b>{{row.weapon.star}}阶</b> Lv.{{row.weapon.level}}</small>
+      </div>
+      {{else}}
+      <small>未装备音擎</small>
+      {{/if}}
+    </div>
+    <div class="equipment">
+      {{if skill}}
+      <div class="score">
+        {{if row.grade}}<span class="grade {{row.grade}}"><span class="comment">{{row.grade}}</span></span>{{/if}}
+        {{row.score.toFixed(2)}}
+      </div>
+      {{/if}}
+      <div class="sets {{skill ? 'compact' : ''}}">
+        {{if !row.equipped}}未装配
+        {{else if !row.grade}}暂无评分
+        {{else if !row.sets.length}}无套装效果
+        {{else}}
+        {{each row.sets suit}}<div>{{suit[0]}} <b>×{{suit[1]}}</b></div>{{/each}}
+        {{/if}}
+      </div>
+    </div>
+    <div class="result">
+      <div class="value {{row.value.length > 9 ? 'wide' : ''}}">
+        {{if !skill && row.grade}}<span class="grade {{row.grade}}"><span class="comment">{{row.grade}}</span></span>{{/if}}
+        {{row.value}}
+      </div>
+      <div class="track"><i style="width: {{row.percentage}}%"></i></div>
+    </div>
+  </section>
+  {{/each}}
+</main>
+
+<footer>
+  <span>在本群发送 <b>%更新面板</b> 或 <b>%更新展柜面板</b> 即可参与</span>
+  {{if pages > 1}}<span>{{page === pages ? '首页' : '下一页'}} <b>%{{name}}排名{{page === pages ? '' : page + 1}}</b></span>{{/if}}
+</footer>
+{{/block}}

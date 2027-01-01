@@ -1,0 +1,56 @@
+@use '../common/style/guide' as *;
+body { width: 1000px; }
+.totals {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  color: $muted; font-size: 20px; text-align: center;
+  > div { background: $panel; border-radius: 16px; padding: 14px 6px; }
+  b { color: $paper; display: block; font-size: 44px; }
+  margin-top: 20px;
+  > div { background: linear-gradient(120deg, #343842, $panel); }
+  > div:first-child { color: $ink; background: $lime; b { color: inherit; } }
+  > div:nth-child(2) b { color: #ffca65; }
+  > div:last-child b { color: $mint; }
+}
+.pool {
+  display: grid; grid-template-columns: 162px repeat(5, 1fr); align-items: center;
+  font-size: 25px; text-align: center; padding: 12px 16px;
+  &:nth-child(odd) { background: #ffffff05; }
+  > :first-child { text-align: left; padding-left: 10px; }
+  &.labels { background: #32353e; font-size: 20px; color: $muted; }
+  &.agent > b:first-child { color: #8edbff; }
+  &.weapon > b:first-child { color: #ffca65; }
+}
+.pity {
+  b:nth-child(2), b:last-child { color: $mint; }
+  b:nth-child(3) { color: #ff9379; }
+  b:nth-child(5) { color: $muted; }
+}
+.bins {
+  > div { font-size: 17px; color: $muted; padding: 0 10px; white-space: nowrap; }
+  > div b { font-size: 23px; color: $paper; }
+  .track { margin-top: 6px; height: 7px; }
+  > div:nth-child(4) i { background: #9acaff; }
+  > div:nth-child(n+5) i { background: #ff9379; }
+}
+.track { height: 10px; border-radius: 6px; background: #ffffff14; overflow: hidden; }
+.track i { display: block; height: 100%; background: $mint; border-radius: inherit; }
+.notice { color: #ffca65; font-size: 19px; margin: 0 0 14px 7px; }
+.table { background: $panel; border-radius: 18px; overflow: hidden; }
+.row {
+  display: grid; grid-template-columns: 135px 1fr 148px 100px 95px;
+  text-align: right; align-items: center; padding: 9px 26px; font-size: 25px;
+  > :first-child, > :nth-child(2) { text-align: left; }
+  &:nth-child(odd) { background: #ffffff05; }
+  &.labels { background: #32353e; color: $muted; font-size: 20px; }
+  b:nth-child(4) { color: #ffca65; }
+  b:last-child { color: $mint; }
+  i { background: linear-gradient(90deg, #368b85, $mint); }
+}
+footer { margin-top: 18px; text-align: center; color: $muted; font-size: 19px; b { color: $mint; } }
+
+.memories {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  div { padding: 16px 20px; background: $panel; border-radius: 14px; color: $muted; font-size: 19px; }
+  b { display: block; margin: 4px 0; font-size: 31px; color: $mint; }
+  span { font-size: 17px; }
+}

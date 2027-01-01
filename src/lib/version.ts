@@ -1,5 +1,4 @@
 import fs from 'fs'
-import lodash from 'lodash'
 import path from 'path'
 import { pluginPath } from './path.js'
 import { mdLogLineToHTML } from '../utils/data.js'
@@ -7,83 +6,125 @@ import { mdLogLineToHTML } from '../utils/data.js'
 // 更新日志文件位置
 const _logPath = path.join(pluginPath, 'CHANGELOG.md')
 
-type log = {
+interface Change {
+  section: string
+  title: string
+  logs: string[]
+}
+interface Release {
   version: string
-  logs: {
-    title: string
-    logs: string[]
-  }[]
+  logs: Change[]
 }
 
-// 存放更新日志
-const changelogs: log[] = []
-
-// 当前版本
-let currentVersion = ''
-
-// 版本数量
-let versionCount = 4
-
-// 读取 package.json（此处为读取Yunzai-Bot的package.json）
-const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'))
-
-// 尝试读取更新日志文件
-try {
-  if (fs.existsSync(_logPath)) {
-    // 如果文件存在，读取文件内容
-    // 将文件内容按行分割
-    const logs = (fs.readFileSync(_logPath, 'utf8') || '').split('\n')
-
-    // 遍历每一行，提取版本号和更新内容
-    let temp = {} as log
-    let lastLine = {} as log['logs'][number]
-    lodash.forEach(logs, line => {
-      // 如果版本数量小于0，返回false
-      // if (versionCount <= -1) {
-      //   return false;
-      // }
-      // 匹配版本号
-      const versionRet = /^#\s*([0-9a-zA-Z\\.~\s]+?)\s*$/.exec(line)
-      if (versionRet && versionRet[1]) {
-        // 如果匹配到版本号，提取版本号
-        const v = versionRet[1].trim()
-        if (!currentVersion) {
-          // 如果当前版本号不存在，将当前版本号设置为匹配到的版本号
-          currentVersion = v
-        } else {
-          // 写入更新日志
-          changelogs.push(temp)
-          if (/0\s*$/.test(v) && versionCount > 0) {
-            versionCount = 0
-          } else {
-            versionCount--
-          }
-        }
-        temp = {
-          version: v,
-          logs: [],
-        }
-      } else {
-        // 如果行为空，不继续执行
-        if (!line.trim()) {
-          return
-        }
-        // 如果行以 * 开头，表示更新内容
-        if (/^\*/.test(line)) {
-          lastLine = {
-            title: mdLogLineToHTML(line),
-            logs: [],
-          }
-          temp.logs.push(lastLine)
-        } else if (/^\s{2,}\*/.test(line)) {
-          lastLine.logs.push(mdLogLineToHTML(line))
-        }
-      }
-    })
+// 一级标题标记版本，二级标题可选。保留原有的扁平日志和缩进子项。
+export function parseChangelogs(source: string) {
+  const releases: Release[] = []
+  let section = ''
+  for (const line of source.split(/\r?\n/)) {
+    const header = /^#\s*([\w.~]+)\s*$/.exec(line)
+    if (header) {
+      releases.push({ version: header[1], logs: [] })
+      section = ''
+      continue
+    }
+    const heading = /^##\s+(.+)$/.exec(line)
+    if (heading) {
+      section = heading[1].trim()
+      continue
+    }
+    const release = releases.at(-1)
+    const item = /^(\s*)[-*]\s+(.+)$/.exec(line)
+    if (!release || !item) continue
+    const title = mdLogLineToHTML(item[2])
+    const parent = release.logs.at(-1)
+    if (item[1].length >= 2 && parent?.section === section) parent.logs.push(title)
+    else release.logs.push({ section, title, logs: [] })
   }
-} catch (e) {
-  // void error
+  return releases
 }
+
+// 更新日志缺失或读取失败时，其余插件功能仍可加载。
+let changelogs: Release[] = []
+try {
+  changelogs = parseChangelogs(fs.readFileSync(_logPath, 'utf8'))
+} catch {
+  // getVersionPage 会提示暂无日志。
+}
+
+// 只匹配当前日志已有的分类名，以免接管其他查询。
+const names = changelogs[0] ? sectionsFor(changelogs[0]).map(section => section.title) : []
+const filters = names.map(name => name.replace(/[.*+?^{}$()|[\]\\]/g, '\\$&'))
+export const versionPattern = '(?:插件)?(?:历史版本|版本\\s*(?:' +
+  ['历史', '列表', '\\d+(?:\\.\\d+)*(?:\\s+\\d+)?', ...filters].join('|') + ')?)$'
+
+function sectionsFor(release: Release) {
+  const sections: { title: string, logs: Change[] }[] = []
+  for (const log of release.logs) {
+    const title = log.section || '更新内容'
+    const previous = sections.at(-1)
+    if (previous?.title === title && previous.logs.length < 9) previous.logs.push(log)
+    else sections.push({ title, logs: [log] })
+  }
+  // 保留首段原名，续页提供唯一的分类名，确保按名和按编号都能访问。
+  const titles = new Set(sections.map(section => section.title))
+  const counts = new Map<string, number>()
+  for (const section of sections) {
+    const base = section.title
+    let n = (counts.get(base) ?? 0) + 1
+    if (n > 1) {
+      while (titles.has(base + '（' + n + '）')) n++
+      section.title = base + '（' + n + '）'
+    }
+    counts.set(base, n)
+  }
+  return sections
+}
+
+export function getVersionPage(message: string, releases = changelogs) {
+  if (!releases.length) return '暂未找到插件版本日志。'
+  const latest = releases[0].version
+  const query = message.replace(/^插件/, '').replace(/^版本\s*/, '')
+  const example = releases.find(r => r.version !== latest && r.logs.length > 1)?.version ?? latest
+  if (['历史版本', '历史', '列表'].includes(query)) {
+    const series = new Map<string, { version: string, count: number }[]>()
+    for (const release of releases) {
+      const key = release.version.split('.')[0]
+      if (!series.has(key)) series.set(key, [])
+      series.get(key)!.push({ version: release.version, count: release.logs.length })
+    }
+    return {
+      mode: 'history', saveId: 'history', latest, example, count: releases.length,
+      series: Array.from(series, ([major, items]) => ({ major, items }))
+    }
+  }
+  // 版本号必须含有小数点，纯数字是最新版本的分类编号。
+  const [number, selector = ''] = query.includes('.') ? query.split(/\s+/) : [latest, query]
+  const release = releases.find(item => item.version === number)
+  if (!release) return '未找到版本 ' + number + '，发送 %历史版本 查看可用版本号。'
+  const sections = sectionsFor(release)
+  if (!sections.length) return '版本 ' + number + ' 暂无更新内容。'
+  const command = number === latest ? '%版本' : '%版本' + number
+  const shortcut = (id: number) => command + (number === latest ? '' : ' ') + id
+  const info = { latest, number, command, count: release.logs.length, total: sections.length }
+  if (!selector && sections.length > 1) {
+    return {
+      ...info, mode: 'directory', saveId: number + '-directory', example,
+      categories: sections.map(({ title, logs }, index) => ({
+        title, count: logs.length, preview: logs[0].title, command: shortcut(index + 1)
+      }))
+    }
+  }
+  const id = !selector ? 1 : /^\d+$/.test(selector) ? Number(selector) :
+    sections.findIndex(section => section.title === selector) + 1
+  const section = sections[id - 1]
+  if (!section) return '没有该分类，发送 ' + command + ' 查看版本 ' + number + ' 的更新内容。'
+  return {
+    ...info, mode: 'detail', saveId: number + '-' + id, id, section,
+    next: id < sections.length ? shortcut(id + 1) : undefined
+  }
+}
+
+const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 
 // 读取Yunzai-Bot的版本号
 const yunzaiVersion = packageJson.version
@@ -115,7 +156,7 @@ const version = {
   isMiao,
   name,
   get version() {
-    return currentVersion
+    return changelogs[0]?.version ?? ''
   },
   get yunzai() {
     return yunzaiVersion

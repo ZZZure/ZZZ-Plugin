@@ -1,0 +1,937 @@
+@use '../panel/colors';
+
+$ink: #0c0d11;
+$muted: #bbbcc6;
+$hatch: repeating-linear-gradient(115deg, currentColor 0 6px, transparent 6px 10px);
+@mixin row($gap: 0) { display: flex; align-items: center; gap: $gap; }
+@mixin italic { transform: skew(-10deg); transform-origin: left bottom; }
+@mixin fill { position: absolute; inset: 0; }
+
+body { width: 1040px; }
+.container {
+  background: radial-gradient(#ffffff08 1.2px, transparent 1.6px) 0 0 / 8px 8px, #111218;
+  overflow: hidden;
+}
+.copyright { padding: 22px 0 32px; color: #898b97; }
+.arena {
+  --flash: #ffd941;
+  --deep: #ee7610;
+  font-weight: 400;
+  line-height: 1.18;
+  b, h1, h2, h3, strong { font-weight: 400; }
+  img { display: block; }
+}
+.abyss { --flash: #ffce66; --deep: #ed721a; }
+.deadly {
+  --flash: #ff5745;
+  --deep: #df2037;
+  .normal, .label, h2:not(.hard), .fight:not(.hard) {
+    --flash: #fc62bd;
+    --deep: #ab228f;
+  }
+}
+.holo { --flash: #c392ff; --deep: #7642fa; }
+.void { --flash: #32f4ef; --deep: #0576ec; }
+.curtain { --flash: #ff78ba; --deep: #e9246c; }
+
+// 页头和分关使用各自的官方纹理，颜色与头像仍由挑战主题控制。
+.arena.abyss {
+  --poster-art: url('images/abyss-header.png');
+  --stage-art: url('images/abyss-header.png') center top / 100% auto;
+}
+.arena.deadly {
+  --poster-art: url('images/deadly-header.png');
+  --stage-art: url('images/deadly-normal.png') right top / 76% auto;
+  .fight.hard { --stage-art: url('images/deadly-hard.png') right top / 76% auto; }
+}
+.arena.holo {
+  --poster-art: url('images/deadly-normal-row.png');
+  --poster-layout: right 440px center / auto 100%;
+}
+.arena.void {
+  --poster-art: url('images/void-header.png');
+  --stage-art: url('images/void-header.png') right top / 100% auto;
+}
+.arena.curtain {
+  --poster-art: url('images/curtain-header.png');
+  --stage-art: url('images/curtain-header.png') center top / 100% auto;
+}
+.arena, .lane, .deadly h2, .deadly .fight {
+  --beam: color-mix(in srgb, var(--flash) 60%, white);
+  --lit: color-mix(in srgb, var(--flash) 35%, transparent);
+  --dim: color-mix(in srgb, var(--deep) 21%, transparent);
+}
+
+header { background: $ink; }
+.strip {
+  @include row(12px);
+  position: absolute;
+  top: 4px;
+  left: 32px;
+  height: 58px;
+  font-size: 19px;
+  img { width: 35px; }
+  span {
+    @include italic;
+    color: $ink;
+    padding: 3px 11px;
+    background: linear-gradient(120deg, var(--flash), var(--beam));
+    box-shadow: -2px 2px #000a;
+  }
+  b { @include italic; letter-spacing: 1.5px; text-shadow: 0 2px 2px #000; }
+}
+.identity {
+  @include row(13px);
+  position: relative;
+  padding: 0 34px;
+  min-height: 78px;
+  font-size: 21px;
+  white-space: nowrap;
+  background: linear-gradient(#262731, #15161d 17%, #101115);
+  box-shadow: 0 -1px 2px #ffffff50, 0 3px 5px #0009;
+  b { max-width: 410px; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 27px; color: var(--flash); }
+  small { color: $muted; font-size: 17px; }
+  span, strong { color: $muted; font-size: 19px; }
+  i { flex: 1; height: 8px; color: #8888994d; background: $hatch; }
+  .period {
+    max-width: 51%;
+    white-space: normal;
+    text-align: right;
+    font-size: 18px;
+    letter-spacing: .4px;
+    color: #c6c9d6;
+  }
+  .profile {
+    position: relative;
+    flex: none;
+    width: 50px;
+    height: 50px;
+    text-align: center;
+    line-height: 46px;
+    border: 2px solid var(--flash);
+    border-radius: 50%;
+    overflow: hidden;
+    color: var(--flash);
+    .face { @include fill; width: 100%; height: 100%; object-fit: cover; }
+  }
+}
+
+.poster {
+  position: relative;
+  isolation: isolate;
+  height: 392px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 35% 60% at 22% 22%, var(--dim), transparent),
+    var(--poster-art, none) var(--poster-layout, left top / 600px auto) no-repeat,
+    linear-gradient(116deg, #11121a 10%, #090b12 60%);
+  &::before, &::after { content: ''; @include fill; }
+  &::before {
+    clip-path: polygon(0 21%, 22% 14%, 14% 18.5%, 42% 9%, 39% 12%, 54% 6%, 48% 34%, 34% 41%, 43% 40%, 0 51%);
+    background:
+      radial-gradient(#1a002b2b 1.4px, transparent 1.8px) 1px 1px / 7px 7px,
+      linear-gradient(127deg, #08091470, transparent 13%, #ffffff3b 26%, transparent 44%),
+      linear-gradient(125deg, var(--flash), var(--deep) 46%, var(--flash) 52%);
+  }
+  &::after {
+    background: linear-gradient(120deg, var(--deep) 49%, var(--flash) 80%, var(--beam));
+    clip-path: polygon(42% 100%, 80% 94%, 74% 96%, 100% 87%, 100% 92%, 92% 94%, 100% 94%, 100% 100%);
+  }
+}
+// 倾斜画框，内层反向倾斜，保持人物比例。
+.panes {
+  $angle: 17deg;
+  position: absolute;
+  display: flex;
+  gap: 7px;
+  right: -83px;
+  inset-block: -5px;
+  width: 598px;
+  transform: skewX(-$angle);
+  background: #050610;
+  box-shadow: -4px 0 $ink, -6px 0 var(--beam), -12px 0 var(--flash), -16px 0 $ink, -18px 0 var(--deep), -24px 0 35px var(--dim);
+  &.count-0 {
+    background: linear-gradient(145deg, var(--deep), var(--flash));
+    color: #0a0b1499;
+    font-size: 228px;
+    letter-spacing: -25px;
+    line-height: 1.68;
+    padding-left: 30px;
+  }
+  &.count-1 { width: 475px; }
+  .cut {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    border-inline: 1px solid $ink;
+    background: linear-gradient(150deg, var(--flash), var(--deep));
+    &:nth-child(2) {
+      background: linear-gradient(150deg, white, var(--flash));
+      img { left: 48%; }
+    }
+    div { @include fill; transform: skewX($angle); }
+    img {
+      height: 100%;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      filter: contrast(1.09) saturate(1.11);
+    }
+    &::after {
+      content: '';
+      @include fill;
+      background:
+        linear-gradient(#0d0f2088, transparent 25%, transparent 61%, #090916cd 99%),
+        linear-gradient(125deg, #ffffff2b, transparent 23%, transparent 65%, #ffffff1c 65.2%, transparent 78%),
+        linear-gradient(90deg, var(--lit), transparent 11%);
+      border-left: 2px solid var(--flash);
+      box-shadow: inset 5px 1px 16px -10px var(--flash);
+    }
+    &:last-child { flex-grow: 1.32; }
+    &:last-child div { left: -81px; }
+  }
+  &::after {
+    content: '';
+    @include fill;
+    background: linear-gradient(100deg, var(--lit), transparent 16%, transparent 77%, var(--lit));
+    mix-blend-mode: soft-light;
+  }
+}
+.wordmark {
+  position: absolute;
+  inset: 0 auto 0 31px;
+  width: 453px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  padding-top: 194px;
+  h1 {
+    position: absolute;
+    top: 59px;
+    left: -2px;
+    transform: skewX(-13deg) rotate(-4deg);
+    font-size: 91px;
+    letter-spacing: -5px;
+    text-shadow: -2px 4px #070710, -4px 7px #070710, -6px 9px #08090c;
+    -webkit-text-stroke: 10px #08080e;
+    filter: drop-shadow(-1px 2px #08090c) drop-shadow(-3px 4px var(--deep));
+    white-space: nowrap;
+    &::after {
+      content: attr(data-title);
+      @include fill;
+      -webkit-text-stroke: 1px #ffffffd4;
+      background: linear-gradient(176deg, #fff 33%, #fdfdff 49%, #d1d4e0 51%, #fff 78%, var(--beam) 96%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+  }
+  .result {
+    margin-top: 4px;
+    gap: 13px;
+    font-size: 74px;
+    .max-score-icon { height: 1.19em; margin-block: -.07em; }
+    &:has(.battle-rating) {
+      font-size: 60px;
+      .percent { font-size: 17px; }
+    }
+  }
+  .label, .detail { padding-left: 5px; }
+  .label { color: var(--flash); font-size: 21px; letter-spacing: 1.4px; }
+  .detail { margin-top: 12px; max-width: 400px; color: #d7d8e0; font-size: 18px; }
+}
+.detail { font-size: 19px; color: #dedfe8; margin-top: 6px; white-space: pre-wrap; }
+.holo .detail {
+  @include row(16px);
+  white-space: nowrap;
+  .no-clear { color: #c4bfce; }
+  .flawless { font-size: 19px; }
+}
+.lane.holo .detail { justify-content: flex-end; }
+
+// 结局图在临界总分框的透明区域下方，缺图时保留主题底色。
+.score-frame {
+  isolation: isolate;
+  position: relative;
+  width: 414px;
+  aspect-ratio: 686 / 218;
+  background: radial-gradient(ellipse, var(--dim), $ink 72%);
+  border-radius: 9px;
+  box-shadow: 0 0 0 3px #07080b, 0 1px 0 4px #ffffff40, 0 5px 12px #0008;
+  .ending {
+    position: absolute;
+    z-index: -2;
+    width: 78%;
+    height: 96%;
+    left: 11%;
+    top: 2%;
+    object-fit: cover;
+    object-position: 50% 61%;
+    opacity: .85;
+    mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+  }
+  &::before, &::after {
+    content: '';
+    @include fill;
+    z-index: -1;
+    border-radius: inherit;
+  }
+  &::before {
+    background: url('images/void-score.png') center / contain no-repeat;
+    filter: brightness(.88) contrast(1.05);
+    .curtain & { background-image: url('images/curtain-score.png'); }
+  }
+  &::after {
+    background: linear-gradient(115deg, #fff1, transparent 22% 70%, var(--dim));
+    box-shadow: inset 0 1px #fffa;
+  }
+  .wordmark & {
+    .label, .detail {
+      position: absolute;
+      padding: 0;
+      margin: 0;
+      line-height: 1;
+      text-shadow: 0 2px #030304;
+    }
+    .label { left: 13%; top: 4%; font-size: 19px; }
+    .detail {
+      left: 5%;
+      bottom: 4%;
+      max-width: 90%;
+      color: #f4f5fb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .result {
+      isolation: isolate;
+      height: 100%;
+      justify-content: center;
+      margin: 0;
+      padding-bottom: 5px;
+      font-size: 58px;
+      .percent { font-size: 18px; }
+    }
+  }
+}
+
+// 两个难度共用一张危局卡片，成绩与星级分别显示。
+.assault-scores {
+  display: grid;
+  gap: 7px;
+  width: 422px;
+  .assault-row {
+    @include row(12px);
+    justify-content: space-between;
+    padding: 0 14px 0 20px;
+    height: 77px;
+    border-radius: 11px 5px;
+    background: url('images/deadly-normal-row.png') center / 100% 100% no-repeat;
+    box-shadow: inset 0 0 0 1px #ffffff21, 0 2px 2px #05050a;
+    &.hard { background-image: url('images/deadly-hard-row.png'); }
+    .result { font-size: 47px; margin: 0; gap: 10px; }
+    .percent { font-size: 16px; }
+  }
+  .division {
+    display: grid;
+    gap: 1px;
+    font-size: 23px;
+    color: var(--flash);
+    span { color: #eeebf2; font-size: 16px; }
+  }
+}
+.result {
+  @include row(17px);
+  font-size: 77px;
+  line-height: 1.06;
+  white-space: nowrap;
+  .number, .full-fallback { font-style: normal; letter-spacing: -.02em; }
+  .number {
+    background: linear-gradient(174deg, #fff 36%, #e6e9f5 59%, #c2c4d0 62%, white 85%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px #6d7084) drop-shadow(0 3px #07080e);
+  }
+  .battle-rating { font-size: .82em; }
+  .max-score-icon { aspect-ratio: auto; height: 1.14em; width: auto; }
+  .percent {
+    width: 6.5em;
+    height: 2.4em;
+    background: center / 100% 100% no-repeat;
+    font-size: 21px;
+    color: #0e0d15;
+    line-height: 2.4;
+    padding-right: 1.42em;
+    text-align: center;
+  }
+}
+
+.battles { padding: 1px 27px 0; }
+h2 {
+  @include row(13px);
+  margin: 24px 4px -3px;
+  font-size: 31px;
+  letter-spacing: .8px;
+  transform: skew(-9deg);
+  color: var(--flash);
+  &::before {
+    content: '';
+    width: 30px;
+    height: 25px;
+    transform: skew(-9deg);
+    background: linear-gradient(90deg, var(--deep) 18%, transparent 18% 32%, var(--flash) 32% 58%, transparent 58% 70%, var(--beam) 70%);
+  }
+  i { flex: 1; height: 2px; background: linear-gradient(to right, var(--lit), #ffffff18 50%); }
+}
+
+// 同一层斜纹贯穿首领和队伍，外沿只保留一圈细高光。
+.fight, .lane {
+  isolation: isolate;
+  position: relative;
+  margin-top: 24px;
+  border-radius: 22px 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 0 2px #040408, 0 3px 0 3px #2a2c32, 0 9px 18px #0009;
+  &::before, &::after {
+    @include fill;
+    content: '';
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  &::before {
+    z-index: -1;
+    opacity: .85;
+    background:
+      radial-gradient(ellipse 42% 52% at 8% 15%, var(--lit), transparent),
+      linear-gradient(117deg, transparent 45%, #e0dffa08 45.2%, transparent 57%, transparent 80%, #939faa08 80.2%, transparent 88%),
+      repeating-linear-gradient(115deg, #ffffff05 0 1px, transparent 1px 4px);
+  }
+  &::after {
+    z-index: 2;
+    border: 2px solid transparent;
+    background: linear-gradient(115deg, #ffffff62, #ffffff13 18%, #ffffff38 48%, #ffffff12 68%, #ffffff28) border-box;
+    -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+  }
+}
+.fight {
+  background:
+    linear-gradient(110deg, #090b11a8 12%, #14141e66 55%, #14141e24 85%),
+    var(--stage-art, none) no-repeat,
+    radial-gradient(ellipse at 25% -30%, #353743, #14151c 80%);
+}
+// 拟境的前景与底纹复用同一个内嵌首领图。
+.boss-backdrop {
+  @include fill;
+  z-index: -1;
+  background: var(--boss-image) center / cover no-repeat;
+  opacity: .14;
+}
+.match, .lane {
+  display: flex;
+  position: relative;
+  --art-width: 294px;
+}
+.target {
+  width: var(--art-width);
+  margin-right: -24px;
+  position: relative;
+  flex-shrink: 0;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 -155px 0 0;
+    background:
+      linear-gradient(120deg, transparent 24%, var(--flash) 24.4%, var(--beam) 26%, transparent 26.3% 28%, var(--deep) 28.1%, var(--flash) 35%, transparent 35.2%),
+      radial-gradient(ellipse 55% 87% at 24% 45%, var(--flash), var(--dim) 77%, transparent),
+      linear-gradient(128deg, var(--dim), transparent 79%);
+    mask-image: radial-gradient(ellipse 65% 89% at 24% 35%, black 20%, transparent 99%);
+  }
+  .boss-figure {
+    @include fill;
+    width: 100%;
+    height: 100%;
+    background: var(--boss-image, none) center 35% / cover no-repeat;
+    object-fit: cover;
+    object-position: 50% 35%;
+    filter: drop-shadow(3px 1px var(--flash)) drop-shadow(0 0 14px var(--lit)) saturate(1.12) contrast(1.06);
+    mask-image: linear-gradient(90deg, black 54%, #000e 64%, #0006 82%, transparent);
+  }
+  .emblem {
+    position: absolute;
+    left: 17px;
+    bottom: 16px;
+    width: 66px;
+    height: 66px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px #000c);
+  }
+}
+.match:not(:last-child) .target { mask-image: linear-gradient(black 71%, transparent); }
+.fight-body { flex: 1; min-width: 0; padding: 0 32px 23px; position: relative; }
+.target + .fight-body { padding-left: 4px; }
+
+// 单队收紧间距，让出左侧空间给首领。双队和启幕沿用原来的队列宽度。
+.arena:not(.curtain) .fight:not(.duo) .match {
+  --art-width: 380px;
+  .target .boss-figure {
+    width: 94%;
+    background-position: center 12%;
+    mask-image: linear-gradient(90deg, black 72%, #000e 79%, transparent);
+  }
+  .fight-body { padding-bottom: 27px; }
+  .teams { margin-top: 24px; }
+  .units { justify-content: center; gap: var(--unit-gap, 30px); padding-inline: 6px; }
+  .caption .long {
+    font-size: clamp(12px, calc(95px / var(--letters)), 16px);
+    & + small { font-size: 13px; }
+  }
+  .pet .caption .long { font-size: clamp(12px, calc(69px / var(--letters)), 15px); }
+}
+// 临界无首领图时主队独占整行，支援队保持原有间距。
+.void .match .fight-body:only-child { --unit-gap: 10.5%; }
+.stage-info {
+  position: relative;
+  padding: 15px 0 12px;
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -32px 0 -170px;
+    background: linear-gradient(98deg, var(--dim), transparent 50%), url('images/boss-mask.png') left top / 660px 336px no-repeat;
+    mask-image: linear-gradient(#000a, transparent);
+  }
+}
+.heading {
+  @include row(39px);
+  justify-content: space-between;
+  min-height: 64px;
+  h3 {
+    @include row(14px);
+    min-width: 0;
+    flex: 1;
+    container-type: inline-size;
+    font-size: 34px;
+    letter-spacing: -.6px;
+    transform: skewX(-8deg);
+    text-shadow: 0 3px #05060c, 0 4px 7px #0009;
+    span {
+      font-size: clamp(24px, calc((100cqw - var(--index, 0px)) / var(--letters)), 34px);
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+    em + span { --index: 62px; }
+  }
+  em {
+    font: normal 39px zzz;
+    letter-spacing: -2px;
+    text-shadow: none;
+    background: linear-gradient(150deg, var(--beam), var(--flash) 53%, var(--deep));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(1px 2px #05060c);
+  }
+  .result {
+    position: relative;
+    isolation: isolate;
+    justify-content: flex-end;
+    font-size: 52px;
+    gap: 14px;
+    flex: none;
+    min-width: 173px;
+    &:not(:has(*)) { display: none; }
+    &:has(.battle-rating) { min-width: 226px; }
+    &:has(> .battle-rating:only-child) { min-width: 85px; justify-content: center; }
+    // 只倾斜底板，普通得分、满分卡片和评级都保持正立。
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: -50px -70px -5px -16px;
+      background:
+        linear-gradient(118deg, transparent 29%, #ffffff0d 30%, transparent 49%),
+        linear-gradient(165deg, #2f323e, #1b1c26 45%, #101115 82%);
+      border-radius: 0 0 0 15px;
+      border-left: 4px solid var(--flash);
+      box-shadow: -3px 4px #05060a, -3px 5px 1px #ffffff44, inset 2px -2px #ffffff1c;
+      transform: skewX(-20deg);
+    }
+  }
+  // 按素材可见数字的边界抵消投影留白，行高与普通分数同为 1.06em。
+  .max-score-icon {
+    height: 1.31em;
+    margin-block: -.125em;
+    &.score65000 { margin-inline: -.11em -.23em; position: relative; bottom: .02em; }
+    &.score50000 { margin-inline: -.02em -.09em; }
+    &.score149500, &.score182000 { margin-inline: -.125em -.14em; }
+  }
+  .percent { font-size: 17px; }
+}
+.meta, .team-caption {
+  @include row(16px);
+  font-size: 20px;
+  color: #e6e6ed;
+  b, strong { color: var(--flash); }
+  span {
+    @include row(7px);
+    img { width: 29px; height: 29px; }
+  }
+  time { color: #bbc0cc; font: 600 18px/1.1 Arial, sans-serif; letter-spacing: .7px; margin-left: auto; }
+}
+.meta {
+  margin-top: 10px;
+  min-height: 32px;
+  flex-wrap: wrap;
+  row-gap: 5px;
+  time:only-child { margin-left: 0; }
+  &:not(:has(*)) { display: none; }
+}
+.holo .flawless {
+  @include row(.3em);
+  @include italic;
+  position: relative;
+  padding: 0 .65em 0 .45em;
+  border-radius: 8px 2px;
+  line-height: 1.5;
+  font-size: 23px;
+  color: #22140b;
+  background: linear-gradient(115deg, #ffae24, #ffe364 30%, #fff7b9 44%, #ffda47 61%, #ffbd28);
+  box-shadow: inset 0 1px #fff8be, 0 2px #a45516, 0 3px 5px #07030b;
+  &::before {
+    content: '';
+    width: 1em;
+    height: 1.08em;
+    background: currentColor;
+    clip-path: polygon(50% 0, 97% 16%, 91% 65%, 76% 83%, 50% 100%, 24% 83%, 9% 65%, 3% 16%);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    top: .34em;
+    left: .6em;
+    width: .7em;
+    height: .72em;
+    background: #ffe36c;
+    clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+  }
+}
+.stars {
+  @include row(2px);
+  i {
+    width: 29px;
+    height: 29px;
+    background: url('images/star-dark.png') center / contain no-repeat;
+    &.lit { background-image: url('images/star-light.png'); }
+    .hard &.lit { background-image: url('images/star-hard.png'); }
+    .holo & { background-image: url('images/holo-star-gray.png'); }
+    .holo &.lit { background-image: url('images/holo-star-light.png'); }
+  }
+}
+
+.teams {
+  display: flex;
+  gap: 28px;
+  margin-top: 17px;
+}
+.team {
+  flex: 1;
+  min-width: 0;
+  --size: 126px;
+  --badge: 30px;
+  --rim: 7px;
+}
+.team-caption {
+  margin-bottom: 13px;
+  font-size: 19px;
+  .battle-rating { font-size: 22px; }
+}
+.units {
+  @include row(14px);
+  align-items: end;
+  justify-content: space-between;
+}
+.no-team, .empty { color: #aaaab5; padding: 24px; }
+
+// 同一切角轮廓用于外沿、内衬和头像。色条位于稀有度和影画的对角。
+.unit {
+  width: var(--size);
+  max-width: 100%;
+  min-width: 0;
+  .photo {
+    --tone: color-mix(in srgb, var(--agent, #a9b3bd) 67%, white);
+    --cut: polygon(0 0, 85% 0, 100% 15%, 100% 100%, 15% 100%, 0 85%);
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 6%;
+    filter: drop-shadow(0 2px #050506) drop-shadow(0 3px 3px #050611ad);
+    &.rarity-S { --tone: #ffc262; }
+    &.rarity-A { --tone: #c789ff; }
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      clip-path: var(--cut);
+      border-radius: 8%;
+    }
+    &::before {
+      inset: calc(-1 * var(--rim));
+      background:
+        linear-gradient(135deg, transparent 38%, var(--tone) 38% 40%, #08090f 40.5% 42%, var(--tone) 42% 57%, transparent 57.5%),
+        linear-gradient(140deg, #757987 -15%, #2b2c36 39%, #16161e 62%, #40424c 106%);
+      box-shadow: inset 0 1px #ffffff50, inset 0 -1px #ffffff1f;
+    }
+    &::after {
+      inset: calc(-.48 * var(--rim));
+      background: #090a0f;
+    }
+  }
+  .portrait {
+    @include fill;
+    overflow: hidden;
+    clip-path: var(--cut);
+    border-radius: inherit;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--agent, #646674) 84%, #101018),
+      var(--agent, #444551) 66%, color-mix(in srgb, var(--agent, #666674) 67%, white));
+    &::after {
+      content: '';
+      @include fill;
+      box-shadow: inset 0 1px #ffffff70;
+      background: linear-gradient(0deg, #08091588, transparent 27%), linear-gradient(128deg, #ffffff33, transparent 26%);
+    }
+    img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 12%; }
+  }
+  .rank-icon {
+    position: absolute;
+    width: var(--badge);
+    left: calc(-1 * var(--rim));
+    top: calc(-1 * var(--rim));
+    border: 3px solid #090a0d;
+    border-radius: 30% 0;
+    background-color: #090a0d;
+    z-index: 1;
+  }
+  .cinema {
+    @include colors.cinema;
+    position: absolute;
+    z-index: 1;
+    bottom: calc(-1 * var(--rim));
+    right: calc(-1 * var(--rim));
+    width: var(--badge);
+    height: var(--badge);
+    display: grid;
+    place-items: center;
+    border-radius: 30% 0;
+    font-size: calc(var(--badge) * .65);
+    border: 3px solid #090a0d;
+    color: #fff;
+  }
+  .caption {
+    @include row(6px);
+    margin-top: 18px;
+    justify-content: center;
+    font-size: 19px;
+    white-space: nowrap;
+    text-shadow: 0 2px 2px #0008;
+    small { color: $muted; font-size: 15px; }
+    .long { font-size: 16px; }
+  }
+}
+.pet {
+  width: calc(var(--size) * .78);
+  .rarity-S .portrait { background: linear-gradient(145deg, #5c4e53, #bf8342 65%, #ffd583); }
+  .rarity-A .portrait { background: linear-gradient(145deg, #514867, #985acf); }
+  .portrait img { transform: scale(1.28); transform-origin: 50% 38%; }
+  .rank-icon { width: calc(var(--badge) * .86); }
+}
+.holo .team { --size: 148px; }
+.units:not(:has(.unit:nth-child(3))) { justify-content: space-evenly; }
+
+.duo {
+  .teams { gap: 36px; }
+  .team { --size: 99px; --badge: 25px; --rim: 5px; }
+  .team + .team { position: relative; }
+  .team + .team::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -19px;
+    width: 1px;
+    background: linear-gradient(transparent,#ffffff44,transparent);
+  }
+  .caption { font-size: 17px; margin-top: 14px; }
+  .caption small { font-size: 13px; }
+  .caption .long { font-size: clamp(12px, calc(var(--size) / var(--letters)), 16px); line-height: 20px; }
+  .teams:has(.long + small) .caption { flex-direction: column; gap: 1px; }
+  .team-caption {
+    gap: 9px;
+    margin-top: -7px;
+    font-size: 17px;
+    &::after { content: ''; height: 1px; background: #ffffff20; flex: 1; }
+  }
+}
+// 式舆低层双队共用整行，分别收拢在带队号的底板中。
+.abyss .duo {
+  .teams { gap: 44px; margin: 9px -12px 0; }
+  .team {
+    --size: 96px;
+    padding: 14px 16px 15px;
+    background: linear-gradient(125deg, #080a10cc, #101118c9);
+    border: 1px solid #ffffff1f;
+    border-radius: 15px;
+    box-shadow: 0 1px #ffffff25, inset 0 4px 10px #0007;
+  }
+  .team + .team::before {
+    inset: 11% auto 11% -26px;
+    width: 6px;
+    background: repeating-linear-gradient(130deg, var(--flash) 0 5px, transparent 5px 10px);
+    opacity: .53;
+    mask-image: linear-gradient(transparent, black 32%, black 68%, transparent);
+  }
+  .units { justify-content: center; gap: 36px; }
+  .units:has(.unit:nth-child(4)) { --size: 94px; gap: 16px; }
+  .teams:has(.unit:nth-child(4)) .caption { flex-direction: column; gap: 1px; }
+  .team-caption {
+    margin: 0 0 16px;
+    font-size: 18px;
+    b {
+      padding: 2px 13px 3px;
+      transform: skewX(-10deg);
+      color: #111319;
+      background: var(--flash);
+      border-radius: 3px;
+    }
+    &::after { height: 2px; background: linear-gradient(90deg, var(--lit), transparent); }
+  }
+}
+.support, .bonds {
+  position: relative;
+  margin: 0 18px 18px;
+  background: linear-gradient(109deg, #090910, #16171d);
+  border-radius: 14px;
+  box-shadow: inset 0 4px 8px #0009, 0 1px 2px #ffffff30;
+  border-image: url('images/detail-frame.png') 48 68 24 24 / 24px 34px 12px 12px;
+}
+.support {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 50px;
+  padding: 20px 28px 24px;
+  .team { --size: 83px; --badge: 23px; --rim: 4px; }
+  .team-caption span { margin-left: auto; font-size: 17px; }
+  &.triple {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 36px;
+    .team { --size: 64px; --badge: 21px; --rim: 3px; }
+  }
+}
+.bonds {
+  @include row(15px);
+  flex-wrap: wrap;
+  padding: 16px 25px;
+  b { margin-right: 10px; color: #e0dce3; font-size: 20px; }
+}
+.bond {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  padding: 2px;
+  background: #333642;
+  border-radius: 11px;
+  border: 2px solid #606372;
+  &.rarity-2 { border-color: #569fe8; background: #1a3555; }
+  &.rarity-3 { border-color: #ac65f4; background: #412563; }
+  &.rarity-4 { border-color: #f4ae43; background: #594025; }
+  img { width: 100%; }
+  span {
+    position: absolute; bottom: -6px; right: -5px;
+    min-width: 22px; font-size: 16px; text-align: center;
+    border-radius: 5px; background: $ink;
+  }
+}
+
+footer {
+  padding: 0 33px;
+  .switch {
+    @include row(16px);
+    margin-top: 21px;
+    color: #dedee7;
+    font-size: 19px;
+    b { color: var(--flash); }
+    i { flex: 1; height: 8px; background: $hatch; color: #35363f; }
+  }
+  p { font-size: 17px; color: #9b9ca9; text-align: center; margin-top: 20px; }
+}
+
+.overview-line {
+  @include italic;
+  font-size: 53px;
+  margin-left: 4px;
+  line-height: .98;
+  color: var(--flash);
+  &.second { color: white; }
+  span { margin-left: 12px; color: var(--flash); }
+}
+.lane {
+  display: flex;
+  min-height: 213px;
+  margin-top: 17px;
+  --art-width: 244px;
+  // 卡片自带外框的素材仅取中间画面，使用与详情相同的切角外沿。
+  background:
+    linear-gradient(105deg, #14151e66, #0c0d14aa 37%, #16162144 70%, #0909150f),
+    var(--lane-art) no-repeat, #13131b;
+  &.abyss { --lane-art: url('images/abyss-overview.png') center 55% / 113% auto; }
+  &.deadly { --lane-art: url('images/deadly-normal-row.png') right center / cover; }
+  &.holo { --lane-art: url('images/deadly-normal-row.png') right center / auto 134%; }
+  &.void { --lane-art: url('images/void-overview.png') right center / cover; }
+  &.curtain { --lane-art: url('images/curtain-overview.png') center / 110% 150%; }
+  &:has(.assault-scores) {
+    --lane-art: linear-gradient(#49101f77, #26164699);
+    .assault-scores {
+      width: 494px;
+      margin: auto 21px auto auto;
+    }
+    .assault-row {
+      height: 88px;
+      padding-inline: 24px 19px;
+      .result { font-size: 54px; }
+      .percent { font-size: 18px; }
+    }
+  }
+  .target {
+    b { position: absolute; font-size: 130px; left: 9px; top: 20px; @include italic; }
+  }
+  h3 {
+    font-size: 43px;
+    letter-spacing: -1px;
+    @include italic;
+    margin: 6px 0 9px;
+    text-shadow: 0 4px $ink;
+  }
+  small { color: var(--flash); font-size: 17px; }
+  .lane-info {
+    padding-block: 22px;
+    b {
+      @include italic;
+      margin-top: 12px;
+      display: inline-block;
+      font-size: 18px;
+      padding: 3px 14px;
+      background: var(--flash);
+      color: $ink;
+    }
+  }
+  .dates { color: #d7d7df; font-size: 17px; }
+  .label { color: var(--flash); font-size: 22px; }
+  .lane-stat, .empty {
+    margin: auto 27px auto auto;
+    text-align: right;
+    .result { justify-content: flex-end; font-size: 64px; margin: 6px 0; }
+  }
+  &.missing { filter: grayscale(1); opacity: .66; }
+}
