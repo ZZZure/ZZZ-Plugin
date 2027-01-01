@@ -4,16 +4,9 @@ import { rulePrefix } from "../lib/common.js"
 import { ZZZPlugin } from "../lib/plugin.js"
 import settings from "../lib/settings.js"
 import { saveVoidFrontBattleData } from "../lib/db.js"
-import {
-  isGroupRankAllowed,
-  isUserRankAllowed,
-  addUserToGroupRank,
-  setUidAndQQ,
-} from "../lib/rank.js"
+import { registerActivityRank } from "../lib/rank.js"
 
 export class VoidFrontBattle extends ZZZPlugin {
-  isGroupRankAllowed: typeof isGroupRankAllowed
-
   constructor() {
     super({
       name: "[ZZZ-Plugin]voidFrontBattle",
@@ -27,11 +20,10 @@ export class VoidFrontBattle extends ZZZPlugin {
         },
       ],
     })
-    this.isGroupRankAllowed = isGroupRankAllowed
   }
 
   async voidFrontBattle() {
-    const { api, deviceFp } = await this.getAPI()
+    const { api, deviceFp, uid } = await this.getAPI()
     await this.getPlayerInfo()
 
     const isPeriod = this.e.msg.match(`(上期|往期)`)
@@ -49,21 +41,8 @@ export class VoidFrontBattle extends ZZZPlugin {
       return this.reply("暂无临界推演数据")
     }
 
-    const rank_type = "VOID_FRONT_BATTLE"
-    const uid = await this.getUID()
-    let userRankAllowed: boolean | null = null
-    if (!isPeriod && uid && this.isGroupRankAllowed()) {
-      if (this.e?.group_id) {
-        await addUserToGroupRank(rank_type, uid, this.e.group_id)
-        await setUidAndQQ(this.e.group_id, uid, this.queryUserId)
-        userRankAllowed = !!(await isUserRankAllowed(rank_type, uid, this.e.group_id))
-      }
-
-      saveVoidFrontBattleData(uid, {
-        player: this.e.playerCard!,
-        result: voidFrontBattleDetail.void_front_battle_detail,
-      })
-    }
+    const userRankAllowed = isPeriod ? null : await registerActivityRank(this, uid, 'VOID_FRONT_BATTLE', () =>
+      saveVoidFrontBattleData(uid, { player: this.e.playerCard!, result: voidFrontBattleDetail.void_front_battle_detail }))
     return showBattle(this, deduction(voidFrontBattleDetail.void_front_battle_detail), !!isPeriod, userRankAllowed)
   }
 }

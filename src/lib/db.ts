@@ -86,7 +86,7 @@ export function recordPanelHistory(uid: string, previous: ZZZ.DBMap['panel'], up
  * 保存深渊数据
  */
 export function saveAbyssData(uid: string, data: ZZZ.DBMap['abyss']) {
-  setDB('abyss', uid, data)
+  return setDB('abyss', uid, data)
 }
 
 /**
@@ -121,7 +121,7 @@ export function removeAllAbyssData(): boolean {
  * 保存危局数据
  */
 export function saveDeadlyData(uid: string, data: ZZZ.DBMap['deadly']) {
-  setDB('deadly', uid, data)
+  return setDB('deadly', uid, data)
 }
 
 /**
@@ -156,7 +156,7 @@ export function removeAllDeadlyData(): boolean {
  * 保存临界推演数据
  */
 export function saveVoidFrontBattleData(uid: string, data: ZZZ.DBMap['voidFrontBattle']) {
-  setDB('voidFrontBattle', uid, data);
+  return setDB('voidFrontBattle', uid, data)
 }
 
 /**
@@ -205,7 +205,7 @@ export function saveMonthlyData(uid: string, data: ZZZ.DBMap['monthly']) {
  * 保存爬塔数据
  */
 export function saveClimbingTowerData(uid: string, data: ZZZ.DBMap['climbingTower']) {
-  setDB('climbingTower', uid, data);
+  return setDB('climbingTower', uid, data)
 }
 
 /**
@@ -240,7 +240,7 @@ export function removeAllClimbingTowerData() {
  * 保存拟境湮灭战数据
  */
 export function saveHoloBossData(uid: string, data: ZZZ.DBMap['holoBoss']) {
-  setDB('holoBoss', uid, data)
+  return setDB('holoBoss', uid, data)
 }
 
 /**

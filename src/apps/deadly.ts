@@ -1,14 +1,12 @@
 import { assault } from '../lib/challenge.js'
 import { showBattle } from '../lib/challengeView.js'
-import { isGroupRankAllowed, isUserRankAllowed, addUserToGroupRank, setUidAndQQ } from '../lib/rank.js'
+import { registerActivityRank } from '../lib/rank.js'
 import { rulePrefix } from '../lib/common.js'
 import { saveDeadlyData } from '../lib/db.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
 
 export class deadly extends ZZZPlugin {
-  isGroupRankAllowed: typeof isGroupRankAllowed
-
   constructor() {
     super({
       name: '[ZZZ-Plugin]deadly',
@@ -22,11 +20,10 @@ export class deadly extends ZZZPlugin {
         }
       ]
     })
-    this.isGroupRankAllowed = isGroupRankAllowed
   }
 
   async deadly() {
-    const { api, deviceFp } = await this.getAPI()
+    const { api, deviceFp, uid } = await this.getAPI()
     await this.getPlayerInfo()
     const isPeriod = /上期|往期/.test(this.e.msg)
     const method = isPeriod ? 'zzzDeadlyPeriod' : 'zzzDeadly'
@@ -39,23 +36,8 @@ export class deadly extends ZZZPlugin {
     if (!deadlyData?.has_data) {
       return this.reply('没有危局强袭战数据')
     }
-    // 持久化到文件
-    const rank_type = 'DEADLY'
-    const uid = await this.getUID()
-    let userRankAllowed: boolean | null = null
-    if (!isPeriod && uid && this.isGroupRankAllowed()) {
-      if (this.e?.group_id) {
-        await addUserToGroupRank(rank_type, uid, this.e.group_id)
-        await setUidAndQQ(this.e.group_id, uid, this.queryUserId)
-        userRankAllowed = !!(await isUserRankAllowed(rank_type, uid, this.e.group_id))
-      }
-
-      // 存记录的时候先不管 userRankAllowed
-      saveDeadlyData(uid, {
-        player: this.e.playerCard!,
-        result: deadlyData
-      })
-    }
+    const userRankAllowed = isPeriod ? null : await registerActivityRank(this, uid, 'DEADLY', () =>
+      saveDeadlyData(uid, { player: this.e.playerCard!, result: deadlyData }))
     return showBattle(this, assault(deadlyData), !!isPeriod, userRankAllowed)
   }
 }

@@ -106,7 +106,7 @@ export const activityBoards = {
     }
   },
   deadly: {
-    title: '危局强袭战', tag: '常规', theme: 'deadly', command: '%危局',
+    title: '危局强袭战', tag: '试炼', theme: 'deadly', command: '%危局',
     rule: '先比星数，再比总分，同分时先达成者优先',
     details(result: Mys.Deadly): Details {
       return {

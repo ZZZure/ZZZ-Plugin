@@ -1,4 +1,4 @@
-import { isGroupRankAllowed, isUserRankAllowed, addUserToGroupRank, setUidAndQQ } from '../lib/rank.js'
+import { registerActivityRank } from '../lib/rank.js'
 import { saveCurtainData } from '../lib/db.js'
 import { opening } from '../lib/challenge.js'
 import { showBattle } from '../lib/challengeView.js'
@@ -23,7 +23,7 @@ export class voidFrontBattlePeriod extends ZZZPlugin {
   }
 
   async voidFrontBattlePeriod() {
-    const { api, deviceFp } = await this.getAPI()
+    const { api, deviceFp, uid } = await this.getAPI()
     await this.getPlayerInfo()
     const isPeriod = Boolean(this.e.msg.match('(上期|往期)'))
     const method = isPeriod ? 'zzzVoidFrontBattlePeriodDetailPeriod' : 'zzzVoidFrontBattlePeriodDetail'
@@ -40,18 +40,11 @@ export class voidFrontBattlePeriod extends ZZZPlugin {
       return this.reply('没有启幕编演数据')
     }
 
-    const group = this.e.group_id
-    let userRankAllowed: boolean | null = null
-    if (!isPeriod && group && !this.e.isPrivate && isGroupRankAllowed.call(this) && Number(periodData.total_score) > 0) {
-      const uid = await this.getUID()
-      if (uid && saveCurtainData(uid, {
+    const userRankAllowed = !isPeriod && Number(periodData.total_score) > 0
+      ? await registerActivityRank(this, uid, 'CURTAIN', () => saveCurtainData(uid, {
         player: this.e.playerCard!, result: periodData, updateTime: Math.floor(Date.now() / 1000)
-      })) {
-        await addUserToGroupRank('CURTAIN', uid, group)
-        await setUidAndQQ(group, uid, this.queryUserId)
-        userRankAllowed = !!(await isUserRankAllowed('CURTAIN', uid, group))
-      }
-    }
+      }))
+      : null
 
     return showBattle(this, opening(periodData), !!isPeriod, userRankAllowed)
   }

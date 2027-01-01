@@ -109,7 +109,9 @@ async function ranking(options = {}) {
   const plugin = { ZZZPlugin: class {
     constructor(options) { this.rule = options.rule }
     parseMsgPrefix() { return this.e.msg.replace(new RegExp(rulePrefix), '') }
-    get queryUserId() { return this.e.user_id }
+    get queryUserId() {
+      return this.e.at && !this.e.atBot && config.query?.others !== false ? this.e.at : this.e.user_id
+    }
     async getUID() { return '10000001' }
   } }
   const battleRating = await load('lib/battleRating.ts', {})
@@ -160,9 +162,9 @@ async function ranking(options = {}) {
     await f.panel.handleRule()
     return f
   }
-  const activity = async (file, msg, result) => {
+  const activity = async (file, msg, result, extra = {}) => {
     const saves = []
-    const save = uid => saves.push(uid)
+    const save = uid => { saves.push(uid); return !options.failSave }
     const mod = await load('apps/' + file + '.ts', {
       '../lib/common.js': { rulePrefix },
       '../lib/plugin.js': plugin,
@@ -170,7 +172,7 @@ async function ranking(options = {}) {
       '../lib/rank.js': activityRank,
       '../lib/db.js': {
         saveAbyssData: save, saveDeadlyData: save, saveVoidFrontBattleData: save, saveCurtainData: save,
-        saveClimbingTowerData: save, saveHoloBossData: save, getHoloBossData: () => null
+        saveClimbingTowerData: save, saveHoloBossData: save, getHoloBossData: () => options.previousHolo
       },
       '../lib/challenge.js': await load('lib/challenge.ts', { './battleRating.js': battleRating }),
       '../lib/challengeView.js': {
@@ -181,9 +183,10 @@ async function ranking(options = {}) {
     })
     const [App] = Object.values(mod)
     const app = new App()
-    app.e = { ...event, msg: '#zzz' + msg }
-    app.getAPI = async () => ({ api: { getFinalData: async () => result } })
-    app.getPlayerInfo = async () => {}
+    app.e = { ...event, msg: '#zzz' + msg, ...extra }
+    const uid = String(app.queryUserId) === '11' ? '10000001' : '10000002'
+    app.getAPI = async () => ({ uid, api: { getFinalData: async () => result } })
+    app.getPlayerInfo = async () => { app.e.playerCard = { player: { game_uid: options.cardUid || uid } } }
     const renders = []
     app.render = (path, data) => renders.push({ path, data })
     await app[app.rule[0].fnc]()
@@ -299,36 +302,82 @@ test('活动榜被黑名单禁用后立即中止，不继续读榜或影响角�
   assert.match((await command('#zzz雅排名')).replies[0], /暂无/)
 })
 
-test('关闭总开关后六类个人战绩仍可查，不登记、保存或显示参榜提示', async () => {
-  const { activity, config, switches } = await ranking()
-  config.enable = false
-  const cases = [
-    ['abyss', '深渊', { hadal_ver: 'v2', hadal_info_v2: { first_layer_detail: {} } }],
-    ['deadly', '危局', { has_data: true }],
-    ['holoBoss', '拟境', { unlock: true, list: [{}] }],
-    ['voidFrontBattle', '临界', { void_front_battle_detail: { void_front_battle_abstract_info_brief: { rank_percent: 10 } } }],
-    ['voidFrontBattlePeriod', '启幕', { has_detail_record: true, total_score: 50000 }],
-    ['climbingTower', '爬塔', {}]
-  ]
-  for (const args of cases) {
-    const { renders, saves } = await activity(...args)
-    assert.equal(renders.length, 1)
-    assert.equal(renders[0].data.userRankAllowed, null)
-    assert.deepEqual(saves, [])
-    assert.equal(switches.size, 0)
+const personalRecords = [
+  ['abyss', '深渊', { hadal_ver: 'v2', hadal_info_v2: { first_layer_detail: {} } }],
+  ['deadly', '危局', { has_data: true }],
+  ['holoBoss', '拟境', { unlock: true, list: [{}] }],
+  ['voidFrontBattle', '临界', { void_front_battle_detail: { void_front_battle_abstract_info_brief: { rank_percent: 10 } } }],
+  ['voidFrontBattlePeriod', '启幕', { has_detail_record: true, total_score: 50000 }],
+  ['climbingTower', '爬塔', {}]
+]
+
+test('关闭总开关、代查、私聊或上期仍可查个人战绩，不保存、登记或显示参榜提示', async () => {
+  const { activity, config, switches, hashes } = await ranking()
+  for (const args of personalRecords) {
+    for (const { enable = true, ...extra } of [
+      { enable: false }, { at: 22 }, { isPrivate: true }, { group_id: undefined }, { user_id: undefined }
+    ]) {
+      config.enable = enable
+      const { renders, saves } = await activity(...args, extra)
+      assert.equal(renders.length, 1)
+      assert.equal(renders[0].data.userRankAllowed, null)
+      assert.deepEqual(saves, [])
+      assert.equal(switches.size, 0)
+      assert.equal(hashes.size, 0)
+    }
   }
   config.enable = true
-  for (const [file, msg, data] of cases.slice(0, 5)) {
+  for (const [file, msg, data] of personalRecords.slice(0, 5)) {
     const { saves, renders } = await activity(file, '上期' + msg, data)
     assert.equal(renders.length, 1)
     assert.deepEqual(saves, [])
     assert.equal(switches.size, 0)
   }
-  for (const args of cases) {
+  for (const args of personalRecords) {
     const { renders, saves } = await activity(...args)
     assert.equal(renders[0].data.userRankAllowed, true)
     assert.deepEqual(saves, ['10000001'])
   }
+})
+
+test('活动排名黑白名单兼容字符串和数字群号，按实际查询对象判断是否报名', async () => {
+  const { activity, config, command, switches, hashes } = await ranking()
+  const curtain = personalRecords[4]
+  config.black_list = [100]
+  assert.match((await command('#zzz启幕排名', { group_id: '100' })).replies[0], /已关闭/)
+  assert.deepEqual((await activity(...curtain, { group_id: '100' })).saves, [])
+  assert.equal(switches.size, 0)
+  config.allow_group = false
+  config.white_list = ['100']
+  assert.match((await command('#zzz启幕排名')).replies[0], /暂无本期/)
+  for (const extra of [{ at: '11' }, { at: 99, atBot: true }]) {
+    assert.deepEqual((await activity(...curtain, extra)).saves, ['10000001'])
+  }
+  config.query = { others: false }
+  assert.deepEqual((await activity(...curtain, { at: 22 })).saves, ['10000001'])
+  assert.equal(hashes.get('ZZZ:RANK:OWNER:100')['10000001'], '11')
+})
+
+test('战绩写入失败或返回的玩家与查询 UID 不符时仍出图，不修改归属与报名', async () => {
+  for (const opts of [{ failSave: true }, { cardUid: '10000002' }]) {
+    const { activity, switches, hashes } = await ranking(opts)
+    for (const args of personalRecords) {
+      const { renders, saves } = await activity(...args)
+      assert.equal(renders[0].data.userRankAllowed, null)
+      assert.deepEqual(saves, opts.failSave ? ['10000001'] : [])
+      assert.equal(switches.size, 0)
+      assert.equal(hashes.size, 0)
+    }
+  }
+})
+
+test('拟境未超越本期最佳时仍可加入本群，不改写原始记录', async () => {
+  const start_time = battleDate(1)
+  const { activity, switches } = await ranking({ previousHolo: { result: { start_time, list: [{ star: 4 }] } } })
+  const { renders, saves } = await activity('holoBoss', '拟境', { unlock: true, start_time, list: [{ star: 3 }] })
+  assert.deepEqual(saves, [])
+  assert.equal(renders[0].data.userRankAllowed, true)
+  assert.equal(switches.get('ZZZ:RANK:HOLO_BOSS:100:10000001'), 1)
 })
 
 test('ranking compares main expected damage first, keeps disk totals, filters former members and paginates', async () => {
@@ -794,6 +843,7 @@ test('Deadly Assault prioritizes stars while its hard mode totals all hard stage
   }))
   const { command } = await ranking({ deadly })
   const normal = (await command('#zzz危局排名')).replies[0].data
+  assert.equal(normal.header.tag, '试炼')
   assert.deepEqual(ids(normal), ['10000002', '10000001'])
   assert.deepEqual(Array.from(normal.scoredData[0].metrics, m => m.value), [150000, 9])
   const hard = (await command('#zzz绝境排名')).replies[0].data

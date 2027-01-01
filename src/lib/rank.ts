@@ -14,12 +14,30 @@ export function setGroupRankAllowed(allowed: boolean | number) {
 
 export function isGroupRankAllowed(this: { e: EventType }): boolean {
   const config = settings.getConfig('rank')
-  if (!isRankEnabled(config)) return false
-  const allowGroup = config.allow_group ?? true
-  if (this.e?.isPrivate) return allowGroup
   const group = this.e?.group_id
-  if (!group) return false
-  return allowGroup ? !config.black_list?.includes(group) : (config.white_list ?? []).includes(group)
+  if (!group || this.e.isPrivate || !isRankEnabled(config)) return false
+  const allowGroup = config.allow_group ?? true
+  const list = allowGroup ? config.black_list : config.white_list
+  const listed = list?.some(id => String(id) === String(group)) ?? false
+  return allowGroup ? !listed : listed
+}
+
+/** 本群本人查询才可保存当期战绩。代查、私聊和写入失败都不能改变参榜资格或 UID 归属。 */
+export async function registerActivityRank(
+  app: { e: EventType, queryUserId: EventType['user_id'] }, uid: string,
+  type: string | string[], save: () => boolean
+): Promise<boolean | null> {
+  const { group_id: group, user_id: sender, playerCard } = app.e
+  if (!group || !sender || !uid || String(sender) !== String(app.queryUserId) ||
+      String(playerCard?.player?.game_uid) !== String(uid) || !isGroupRankAllowed.call(app)) return null
+  if (!save()) return null
+  await setUidAndQQ(group, uid, sender)
+  const types = Array.isArray(type) ? type : [type]
+  const states = await Promise.all(types.map(async rank => {
+    await addUserToGroupRank(rank, uid, group)
+    return isUserRankAllowed(rank, uid, group)
+  }))
+  return states.every(Boolean)
 }
 
 export async function setUserRankAllowed(rank_type: string, uid: string, group_id: string | number, allowed: number) {
