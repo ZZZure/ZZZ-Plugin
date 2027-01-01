@@ -55,11 +55,6 @@ export class SingleGachaLog {
     this.square_icon = ''
   }
 
-  equals(item: Mys.Gacha['list'][number]) {
-    // 调用方已按卡池分组；CK 和链接接口的 gacha_type 表示不同，不能用来跨来源去重。
-    return this.uid === item.uid && this.id === item.id
-  }
-
   async get_assets() {
     this.square_icon = await getGachaIcon(this)
   }

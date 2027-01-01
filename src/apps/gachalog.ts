@@ -19,6 +19,14 @@ import { ZZZPlugin } from '../lib/plugin.js'
 import settings from '../lib/settings.js'
 import _ from 'lodash'
 
+function readGachaData(uid: string) {
+  try {
+    return { records: getGachaLog(uid), history: getGachaHistory(uid) }
+  } catch (error) {
+    return error instanceof Error ? error.message : '本地抽卡记录不可读，请联系机器人主人检查'
+  }
+}
+
 export class GachaLog extends ZZZPlugin {
   constructor() {
     super({
@@ -153,9 +161,11 @@ export class GachaLog extends ZZZPlugin {
   }
 
   private async showSync(uid: string, result: SyncResult) {
+    const data = readGachaData(uid)
+    if (typeof data === 'string') return this.reply(data)
     // 同步成功即记时，包含未新增记录的刷新。仅记录时间，不保留链接信息。
     await redis.set('ZZZ:GACHA:' + uid + ':SYNC', String(Date.now())).catch(() => {})
-    const page = syncPage(result, getGachaLog(uid) ?? {}, getGachaHistory(uid))
+    const page = syncPage(result, data.records ?? {}, data.history)
     const image = await this.render('gachalog/sync.html', { ...page, uid, saveId: uid }, {
       scale: ZZZPlugin.widePageScale, waitUntil: 'load', retType: 'base64'
     }).catch(() => false)
@@ -204,8 +214,9 @@ export class GachaLog extends ZZZPlugin {
     if (raw && !agent) return false
     const uid = await this.getUID()
     if (!uid) return false
-    const records = getGachaLog(uid)
-    const history = getGachaHistory(uid)
+    const saved = readGachaData(uid)
+    if (typeof saved === 'string') return this.reply(saved)
+    const { records, history } = saved
     const report = buildGachaReport('全部抽卡记录', records, Date.now(), history)
     if (typeof report === 'string') return this.reply(report)
     const options = { scale: ZZZPlugin.widePageScale, waitUntil: 'load' as const }
@@ -243,8 +254,9 @@ export class GachaLog extends ZZZPlugin {
     const uid = await this.getUID()
     if (!uid) return false
     const message = this.parseMsgPrefix().trim()
-    const records = getGachaLog(uid)
-    const history = getGachaHistory(uid)
+    const saved = readGachaData(uid)
+    if (typeof saved === 'string') return this.reply(saved)
+    const { records, history } = saved
     if (message === '抽卡分析') {
       const data = monthlyGacha(records, history)
       if (typeof data === 'string') return this.reply(data)

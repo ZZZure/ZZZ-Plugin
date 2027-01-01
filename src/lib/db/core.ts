@@ -23,6 +23,18 @@ export const dbPath = {
   holoBoss: 'holoBoss',
 }
 
+// 两类抽卡档案都允许缺少部分池。损坏的存档不能当成首次导入，否则半年以前的逐抽明细无法恢复。
+function validGachaFile(name: 'gacha' | 'gachaHistory', data: ZZZ.DBMap['gacha' | 'gachaHistory']) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false
+  if (name === 'gacha') {
+    return Object.values(data as ZZZ.DBMap['gacha']).every(pool =>
+      Array.isArray(pool) && pool.every(item => item?.id && typeof item.time === 'string'))
+  }
+  return Object.values(data as ZZZ.DBMap['gachaHistory']).every(pool =>
+    Number.isSafeInteger(pool?.count) && Number.isSafeInteger(pool?.pity) &&
+    Array.isArray(pool?.hits) && pool.hits.every(hit => hit?.item?.item_id && typeof hit.item.time === 'string'))
+}
+
 /**
  * 读取数据库
  * @param dbName 数据库名称
@@ -37,9 +49,15 @@ export function getDB<
     const dbPath = path.join(dbFolder, `${dbFile}.json`)
     const data = JSON.parse(fs.readFileSync(dbPath, 'utf-8'))
     if (dbName === 'panel' && (!Array.isArray(data) || data.some(p => !p?.id))) throw new Error('面板文件格式错误')
+    if ((dbName === 'gacha' || dbName === 'gachaHistory') && !validGachaFile(dbName, data)) {
+      throw new Error('抽卡记录格式错误')
+    }
     return data
   } catch (error: any) {
     if (dbName === 'panel' && error.code !== 'ENOENT') throw error
+    if ((dbName === 'gacha' || dbName === 'gachaHistory') && error.code !== 'ENOENT') {
+      throw new Error('本地抽卡记录不可读，已保留原文件，请联系机器人主人检查')
+    }
     logger.debug(`读取数据库失败: ${error.message}`)
     return null
   }
