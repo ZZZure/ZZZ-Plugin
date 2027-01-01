@@ -18,18 +18,14 @@
     <div><strong>{{general.SSSCount}}</strong>SSS 及以上驱动盘</div>
   </section>
 
-  {{set slots = [
-    {id: 0, label: '普攻'}, {id: 2, label: '闪避'}, {id: 5, label: '支援'},
-    {id: 1, label: '特殊'}, {id: 3, label: '连携'}, {id: 4, label: '核心'}
-  ]}}
   {{each list item index}}
   {{if index % 12 === 0}}
   <div class="row heading">
     <span>#</span>
     <span>代理人</span>
     <div class="skills">
-      {{each slots slot}}
-      <span>{{slot.label}}</span>
+      {{each ['普攻', '闪避', '支援', '特殊', '连携', '核心'] label}}
+      <span>{{label}}</span>
       {{/each}}
     </div>
     <span>音擎</span>
@@ -53,8 +49,8 @@
       </div>
     </div>
     <div class="skills">
-      {{each slots slot}}
-      <span class="skill">{{item.skills[slot.id]?.level ?? '—'}}</span>
+      {{each item.skill_levels level}}
+      <span class="skill">{{level}}</span>
       {{/each}}
     </div>
     {{if item.weapon}}

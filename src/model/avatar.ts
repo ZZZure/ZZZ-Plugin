@@ -14,7 +14,7 @@ import { baseValueData } from '../lib/score.js'
 import { Equip, Weapon } from './equip.js'
 import { Property } from './property.js'
 import Score from './score/Score.js'
-import { Skill } from './skill.js'
+import { Skill, skillLevels } from './skill.js'
 import path from 'path'
 import _ from 'lodash'
 import fs from 'fs'
@@ -253,7 +253,7 @@ export class ZZZAvatarInfo {
     this.weapon = weapon ? new Weapon(weapon) : null
     this.properties =
       properties && properties.map(property => new Property(property))
-    this.skills = skills && skills.map(skill => new Skill(skill))
+    this.skills = (skills ?? []).map(skill => new Skill(skill))
     this.rank = rank
     this.ranks = ranks && ranks.map(rank => new Rank(rank))
     this.ranks_num = rank
@@ -274,6 +274,10 @@ export class ZZZAvatarInfo {
 
   get panel_theme() {
     return panelTheme(this.vertical_painting_color)
+  }
+
+  get skill_levels() {
+    return skillLevels(this.skills)
   }
 
   getProperty(name: string) {

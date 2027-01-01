@@ -17,7 +17,10 @@ test('差值方向为当前减对照，百分数与盘位分数保留精度，�
 
 test('面板对比使用发起人的绑定，不改事件身份，不允许读取他人历史', async () => {
   const reads = []
-  const panel = id => ({ id: 1, equip_score: 20, equip_sets: [], equip_final: [], properties: [], level: Number(id) })
+  const panel = id => ({
+    id: 1, equip_score: 20, equip_sets: [], equip_final: [], properties: [], level: Number(id),
+    skill_levels: [12, 11, '—', 9, 13, id === '11' ? 7 : 6]
+  })
   const config = { query: { others: true } }
   const { PanelHistory } = loadSource(vm.createContext({}), 'apps/panelHistory.ts', {
     'node:crypto': {},
@@ -48,6 +51,8 @@ test('面板对比使用发起人的绑定，不改事件身份，不允许读�
   assert.deepEqual(reads, ['11', '22'])
   assert.equal(result.pair[0].level, 11)
   assert.equal(result.pair[1].level, 22)
+  assert.deepEqual(result.pair[0].skills, panel('11').skill_levels)
+  assert.deepEqual(result.pair[1].skills, panel('22').skill_levels)
   assert.equal(app.e.user_id, 11)
   app.e.at = undefined
   assert.match(await app.show(), /暂无上次/)

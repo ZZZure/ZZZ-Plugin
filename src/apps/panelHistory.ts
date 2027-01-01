@@ -22,7 +22,7 @@ function summary(panel: ZZZAvatarInfo, time?: number) {
     sets: panel.equip_sets.map(([name, count]) => name + ' ×' + count).join(' / ') || '无套装效果',
     score: panel.equip_score.toFixed(2), skill: damage?.name, value: damage?.value.toFixed(0),
     star: weapon?.star, weaponName: weapon?.name, effective: (panel.propertyStats || []).reduce((n, p) => n + p.count * p.weight, 0).toFixed(2),
-    skills: [0, 2, 5, 1, 3, 4].map(id => panel.skills?.[id]?.level ?? '—')
+    skills: panel.skill_levels
   }
 }
 

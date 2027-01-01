@@ -4,14 +4,11 @@
     <div class="splash">ZZZ</div>
     {{if charData.role_icon}}<img src="{{charData.role_icon}}" alt="" onerror="this.remove()">{{/if}}
     <div class="skills">
-      {{set skillSlots = [
-        {id: 0, icon: 'basic'}, {id: 2, icon: 'dodge'}, {id: 5, icon: 'assist'},
-        {id: 1, icon: 'special'}, {id: 3, icon: 'chain'}, {id: 4, icon: 'core'}
-      ]}}
-      {{each skillSlots slot}}
+      {{set icons = ['basic', 'dodge', 'assist', 'special', 'chain', 'core']}}
+      {{each charData.skill_levels level i}}
       <div class="skill">
-        <div class="skill-icon {{slot.icon}}"></div>
-        <b>{{charData.skills[slot.id].level}}</b>
+        <div class="skill-icon {{icons[i]}}"></div>
+        <b>{{level}}</b>
       </div>
       {{/each}}
     </div>
