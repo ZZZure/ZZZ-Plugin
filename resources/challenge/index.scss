@@ -36,13 +36,13 @@ body { width: 1040px; }
 
 // 页头和分关使用各自的官方纹理，颜色与头像仍由挑战主题控制。
 .arena.abyss {
-  --poster-art: url('../abyss/images/bg.png');
-  --stage-art: url('../abyss/images/bg.png') center top / 100% auto;
+  --poster-art: url('images/abyss-header.png');
+  --stage-art: url('images/abyss-header.png') center top / 100% auto;
 }
 .arena.deadly {
   --poster-art: url('images/deadly-header.png');
   --stage-art: url('images/deadly-normal.png') right top / 76% auto;
-  .fight.hard { --stage-art: url('../deadly/images/hard-module-inner-bg-m.83b7d1a1.png') right top / 76% auto; }
+  .fight.hard { --stage-art: url('images/deadly-hard.png') right top / 76% auto; }
 }
 .arena.holo {
   --poster-art: url('images/deadly-normal-row.png');
@@ -278,7 +278,7 @@ header { background: $ink; }
     border-radius: inherit;
   }
   &::before {
-    background: url('../voidFrontBattle/images/m-deduce-detail-block-mask.png') center / contain no-repeat;
+    background: url('images/void-score.png') center / contain no-repeat;
     filter: brightness(.88) contrast(1.05);
     .curtain & { background-image: url('images/curtain-score.png'); }
   }
@@ -621,11 +621,11 @@ h2 {
   i {
     width: 29px;
     height: 29px;
-    background: url('../deadly/images/star-icon-dark.png') center / contain no-repeat;
-    &.lit { background-image: url('../deadly/images/star-icon-light.png'); }
-    .hard &.lit { background-image: url('../deadly/images/star-icon-hard.13c9ee51.png'); }
-    .holo & { background-image: url('../holoBoss/images/star-gray.53e3ee51.png'); }
-    .holo &.lit { background-image: url('../holoBoss/images/star-light.d591d065.png'); }
+    background: url('images/star-dark.png') center / contain no-repeat;
+    &.lit { background-image: url('images/star-light.png'); }
+    .hard &.lit { background-image: url('images/star-hard.png'); }
+    .holo & { background-image: url('images/holo-star-gray.png'); }
+    .holo &.lit { background-image: url('images/holo-star-light.png'); }
   }
 }
 
