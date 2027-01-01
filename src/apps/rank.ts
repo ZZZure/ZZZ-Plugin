@@ -11,7 +11,7 @@ import { myPanelRanks, getPanelRank, setPanelRankVisible, MAX_PANEL_RANK_PAGE_SI
 import { resolvePanelChar } from '../lib/avatar.js'
 import { ZZZPlugin } from '../lib/plugin.js'
 import { activityBoards, activityRankData, towerStats, type ActivityBoard, type ActivityRow, type TowerSeason } from '../lib/activityRank.js'
-import { HoloBoss } from '../model/holoBoss.js'
+import { compareHoloBoss, holoBossStats } from '../model/holoBoss.js'
 import { battleRating } from '../lib/battleRating.js'
 import settings from '../lib/settings.js'
 import _ from 'lodash'
@@ -380,36 +380,9 @@ export class Rank extends ZZZPlugin {
     const currentTimestamp = Math.floor(Date.now() / 1000)
     const scoredData = records
       .filter(({ result }) => result.unlock && Array.isArray(result.list) && inPeriod(result, currentTimestamp))
-      .map(item => {
-        const result = new HoloBoss(item.result)
-        return {
-          ...item, result,
-          score: {
-            totalStar: result.total_star,
-            totalTimeSec: result.total_time_seconds,
-            noInjuredCount: result.no_injured_count,
-            updateTime: item.updateTime ?? currentTimestamp
-          }
-        }
-      })
-
-    // 排名依据：
-    // 1. 第一关键字：星数，星数更多，排名更前；
-    // 2. 第二关键字：三间用时总和，时间更少，排名更前；
-    // 3. 第三关键字：无伤间数，无伤越多，排名更前；
-    // 4. 第四关键字：持久化时的时间戳，时间更先，排名更前
-    scoredData.sort((a, b) => {
-      if (a.score.totalStar !== b.score.totalStar) {
-        return b.score.totalStar - a.score.totalStar
-      }
-      if (a.score.totalTimeSec !== b.score.totalTimeSec) {
-        return a.score.totalTimeSec - b.score.totalTimeSec
-      }
-      if (a.score.noInjuredCount !== b.score.noInjuredCount) {
-        return b.score.noInjuredCount - a.score.noInjuredCount
-      }
-      return a.score.updateTime - b.score.updateTime
-    })
+      .map(item => ({ ...item, result: holoBossStats(item.result) }))
+      .sort((a, b) => compareHoloBoss(a.result, b.result)
+        || (a.updateTime ?? currentTimestamp) - (b.updateTime ?? currentTimestamp))
     return { board: activityBoards.holoBoss, scoredData, owners }
   }
 

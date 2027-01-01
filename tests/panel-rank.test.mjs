@@ -115,6 +115,7 @@ async function ranking(options = {}) {
     async getUID() { return '10000001' }
   } }
   const battleRating = await load('lib/battleRating.ts', {})
+  const holo = await load('model/holoBoss.ts', {})
   const { Rank } = await load('apps/rank.ts', {
     '../lib/battleRating.js': battleRating,
     '../lib/common.js': { rulePrefix },
@@ -137,7 +138,7 @@ async function ranking(options = {}) {
       getVoidFrontBattleDataInGroupRank: read('voidFrontBattle'), getClimbingTowerDataInGroupRank: read('tower'),
       getHoloBossDataInGroupRank: read('holoBoss')
     },
-    '../model/holoBoss.js': await load('model/holoBoss.ts', { '../utils/request.js': { default: null } }),
+    '../model/holoBoss.js': holo,
     lodash: { default: _ }
   })
   const event = { group_id: 100, user_id: 11 }
@@ -174,7 +175,8 @@ async function ranking(options = {}) {
         saveAbyssData: save, saveDeadlyData: save, saveVoidFrontBattleData: save, saveCurtainData: save,
         saveClimbingTowerData: save, saveHoloBossData: save, getHoloBossData: () => options.previousHolo
       },
-      '../lib/challenge.js': await load('lib/challenge.ts', { './battleRating.js': battleRating }),
+      '../model/holoBoss.js': holo,
+      '../lib/challenge.js': await load('lib/challenge.ts', { './battleRating.js': battleRating, '../model/holoBoss.js': holo }),
       '../lib/challengeView.js': {
         showBattle: (app, report, previous, userRankAllowed) => app.render('challenge/index.html', { report, previous, userRankAllowed })
       },
@@ -876,6 +878,35 @@ test('Holo Boss shows elapsed time and clean wins in the same order used to brea
   assert.deepEqual(ids(data), ['10000003', '10000002', '10000001', '10000004'])
   assert.deepEqual(Array.from(data.scoredData[0].metrics, m => m.value), [1, '01:25', 4])
   assert.equal(data.scoredData[0].teams[0].clean, true)
+})
+
+test('拟境详情、群榜和刷新最佳战绩共用时分秒、无伤与同分判定', async () => {
+  const result = (hour, minute, clean) => ({
+    ...period, unlock: true, list: [
+      { star: 4, challenge_time: { hour, minute, second: 55 }, boss: { medal: { is_no_injured: clean } } },
+      { star: 3, challenge_time: { second: 8 } }
+    ]
+  })
+  const previousHolo = { result: result(0, 3, false) }
+  const record = result(1, 0, true)
+  const holoBoss = [record, previousHolo.result, previousHolo.result].map((row, i) => ({
+    ...activityRow(i, row), updateTime: 100 - i
+  }))
+  const { command, activity } = await ranking({ previousHolo, holoBoss })
+  const view = data => activity('holoBoss', '拟境', data)
+  const { renders, saves } = await view(record)
+  assert.deepEqual(saves, [])
+  const { report } = renders[0].data
+  assert.equal(report.value, '61:03')
+  assert.equal(report.stages[0].value, '60:55')
+  const { data } = (await command('#zzz拟境排名')).replies[0]
+  assert.deepEqual(ids(data), ['10000003', '10000002', '10000001'])
+  assert.deepEqual(Array.from(data.scoredData[2].metrics, m => m.value), [1, report.value, 7])
+  assert.equal(data.scoredData[2].teams[0].value, report.stages[0].value)
+  assert.deepEqual((await view(previousHolo.result)).saves, [])
+  assert.deepEqual((await view(result(0, 3, true))).saves, ['10000001'])
+  assert.deepEqual((await view(result(0, 2, false))).saves, ['10000001'])
+  assert.deepEqual((await view({ ...record, start_time: battleDate(1, 2021) })).saves, ['10000001'])
 })
 
 test('void front accepts the explicit long season sentinel, rejects expired or incomplete results', async () => {

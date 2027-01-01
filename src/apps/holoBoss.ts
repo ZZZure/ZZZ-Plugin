@@ -1,4 +1,5 @@
 import { simulation } from '../lib/challenge.js'
+import { compareHoloBoss, holoBossStats } from '../model/holoBoss.js'
 import { showBattle } from '../lib/challengeView.js'
 import { registerActivityRank } from '../lib/rank.js'
 import { rulePrefix } from '../lib/common.js'
@@ -36,53 +37,21 @@ export class holoBoss extends ZZZPlugin {
     if (!holoBossData?.unlock || !holoBossData?.list?.length) {
       return this.reply('没有拟境湮灭战数据')
     }
+    const stats = holoBossStats(holoBossData)
     const userRankAllowed = isPeriod ? null : await registerActivityRank(this, uid, 'HOLO_BOSS', () => {
-      const oldData = getHoloBossData(uid)
-      let shouldSave = false
-      const nowSec = Math.floor(Date.now() / 1000)
-
-      if (!oldData?.result) {
-        shouldSave = true
-      } else {
-        // 比较赛季
-        const oldStartTime = oldData.result.start_time
-        const newStartTime = holoBossData.start_time
-        const isSameSeason = oldStartTime && newStartTime &&
-          oldStartTime.year === newStartTime.year &&
-          oldStartTime.month === newStartTime.month &&
-          oldStartTime.day === newStartTime.day &&
-          oldStartTime.hour === newStartTime.hour
-
-        if (!isSameSeason) {
-          shouldSave = true
-        } else {
-          // 计算新旧战绩的星数和用时
-          const newStars = (holoBossData.list || []).reduce((sum, item) => sum + (item?.star || 0), 0)
-          const newTimeSec = (holoBossData.list || []).reduce((sum, item) => sum + (item?.challenge_time?.minute || 0) * 60 + (item?.challenge_time?.second || 0), 0)
-          const newNoInjured = (holoBossData.list || []).reduce((sum, item) => sum + (item?.boss?.medal?.is_no_injured ? 1 : 0), 0)
-
-          const oldStars = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.star || 0), 0)
-          const oldTimeSec = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.challenge_time?.minute || 0) * 60 + (item?.challenge_time?.second || 0), 0)
-          const oldNoInjured = (oldData.result?.list || []).reduce((sum, item) => sum + (item?.boss?.medal?.is_no_injured ? 1 : 0), 0)
-
-          // 取最优成绩：一定要更优才有资格覆盖
-          if (newStars > oldStars) {
-            shouldSave = true
-          } else if (newStars === oldStars && newTimeSec < oldTimeSec) {
-            shouldSave = true
-          } else if (newStars === oldStars && newTimeSec === oldTimeSec && newNoInjured > oldNoInjured) {
-            shouldSave = true
-          }
-        }
-      }
-
+      const previous = getHoloBossData(uid)?.result
+      const before = previous?.start_time
+      const start = holoBossData.start_time
+      const sameSeason = before && start && before.year === start.year && before.month === start.month
+        && before.day === start.day && before.hour === start.hour
       // 保留当期最佳成绩时，本群仍可登记，不改写首次达成时间。
-      return !shouldSave || saveHoloBossData(uid, {
+      if (previous && sameSeason && compareHoloBoss(stats, holoBossStats(previous)) >= 0) return true
+      return saveHoloBossData(uid, {
         player: this.e.playerCard!,
         result: holoBossData,
-        updateTime: nowSec
+        updateTime: Math.floor(Date.now() / 1000)
       })
     })
-    return showBattle(this, simulation(holoBossData), !!isPeriod, userRankAllowed)
+    return showBattle(this, simulation(holoBossData, stats), isPeriod, userRankAllowed)
   }
 }

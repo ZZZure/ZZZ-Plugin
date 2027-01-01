@@ -1,4 +1,5 @@
 import type { Mys } from '#interface'
+import { holoBossStats } from '../model/holoBoss.js'
 import { battleRating, isFullScore } from './battleRating.js'
 
 export const modes = {
@@ -160,25 +161,17 @@ export function assault(d: Mys.Deadly): Report {
   }
 }
 
-export function simulation(d: Mys.HoloBoss): Report {
-  let star = 0, seconds = 0, clean = 0
-  const stages: Stage[] = (d.list ?? []).map((row, i) => {
-    const time = row.challenge_time
-    const duration = time ? (time.hour || 0) * 3600 + (time.minute || 0) * 60 + (time.second || 0) : 0
-    star += row.star ?? 0
-    seconds += duration
-    if (row.boss?.medal?.is_no_injured) clean++
-    return {
-      title: row.boss?.name || '第 ' + (i + 1) + ' 间', art: row.boss?.icon ?? undefined,
-      emblem: row.boss?.medal?.medal_icon ?? undefined, clean: !!row.boss?.medal?.is_no_injured,
-      value: time ? clock(duration) : '—', rank: percentile(row.rank ?? 0), stars: row.star ?? 0, maxStars: 4,
-      teams: [squad(row.avatar_list)]
-    }
-  })
+export function simulation(d: Mys.HoloBoss, stats = holoBossStats(d)): Report {
+  const stages: Stage[] = stats.rooms.map(({ row, clean, elapsed }, i) => ({
+    title: row.boss?.name || '第 ' + (i + 1) + ' 间', art: row.boss?.icon ?? undefined,
+    emblem: row.boss?.medal?.medal_icon ?? undefined, clean,
+    value: elapsed, rank: percentile(row.rank ?? 0), stars: row.star ?? 0, maxStars: 4,
+    teams: [squad(row.avatar_list)]
+  }))
   return {
     mode: 'holo', period: period(d.start_time, d.end_time, false, d.refresh_time ?? 0),
-    label: '总用时', value: stages.some(s => s.value !== '—') ? clock(seconds) : '—',
-    detail: '获得 ' + star + ' 星', cleanCount: clean, stages,
+    label: '总用时', value: stats.rooms.some(room => room.row.challenge_time) ? stats.totalTime : '—',
+    detail: '获得 ' + stats.stars + ' 星', cleanCount: stats.cleanCount, stages,
     notice: '挑战记录可能延迟约 2 小时，请以游戏内成绩为准'
   }
 }

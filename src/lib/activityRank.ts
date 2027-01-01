@@ -1,5 +1,5 @@
 import type { EventType, Mys, ZZZ } from '#interface'
-import type { HoloBoss } from '../model/holoBoss.js'
+import type { HoloBossStats } from '../model/holoBoss.js'
 import { getSquareAvatar, getSquareBangboo } from './download.js'
 import { optionalImage, playerAvatar } from './playerAvatar.js'
 import { getRegisteredGameAvatar } from './panelRank.js'
@@ -132,14 +132,13 @@ export const activityBoards = {
   holoBoss: {
     title: '拟境湮灭战', tag: '三间合计', theme: 'holo', command: '%拟境',
     rule: '同星用时短者优先，再比无伤间数和记录时间',
-    details(result: HoloBoss): Details {
+    details(result: HoloBossStats): Details {
       return {
-        metrics: [metric('无伤间数', result.no_injured_count), metric('总用时', result.total_time_str), metric('星数', result.total_star)],
-        stages: result.list.map((team, i) => ({
-          name: team.boss?.name || `第 ${i + 1} 间`,
-          value: team.challenge_time ? team.challenge_time_str : '—',
-          stars: team.star, maxStars: 4, clean: team.boss?.medal?.is_no_injured,
-          icon: team.boss?.medal?.medal_icon, agents: team.avatar_list
+        metrics: [metric('无伤间数', result.cleanCount), metric('总用时', result.totalTime), metric('星数', result.stars)],
+        stages: result.rooms.map(({ row, clean, elapsed }, i) => ({
+          name: row.boss?.name || `第 ${i + 1} 间`,
+          value: elapsed, stars: row.star ?? 0, maxStars: 4, clean,
+          icon: row.boss?.medal?.medal_icon ?? undefined, agents: row.avatar_list?.filter(Boolean)
         }))
       }
     }
