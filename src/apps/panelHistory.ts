@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 // @ts-ignore 云崽提供账号绑定
 import NoteUser from '../../../genshin/model/mys/NoteUser.js'
 import type { Mys, ZZZAvatarInfo } from '#interface'
@@ -27,6 +28,10 @@ function summary(panel: ZZZAvatarInfo, time?: number) {
 
 const query = /^(?:(确认删除|删除|锁定|解锁)(.+?)历史面板(\d*)|(.+?)(成长记录|历史面板详情|历史面板|面板对比)(最高分|最高伤害|\d*))$/
 
+// 同一会话只保留本人最近一次删除请求的摘要。确认时同步校验并消费，避免编号变化后误删。
+const pendingDeletes = new Map<string, { digest: string, expires: number }>()
+const confirmSeconds = 60
+
 export class PanelHistory extends ZZZPlugin {
   constructor() {
     super({
@@ -53,7 +58,7 @@ export class PanelHistory extends ZZZPlugin {
     const mine = await NoteUser.create(target || this.e.atBot ? this.e.user_id : this.e)
     const uid = String(mine?.getUid('zzz') || '')
     if (!/^\d+$/.test(uid)) return this.reply('请先绑定自己的绝区零 UID')
-    let saved
+    let saved: ReturnType<typeof getPanelHistory>
     try {
       saved = getPanelHistory(uid, id)
     } catch (err) {
@@ -63,13 +68,29 @@ export class PanelHistory extends ZZZPlugin {
     const entries = saved?.entries ?? []
     const limit = retention(settings.getConfig('panel')?.historyLimit)
     if (action) {
+      const { self_id, user_id, isPrivate, group_id, guild_id, channel_id } = this.e
+      const session = JSON.stringify([self_id, user_id, !!isPrivate, group_id, guild_id, channel_id])
+      const digest = () => createHash('sha256').update(JSON.stringify([uid, id, editIndex, saved])).digest('hex')
+      if (action === '确认删除') {
+        const pending = pendingDeletes.get(session)
+        pendingDeletes.delete(session)
+        if (!pending || pending.expires <= Date.now() || pending.digest !== digest()) {
+          return this.reply('删除确认已失效或历史记录有变化，请核对最新编号后重新发起删除')
+        }
+      }
       if (!saved || !entries.length) return this.reply('暂无历史面板')
       const i = Number(editIndex) - 1
       if ((editIndex || !action.endsWith('删除')) && !entries[i]) return this.reply('请指定有效的历史编号')
       if (action.endsWith('删除') && entries[i]?.locked) return this.reply('这份面板已锁定，请先解锁')
       if (action === '删除') {
+        if (!user_id || (!isPrivate && !group_id && !channel_id)) return this.reply('无法识别当前会话，已取消删除')
+        const now = Date.now()
+        for (const [key, pending] of pendingDeletes) {
+          if (pending.expires <= now) pendingDeletes.delete(key)
+        }
+        pendingDeletes.set(session, { digest: digest(), expires: now + confirmSeconds * 1000 })
         const scope = editIndex ? '历史 #' + editIndex : '所有未锁定的历史记录'
-        return this.reply('发送 %确认删除' + name + '历史面板' + editIndex + ' 删除' + scope + '，当前面板不受影响')
+        return this.reply('请在 ' + confirmSeconds + ' 秒内发送 %确认删除' + name + '历史面板' + editIndex + ' 删除' + scope + '，当前面板不受影响')
       }
       if (action === '确认删除') {
         saved.entries = entries.filter((item, index) => item.locked || (editIndex && i !== index))

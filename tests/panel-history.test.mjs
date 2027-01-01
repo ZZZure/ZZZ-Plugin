@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import vm from 'node:vm'
 import { archivePanels, historyLimit, retention, trend } from '../dist/lib/panelHistory.js'
@@ -41,32 +42,82 @@ test('锁定记录不被轮换，趋势图只比较同一主技能和有效数�
   assert.ok(!chart.path.includes('L'))
 })
 
-test('普通历史已满时解锁不会挤掉其他记录，腾出名额后才可解锁', async () => {
-  const saved = { entries: [{ panel: { id: 1, level: 60 } }, { panel: { id: 1, level: 59 }, locked: true }] }
-  const original = structuredClone(saved)
-  let writes = 0
-  const { PanelHistory } = loadSource(vm.createContext({}), 'apps/panelHistory.ts', {
-    '../../../genshin/model/mys/NoteUser.js': { default: { create: () => ({ getUid: () => '12345678' }) } },
+function historyFixture() {
+  const state = {
+    uid: '12345678', now: 0, writes: 0,
+    saved: { entries: [{ panel: { id: 1, level: 60 } }, { panel: { id: 1, level: 59 }, locked: true }] }
+  }
+  const { PanelHistory } = loadSource(vm.createContext({ Date: { now: () => state.now } }), 'apps/panelHistory.ts', {
+    'node:crypto': { createHash },
+    '../../../genshin/model/mys/NoteUser.js': { default: { create: () => ({ getUid: () => state.uid }) } },
     '../lib/settings.js': { default: { getConfig: () => ({ historyLimit: 1 }) } },
     '../lib/plugin.js': { ZZZPlugin: class { parseMsgPrefix() { return this.e.msg } } },
     '../lib/common.js': { rulePrefix: '#zzz' },
-    '../lib/db.js': { getPanelHistory: () => saved, savePanelHistory: () => { writes++; return true } },
-    '../lib/avatar.js': { resolvePanelChar: () => ({ id: 1, name: '雅' }) },
+    '../lib/db.js': { getPanelHistory: () => state.saved, savePanelHistory: () => { state.writes++; return true } },
+    '../lib/avatar.js': { resolvePanelChar: name => ({ id: name === '雅' ? 1 : 2, name }) },
     '../lib/panelHistory.js': { retention },
     '../lib/panelRank.js': {}, '../lib/download.js': {}, '../lib/playerAvatar.js': {}, '../model/damage/avatar.js': {}
   })
-  const app = new PanelHistory()
-  app.reply = text => text
-  app.e = { user_id: 11, msg: '解锁雅历史面板2' }
-  assert.match(await app.show(), /普通历史.*已满/)
-  assert.equal(writes, 0)
-  assert.deepEqual(saved, original)
-  app.e.msg = '锁定雅历史面板1'
-  assert.match(await app.show(), /已锁定/)
-  app.e.msg = '解锁雅历史面板2'
-  assert.match(await app.show(), /已解锁/)
-  assert.deepEqual(saved.entries.map(entry => entry.locked), [true, false])
-  assert.equal(writes, 2)
+  const send = (msg, event = {}) => {
+    const app = new PanelHistory()
+    app.reply = text => text
+    app.e = { user_id: 11, group_id: 123, self_id: 99, msg, ...event }
+    return app.show()
+  }
+  return { state, send }
+}
+
+test('普通历史已满时解锁不会挤掉其他记录，腾出名额后才可解锁', async () => {
+  const { state, send } = historyFixture()
+  const original = structuredClone(state.saved)
+  assert.match(await send('解锁雅历史面板2'), /普通历史.*已满/)
+  assert.equal(state.writes, 0)
+  assert.deepEqual(state.saved, original)
+  assert.match(await send('锁定雅历史面板1'), /已锁定/)
+  assert.match(await send('解锁雅历史面板2'), /已解锁/)
+  assert.deepEqual(state.saved.entries.map(entry => entry.locked), [true, false])
+  assert.equal(state.writes, 2)
+})
+
+test('删除确认仅限本会话、本人、同 UID、角色和删除范围，超时或重复确认无效', async () => {
+  const { state, send } = historyFixture()
+  const request = '删除雅历史面板1', confirm = '确认' + request
+  assert.match(await send(confirm), /重新发起/)
+  for (const event of [{ user_id: 22 }, { group_id: 222 }, { isPrivate: true, group_id: undefined }, { self_id: 55 }]) {
+    await send(request)
+    assert.match(await send(confirm, event), /重新发起/)
+  }
+  await send(request)
+  state.uid = '12345679'
+  assert.match(await send(confirm), /重新发起/)
+  await send(request)
+  assert.match(await send('确认删除安比历史面板1'), /重新发起/)
+  await send(request)
+  assert.match(await send('确认删除雅历史面板'), /重新发起/)
+  await send(request)
+  state.now += 61000
+  assert.match(await send(confirm), /重新发起/)
+  assert.equal(state.writes, 0)
+  assert.match(await send(request), /%确认删除雅历史面板1/)
+  assert.match(await send(confirm), /已删除 1 份/)
+  assert.match(await send(confirm), /重新发起/)
+  assert.equal(state.writes, 1)
+  assert.equal(state.saved.entries[0].locked, true)
+})
+
+test('发起删除后编号或锁定状态有变时必须重新确认，批量删除只清理未锁定记录', async () => {
+  const { state, send } = historyFixture()
+  await send('删除雅历史面板1')
+  state.saved.entries.unshift({ panel: { id: 1, level: 61 } })
+  assert.match(await send('确认删除雅历史面板1'), /重新发起/)
+  await send('删除雅历史面板')
+  state.saved.entries[0].locked = true
+  assert.match(await send('确认删除雅历史面板'), /重新发起/)
+  assert.equal(state.writes, 0)
+  assert.equal(state.saved.entries.length, 3)
+  await send('删除雅历史面板')
+  assert.match(await send('确认删除雅历史面板'), /已删除 1 份/)
+  assert.deepEqual(state.saved.entries.map(item => item.panel.level), [61, 59])
 })
 
 test('连续更新仅刷新时间，皮肤、乱序、属性格式、推荐方案和说明均不占用历史', () => {

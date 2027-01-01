@@ -20,6 +20,7 @@ test('面板对比使用发起人的绑定，不改事件身份，不允许读�
   const panel = id => ({ id: 1, equip_score: 20, equip_sets: [], equip_final: [], properties: [], level: Number(id) })
   const config = { query: { others: true } }
   const { PanelHistory } = loadSource(vm.createContext({}), 'apps/panelHistory.ts', {
+    'node:crypto': {},
     '../../../genshin/model/mys/NoteUser.js': { default: { create: id => ({ getUid: () => id.user_id ?? id }) } },
     '../lib/settings.js': { default: { getConfig: () => config } },
     '../lib/plugin.js': { ZZZPlugin: class { parseMsgPrefix() { return this.msg } } },
