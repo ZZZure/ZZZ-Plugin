@@ -53,8 +53,18 @@ function fixture(initial) {
     pages = data
     return source === '链接' ? gacha.updateGachaLog('key', uid) : gacha.updateGachaLog_ck(api, uid, 'fp', [pool])
   }
-  return { core, run, writes }
+  return { core, run, writes, gachaLinkAllowed: gacha.gachaLinkAllowed }
 }
+
+test('群聊链接导入按同一群号匹配数字和字符串形式的黑白名单', () => {
+  const { gachaLinkAllowed } = fixture('{}')
+  const allow = { allow_group: false, white_list: ['100'] }
+  const deny = { allow_group: true, black_list: [100] }
+  assert.equal(gachaLinkAllowed(allow, 100), true)
+  assert.equal(gachaLinkAllowed(allow, 101), false)
+  assert.equal(gachaLinkAllowed(deny, '100'), false)
+  assert.equal(gachaLinkAllowed(deny, '101'), true)
+})
 
 for (const source of ['链接', 'Cookie']) {
   test(source + '逐抽更新识别滞后页，重叠分页按 ID 去重，同秒双金均保留', async () => {

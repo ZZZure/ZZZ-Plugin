@@ -14,8 +14,10 @@ import { syncGacha } from './gacha/sync.js'
 import { sleep } from '../utils/time.js'
 
 /** 群聊中的抽卡链接导入权限，不影响私聊和绑定账号更新。 */
-export function gachaLinkAllowed(config: Config.gacha, group: number) {
-  return config.allow_group ? !config.black_list?.includes(group) : !!config.white_list?.includes(group)
+export function gachaLinkAllowed(config: Config.gacha, group: number | string) {
+  const list = config.allow_group ? config.black_list : config.white_list
+  const listed = list?.some(id => String(id) === String(group)) ?? false
+  return config.allow_group ? !listed : listed
 }
 
 type Pulls = ZZZ.DBMap['gacha'][GachaType]
