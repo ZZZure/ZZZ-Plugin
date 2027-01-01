@@ -46,6 +46,7 @@ export async function resetGroupRank(e: EventType) {
   const boards: Record<string, string[]> = {
     全部: ALL_RANK_TYPES, 活动: ALL_RANK_TYPES,
     角色: [], 面板: [], 危局: ['DEADLY'], 临界: ['VOID_FRONT_BATTLE'], 拟境: ['HOLO_BOSS'],
+    启幕: ['CURTAIN'], 启幕编演: ['CURTAIN'], 编演: ['CURTAIN'],
     爬塔: ALL_RANK_TYPES.filter(type => type.startsWith('CLIMBING_TOWER_'))
   }
   const types = season ? ['CLIMBING_TOWER_S' + season] : boards[name] ?? ['ABYSS']

@@ -83,9 +83,12 @@
           </div>
           {{/if}}
         </div>
+        {{set lineups = team.reserve.length ? [team.members, team.reserve] : [team.members]}}
+        {{each lineups members teamNo}}
         <div class="lineup">
+          {{if header.theme === 'curtain'}}<span class="unit-label">0{{teamNo + 1}}</span>{{/if}}
           <% for (let i = 0; i < 3; i++) { %>
-          {{set agent = team.members[i]}}
+          {{set agent = members[i]}}
           <div class="unit {{if !agent}}blank{{/if}}">
             {{if agent}}
             {{if agent.icon}}<img src="{{agent.icon}}" alt="" onerror="this.remove()">{{/if}}
@@ -101,6 +104,7 @@
           </div>
           {{/if}}
         </div>
+        {{/each}}
       </div>
       {{/each}}
     </div>

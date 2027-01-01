@@ -18,6 +18,7 @@ export const dbPath = {
   abyss: 'abyss',
   deadly: 'deadly',
   voidFrontBattle: 'voidFrontBattle',
+  curtain: 'curtain',
   climbingTower: 'climbingTower',
   holoBoss: 'holoBoss',
 }
@@ -58,7 +59,7 @@ export function setDB<
   try {
     checkFolderExistAndCreate(dbFolder)
     const dbPath = path.join(dbFolder, `${dbFile}.json`)
-    if (dbName === 'gacha' || dbName === 'gachaHistory' || dbName === 'panel' || dbName === 'panelHistory') {
+    if (dbName === 'curtain' || dbName === 'gacha' || dbName === 'gachaHistory' || dbName === 'panel' || dbName === 'panelHistory') {
       // 先完整写入再替换，磁盘写入失败时保留上一次可读记录。
       const temp = dbPath + '.' + process.pid + '.tmp'
       try {

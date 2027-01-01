@@ -1,11 +1,11 @@
 import type { EventType, Mys } from '#interface'
 import {
-  isRankEnabled,
+  ALL_RANK_TYPES, isRankEnabled,
   isGroupRankAllowed,
   activityRecords, activityContext, type ActivityContext,
   setUserRankAllowed,
 } from '../lib/rank.js'
-import { getAbyssDataInGroupRank, getDeadlyDataInGroupRank, getVoidFrontBattleDataInGroupRank, getClimbingTowerDataInGroupRank, getHoloBossDataInGroupRank } from '../lib/db.js'
+import { getCurtainDataInGroupRank, getAbyssDataInGroupRank, getDeadlyDataInGroupRank, getVoidFrontBattleDataInGroupRank, getClimbingTowerDataInGroupRank, getHoloBossDataInGroupRank } from '../lib/db.js'
 import { rulePrefix } from '../lib/common.js'
 import { myPanelRanks, getPanelRank, setPanelRankVisible, MAX_PANEL_RANK_PAGE_SIZE, panelRankEnabled, setPanelRankEnabled } from '../lib/panelRank.js'
 import { resolvePanelChar } from '../lib/avatar.js'
@@ -28,7 +28,7 @@ function seconds(value?: BattleDate | number | null) {
   return new Date(year, month - 1, day, hour, minute, second).getTime() / 1000 || 0
 }
 
-function latestChallenge(stages: Array<{ challenge_time?: BattleDate | number } | undefined>, fallback: number) {
+function latestChallenge(stages: Array<{ challenge_time?: BattleDate | number | null } | undefined>, fallback: number) {
   return Math.max(0, ...stages.map(stage => seconds(stage?.challenge_time))) || fallback
 }
 
@@ -72,6 +72,10 @@ export class Rank extends ZZZPlugin {
           fnc: 'voidFrontBattleRank'
         },
         {
+          reg: `${rulePrefix}(启幕编演|启幕|编演)排名$`,
+          fnc: 'curtainRank'
+        },
+        {
           reg: `${rulePrefix}(爬塔|鏖战)排名$`,
           fnc: 'climbingTowerHelp'
         },
@@ -92,7 +96,7 @@ export class Rank extends ZZZPlugin {
           fnc: 'climbingTowerS4'
         },
         {
-          reg: `${rulePrefix}(显示|展示|开启|打开|on|启用|启动|隐藏|取消显示|关闭|关掉|off|禁用|停止)(式舆防卫战|式舆|深渊|防卫战|防卫|危局强袭战|危局|强袭|强袭战|拟境湮灭战|拟境|湮灭|湮灭战|临界推演|临界|推演|爬塔 ?[sS][1-4])?(群(内)?)?排名$`,
+          reg: `${rulePrefix}(显示|展示|开启|打开|on|启用|启动|隐藏|取消显示|关闭|关掉|off|禁用|停止)(式舆防卫战|式舆|深渊|防卫战|防卫|危局强袭战|危局|强袭|强袭战|拟境湮灭战|拟境|湮灭|湮灭战|临界推演|临界|推演|启幕编演|启幕|编演|爬塔 ?[sS][1-4])?(群(内)?)?排名$`,
           fnc: 'switchRank'
         },
         {
@@ -196,7 +200,7 @@ export class Rank extends ZZZPlugin {
     const results = await Promise.all([
       mine(this.loadAbyss(group, context)), mine(this.loadDeadly(group, context)),
       mine(this.loadDeadlyHard(group, context)), mine(this.loadHoloBoss(group, context)),
-      mine(this.loadVoidFrontBattle(group, context)),
+      mine(this.loadVoidFrontBattle(group, context)), mine(this.loadCurtain(group, context)),
       ...([1, 2, 3, 4] as const).map(season => mine(this.loadClimbingTower(group, season, context)))
     ])
     return results.flat()
@@ -453,6 +457,41 @@ export class Rank extends ZZZPlugin {
     return { board: activityBoards.voidFrontBattle, scoredData, owners }
   }
 
+  async curtainRank() {
+    const group = this.e.group_id
+    if (!group || this.e.isPrivate) return this.reply('请在群聊中查看启幕排名')
+    if (!this.isGroupRankAllowed()) return this.rankClosed('启幕编演')
+    const { board, scoredData, owners } = await this.loadCurtain(group)
+    if (!scoredData.length) return this.reply('暂无本期启幕排名，请在本群发送 %启幕 查询战绩。已隐藏的账号可用 %显示启幕排名 恢复。')
+    await this.renderActivity(board, scoredData, owners)
+  }
+
+  private async loadCurtain(group: string | number, context?: ActivityContext) {
+    const { records, owners } = await activityRecords(this.e, 'CURTAIN', group, getCurtainDataInGroupRank, context)
+    const now = Date.now() / 1000
+    const candidates = records.filter(({ result }) =>
+      result?.has_detail_record && Number(result.total_score) > 0 && seconds(result.start_time) <= now)
+    // 未公布结束时间时，用同赛季较新的快照确认赛季仍在进行，避免长期未刷新者提前掉榜。
+    const active = ({ result, updateTime }: (typeof records)[number]) => {
+      const duration = result.end_ts_over_42_days ? 42 * 86400 : Number(result.refresh_time || 0)
+      const end = seconds(result.end_time) || (duration > 0 ? updateTime + duration : 0)
+      return now <= end
+    }
+    const newest = candidates.filter(active).sort((a, b) => seconds(b.result.start_time) - seconds(a.result.start_time)
+      || b.updateTime - a.updateTime)[0]?.result
+    const scoredData = candidates.filter(row => {
+      const { result } = row
+      if (!newest || result.season_id !== newest.season_id || seconds(result.start_time) !== seconds(newest.start_time)) return false
+      return active(row) || (result.season_id && result.end_ts_over_42_days && !seconds(result.end_time))
+    })
+      .map(row => ({
+        ...row, reached: latestChallenge(row.result.record_list ?? [], row.updateTime)
+      }))
+      .sort((a, b) => Number(b.result.total_score) - Number(a.result.total_score)
+        || a.reached - b.reached || String(a.player.player.game_uid).localeCompare(String(b.player.player.game_uid)))
+    return { board: activityBoards.curtain, scoredData, owners }
+  }
+
   async climbingTowerHelp() {
     if (!isRankEnabled()) return true
     const help_msg = [
@@ -526,6 +565,9 @@ export class Rank extends ZZZPlugin {
     } else if (/临界推演|临界|推演/.test(this.e.msg)) {
       rank_types = ['VOID_FRONT_BATTLE']
       rank_type_str = '临界推演'
+    } else if (/启幕编演|启幕|编演/.test(this.e.msg)) {
+      rank_types = ['CURTAIN']
+      rank_type_str = '启幕编演'
     } else if (/爬塔 ?S1|拟真鏖战试炼/i.test(this.e.msg)) {
       rank_types = ['CLIMBING_TOWER_S1']
       rank_type_str = '爬塔S1'
@@ -539,8 +581,8 @@ export class Rank extends ZZZPlugin {
       rank_types = ['CLIMBING_TOWER_S4']
       rank_type_str = '爬塔S4'
     } else {
-      rank_types = ['ABYSS', 'DEADLY', 'HOLO_BOSS', 'VOID_FRONT_BATTLE', 'CLIMBING_TOWER_S1', 'CLIMBING_TOWER_S2', 'CLIMBING_TOWER_S3', 'CLIMBING_TOWER_S4']
-      rank_type_str = '式舆防卫战、危局强袭战、拟境湮灭战、临界推演和爬塔'
+      rank_types = ALL_RANK_TYPES
+      rank_type_str = '式舆防卫战、危局强袭战、拟境湮灭战、临界推演、启幕编演和爬塔'
     }
 
     for (const rank_type of rank_types) {

@@ -200,6 +200,11 @@ export namespace ZZZ {
       player: ZZZ.playerCard
       result: Mys.Deadly
     }
+    curtain: {
+      player: ZZZ.playerCard
+      result: Mys.VoidFrontBattlePeriodDetail
+      updateTime: number
+    }
     voidFrontBattle: {
       player: ZZZ.playerCard
       result: Mys.VoidFrontBattleDetail

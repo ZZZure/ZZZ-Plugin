@@ -13,6 +13,7 @@ body { width: 1000px; font-size: 22px; }
   &.deadly { --accent: #ffb052; }
   &.hard { --accent: #ff7f84; }
   &.holo { --accent: #c2a4ff; }
+  &.curtain { --accent: #ff86b1; }
   &.void { --accent: #61efcf; }
   &.tower { --accent: #8dcaff; }
 
@@ -380,6 +381,14 @@ body { width: 1000px; font-size: 22px; }
   color: #60f3d6;
   font-size: 15px;
   padding: 1px 6px;
+}
+
+.curtain {
+  .unit-label { color: var(--accent); font-size: 17px; transform: skewX(-9deg); }
+  .stages { grid-template-columns: repeat(min(3, var(--cols)), minmax(0, 1fr)); }
+  .stages.single .stage { grid-template-columns: 1fr auto 240px 240px; gap: 10px; }
+  .lineup { justify-content: space-evenly; }
+  .stage .unit { flex-basis: 52px; }
 }
 
 .lineup {

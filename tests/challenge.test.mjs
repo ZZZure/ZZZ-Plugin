@@ -223,3 +223,15 @@ test('战绩只读，缺数据、单个接口失败以及上期指令不会影�
   app.reply = text => text
   assert.match(await app.overview(), /稍后重试/)
 })
+
+test('启幕排名两队分行，原有活动榜仍保留一行和邦布', () => {
+  const rank = (theme, team) => render('rank/activity/index', {
+    header: { theme }, total: 1, scoredData: [{ player: {}, metrics: [], teams: [{ name: '战场', ...team }] }]
+  })
+  const html = rank('curtain', { members: [{ icon: 'first' }], reserve: [{ icon: 'second' }] })
+  assert.equal(html.match(/class="lineup"/g).length, 2)
+  assert.match(html, /src="first".*src="second"/s)
+  const normal = rank('abyss', { members: [{ icon: 'agent' }], reserve: [], pet: { icon: 'pet' } })
+  assert.equal(normal.match(/class="lineup"/g).length, 1)
+  assert.match(normal, /src="agent".*src="pet"/s)
+})

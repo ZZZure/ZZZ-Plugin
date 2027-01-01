@@ -16,7 +16,7 @@ async function ranking(options = {}) {
   const rankQueries = []
   const config = { max_display: 4, panel_page_size: 15 }
   const modes = {
-    ABYSS: 'abyss', DEADLY: 'deadly', HOLO_BOSS: 'holoBoss', VOID_FRONT_BATTLE: 'voidFrontBattle',
+    ABYSS: 'abyss', DEADLY: 'deadly', HOLO_BOSS: 'holoBoss', VOID_FRONT_BATTLE: 'voidFrontBattle', CURTAIN: 'curtain',
     CLIMBING_TOWER_S1: 'tower', CLIMBING_TOWER_S2: 'tower', CLIMBING_TOWER_S3: 'tower', CLIMBING_TOWER_S4: 'tower'
   }
   for (const [type, name] of Object.entries(modes)) {
@@ -131,7 +131,7 @@ async function ranking(options = {}) {
     '../lib/plugin.js': plugin,
     '../lib/rank.js': activityRank,
     '../lib/db.js': {
-      getAbyssDataInGroupRank: read('abyss'), getDeadlyDataInGroupRank: read('deadly'),
+      getCurtainDataInGroupRank: read('curtain'), getAbyssDataInGroupRank: read('abyss'), getDeadlyDataInGroupRank: read('deadly'),
       getVoidFrontBattleDataInGroupRank: read('voidFrontBattle'), getClimbingTowerDataInGroupRank: read('tower'),
       getHoloBossDataInGroupRank: read('holoBoss')
     },
@@ -233,7 +233,7 @@ test('a master can silence one group, without affecting activity boards or enrol
   assert.equal((await command('#zzz关闭群排名')).fnc, 'switchRank')
 })
 
-const activityBoards = ['深渊', '危局', '绝境', '拟境', '临界', '爬塔S1', '爬塔S2', '爬塔S3', '爬塔S4']
+const activityBoards = ['深渊', '危局', '绝境', '拟境', '临界', '启幕', '爬塔S1', '爬塔S2', '爬塔S3', '爬塔S4']
 
 test('总开关默认开启，仅主人可设置，关闭后覆盖活动白名单和群开关，重开后保留原设置', async () => {
   const { command, config, hashes, panels, update, guoba, switches, rankQueries } = await ranking()
@@ -299,7 +299,7 @@ test('活动榜被黑名单禁用后立即中止，不继续读榜或影响角�
   assert.match((await command('#zzz雅排名')).replies[0], /暂无/)
 })
 
-test('关闭总开关后五类个人战绩仍可查，不登记、保存或显示参榜提示', async () => {
+test('关闭总开关后六类个人战绩仍可查，不登记、保存或显示参榜提示', async () => {
   const { activity, config, switches } = await ranking()
   config.enable = false
   const cases = [
@@ -307,6 +307,7 @@ test('关闭总开关后五类个人战绩仍可查，不登记、保存或显�
     ['deadly', '危局', { has_data: true }],
     ['holoBoss', '拟境', { unlock: true, list: [{}] }],
     ['voidFrontBattle', '临界', { void_front_battle_detail: { void_front_battle_abstract_info_brief: { rank_percent: 10 } } }],
+    ['voidFrontBattlePeriod', '启幕', { has_detail_record: true, total_score: 50000 }],
     ['climbingTower', '爬塔', {}]
   ]
   for (const args of cases) {
@@ -317,7 +318,7 @@ test('关闭总开关后五类个人战绩仍可查，不登记、保存或显�
     assert.equal(switches.size, 0)
   }
   config.enable = true
-  for (const [file, msg, data] of cases.slice(0, 4)) {
+  for (const [file, msg, data] of cases.slice(0, 5)) {
     const { saves, renders } = await activity(file, '上期' + msg, data)
     assert.equal(renders.length, 1)
     assert.deepEqual(saves, [])
@@ -672,6 +673,53 @@ test('activity ranks honor group visibility, handle unavailable member lists and
   assert.equal(data.scoredData[1].isMe, true)
   assert.equal(data.mine, 2)
   assert.ok(!switches.has('ZZZ:RANK:CLIMBING_TOWER_S1:100:10000003'))
+})
+
+test('启幕按当期第四幕总分和最后一关达成时间排名，显示两队且遵循群内隐藏和个人排名', async () => {
+  const now = Math.floor(Date.now() / 1000)
+  const row = (i, data, updated = now) => ({
+    ...activityRow(i, {
+      ...period, season_id: 301, total_score: 100000, has_detail_record: true,
+      record_list: [{
+        room_name: '强攻', score: 50000, score_rarity: 'S+', challenge_time: battleDate(1),
+        team1: [{ id: 1091, rank: 6 }], team2: [{ id: 1011, rank: 0 }]
+      }, { challenge_time: battleDate(i === 0 ? 6 : 4) }], ...data
+    }),
+    updateTime: updated
+  })
+  const curtain = [
+    row(0, { end_time: null, end_ts_over_42_days: true }),
+    row(1, { end_time: null, refresh_time: 3600 }),
+    row(2, { total_score: 100001 }),
+    row(3, { end_time: battleDate(1, 2021) }),
+    row(4, { season_id: 300, start_time: battleDate(1, 2019) }),
+    row(5, { has_detail_record: false }),
+    row(6, { total_score: 0 }),
+    row(7, { season_id: 300, end_time: null, end_ts_over_42_days: true }, now - 43 * 86400),
+    row(8, { start_time: battleDate(1, 2098) })
+  ]
+  const { command, activity } = await ranking({ curtain, getSquareAvatar: async id => 'icon' + id })
+  const { data } = (await command('#zzz启幕排名')).replies[0]
+  assert.deepEqual(ids(data), ['10000003', '10000002', '10000001'])
+  assert.equal(data.mine, 3)
+  const stage = data.scoredData[0].teams[0]
+  assert.equal(stage.members[0].rank, 6)
+  assert.equal(stage.reserve[0].icon, 'icon1011')
+  const mine = (await command('#zzz我的排名')).replies[0].data.activities
+  assert.equal(mine[0].name, '启幕编演')
+  assert.equal(mine[0].position, 3)
+  await command('#zzz隐藏启幕排名')
+  const hidden = await activity('voidFrontBattlePeriod', '启幕', curtain[0].result)
+  assert.equal(hidden.renders[0].data.userRankAllowed, false)
+  assert.equal((await command('#zzz编演排名')).replies[0].data.total, 2)
+  assert.equal((await command('#zzz我的排名')).replies[0].data.activities.length, 0)
+  await command('#zzz显示启幕编演排名')
+  assert.equal((await command('#zzz启幕编演排名')).replies[0].data.total, 3)
+  assert.match((await command('#zzz启幕排名', { group_id: 200 })).replies[0], /暂无本期/)
+  curtain[0].updateTime -= 43 * 86400
+  assert.equal((await command('#zzz启幕排名')).replies[0].data.total, 3)
+  const old = await ranking({ curtain: [curtain[0]] })
+  assert.match((await old.command('#zzz启幕排名')).replies[0], /暂无本期/)
 })
 
 test('Shiyu compares score, rating and actual challenge dates, reusing visible portraits once', async () => {

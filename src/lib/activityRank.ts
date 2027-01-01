@@ -9,7 +9,7 @@ export function activityRankLimit(maxDisplay = 15) {
   return Math.min(15, Math.max(1, Math.floor(maxDisplay) || 1))
 }
 
-type Agent = Mys.Deadly['list'][number]['avatar_list'][number]
+type Agent = Mys.VoidFrontBattlePeriodAgent
 type Buddy = Mys.Deadly['list'][number]['buddy']
 type Rating = ReturnType<typeof battleRating>
 type Metric = { label: string, value: string | number, full?: boolean, rating?: Rating }
@@ -23,6 +23,7 @@ interface Stage {
   maxStars?: number
   clean?: boolean
   agents?: Agent[] | null
+  second?: Agent[]
   buddy?: Buddy
 }
 
@@ -161,6 +162,22 @@ export const activityBoards = {
       }
     }
   },
+  curtain: {
+    title: '启幕编演', tag: '第四幕', theme: 'curtain', command: '%启幕',
+    rule: '按第四幕最佳总分排名，同分时先达成者优先',
+    details(result: Mys.VoidFrontBattlePeriodDetail): Details {
+      const teams = (result.record_list ?? []).filter(r => r.score > 0 || r.challenge_time || r.team1?.length || r.team2?.length)
+      return {
+        gameAvatar: result.avatar_icon || result.role_basic_info?.icon,
+        metrics: [metric('最佳总分', result.total_score ?? 0)],
+        stages: teams.map((r, i) => ({
+          name: r.room_name || `战场 ${i + 1}`, value: r.score,
+          rating: r.score_rarity ? battleRating(r.score_rarity, 'void') : undefined,
+          agents: r.team1, second: r.team2
+        }))
+      }
+    }
+  },
   towerS1: tower(1, '拟真鏖战试炼'),
   towerS2: tower(2, '鏖战试炼·末路'),
   towerS3: tower(3, '鏖战试炼·荣耀'),
@@ -197,15 +214,16 @@ export async function activityRankData<T>(
     if (user && !faces.has(user)) faces.set(user, optionalImage(playerAvatar(event, user)))
     const { stages = [], ...summary } = details(row.result)
     const gameAvatar = summary.gameAvatar || (user && getRegisteredGameAvatar(event, uid, user))
-    const teams = await Promise.all(stages.map(async ({ agents, buddy, ...stage }) => {
-      const members = await Promise.all((agents ?? []).slice(0, 3).map(async agent => ({
-        rarity: agent.rarity, rank: agent.rank,
-        icon: await picture('agent', agent.id) || agent.role_square_url
-      })))
+    const lineup = (agents?: Agent[] | null) => Promise.all((agents ?? []).slice(0, 3).map(async agent => ({
+      rarity: agent.rarity, rank: agent.rank,
+      icon: await picture('agent', agent.id ?? 0) || agent.role_square_url || agent.avatar_icon
+    })))
+    const teams = await Promise.all(stages.map(async ({ agents, second, buddy, ...stage }) => {
+      const [members, reserve] = await Promise.all([lineup(agents), lineup(second)])
       const pet = buddy?.id && {
         rarity: buddy.rarity, icon: await picture('buddy', buddy.id) || buddy.bangboo_rectangle_url
       }
-      return { ...stage, members, pet }
+      return { ...stage, members, reserve, pet }
     }))
     return {
       ...summary, teams, position: index + 1, isMe: isMe(row),

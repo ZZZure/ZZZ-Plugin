@@ -270,3 +270,17 @@ export function getHoloBossDataInGroupRank(uids: string[]) {
 export function removeAllHoloBossData(): boolean {
   return removeAllDB('holoBoss')
 }
+
+/**
+ * 保存启幕编演数据
+ */
+export function saveCurtainData(uid: string, data: ZZZ.DBMap['curtain']) {
+  return setDB('curtain', uid, data)
+}
+
+/**
+ * 批量获取启幕编演数据
+ */
+export function getCurtainDataInGroupRank(uids: string[]) {
+  return uids.map(uid => getDB('curtain', uid)).filter((row): row is ZZZ.DBMap['curtain'] => row !== null)
+}
