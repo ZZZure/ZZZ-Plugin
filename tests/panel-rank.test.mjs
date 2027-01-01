@@ -896,6 +896,43 @@ test('void front accepts the explicit long season sentinel, rejects expired or i
   assert.match((await command('#zzz临界排名', { group_id: 200 })).replies[0], /临界推演.*%临界/)
 })
 
+test('临界只选已开始的最新赛季，长赛季旧快照不能压过本期战绩', async () => {
+  const row = (i, brief) => activityRow(i, {
+    void_front_battle_abstract_info_brief: {
+      has_ending_record: true, end_ts: 0, end_ts_over_42_days: true, total_score: 481000 - i, ...brief
+    }
+  })
+  const current = { void_front_id: 3, start_time: battleDate(1, 2024) }
+  const voidFrontBattle = [
+    row(0, { void_front_id: 900, total_score: 663000, start_time: battleDate(1, 2023) }),
+    row(1, { ...current, end_time: battleDate(1, 2099) }),
+    row(2, { void_front_id: 3 }),
+    row(3, { start_time: current.start_time }),
+    row(4, { void_front_id: 900 }),
+    row(5, { void_front_id: 4, start_time: battleDate(1, 2098), end_ts: 4102444800 }),
+    row(6, { end_time: battleDate(1, 2023) }),
+    row(7, {})
+  ]
+  voidFrontBattle[7].result.main_challenge_record_list = [{ challenge_time: battleDate(1, 2022) }]
+  const { command } = await ranking({ voidFrontBattle })
+  const { data } = (await command('#zzz临界排名')).replies[0]
+  assert.deepEqual(ids(data), ['10000002', '10000003', '10000004'])
+  assert.equal((await command('#zzz我的排名')).replies[0].data.activities.length, 0)
+})
+
+test('临界无开始日期时优先采信明确的结束时间，保留同赛季旧档', async () => {
+  const voidFrontBattle = [[11, 0], [3, 0], [3, 4102444800]].map(([void_front_id, end_ts], i) => activityRow(i, {
+    void_front_battle_abstract_info_brief: {
+      void_front_id, end_ts, end_ts_over_42_days: !end_ts, has_ending_record: true, total_score: 481000 - i
+    }
+  }))
+  const { command } = await ranking({ voidFrontBattle })
+  assert.deepEqual(ids((await command('#zzz临界排名')).replies[0].data), ['10000002', '10000003'])
+  voidFrontBattle.shift()
+  voidFrontBattle[1].result.void_front_battle_abstract_info_brief.end_ts = 100
+  assert.match((await command('#zzz临界排名')).replies[0], /没有临界推演排名/)
+})
+
 test('the four tower seasons keep their own ranking keys, metrics and visibility settings', async () => {
   const tower = [0, 1].map(i => activityRow(i, {
     climbing_tower_s1: { climbing_tower_layer: 120 - i },

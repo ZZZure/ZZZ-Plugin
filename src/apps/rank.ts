@@ -430,19 +430,38 @@ export class Rank extends ZZZPlugin {
     const rank_type = 'VOID_FRONT_BATTLE'
     const { records, owners } = await activityRecords(this.e, rank_type, group, getVoidFrontBattleDataInGroupRank, context)
     const currentTimestamp = Math.floor(Date.now() / 1000)
-    const scoredData = records
-      .filter(item => {
-        const brief = item.result?.void_front_battle_abstract_info_brief
-        // 剩余时间超过 42 天时，接口可能用 0 表示尚未公布结束时间。
-        const end = Number(brief?.end_ts)
-        return brief?.has_ending_record === true
-          && (currentTimestamp <= end || (end === 0 && brief.end_ts_over_42_days === true))
-      })
-      .map(item => {
+    // 剩余超过 42 天时，旧快照可能只有 end_ts=0。同一期已公布的结束时间优先。
+    const expired = new Set<number>()
+    const periods = records.flatMap(item => {
+      const brief = item.result?.void_front_battle_abstract_info_brief
+      if (!brief) return []
+      const start = Math.max(0, seconds(brief.start_time))
+      const end = Number(brief.end_ts) || Math.max(0, seconds(brief.end_time))
+      const id = Number(brief.void_front_id) || 0
+      if (start > currentTimestamp) return []
+      if (end && end < currentTimestamp) {
+        if (id) expired.add(id)
+        return []
+      }
+      if (!end && !(Number(brief.end_ts) === 0 && brief.end_ts_over_42_days === true)) return []
+      return [{ item, start, end, id }]
+    })
+    const active = periods.filter(row => row.end || !expired.has(row.id))
+    // 赛季 ID 只用于匹配，不代表时间顺序。无开始日期时，优先参考明确尚未到期的记录。
+    const latest = active.reduce((start, row) => Math.max(start, row.start), 0)
+    const identified = active.filter(row => row.start === latest && row.id)
+    const confirmed = identified.filter(row => row.end)
+    const ids = new Set((confirmed.length ? confirmed : identified).map(row => row.id))
+    const scoredData = active
+      .filter(({ item, start, id }) => item.result.void_front_battle_abstract_info_brief.has_ending_record === true
+        && (!start || start === latest) && (!id || !ids.size || ids.has(id)))
+      .flatMap(({ item, start }) => {
         const result = item.result
         const totalScore = result.void_front_battle_abstract_info_brief.total_score ?? 0
         const stages = [result.boss_challenge_record?.main_challenge_record, ...(result.main_challenge_record_list || [])]
-        return { ...item, score: { totalScore, updateTime: latestChallenge(stages, currentTimestamp) } }
+        const updateTime = latestChallenge(stages, currentTimestamp)
+        if (!start && updateTime < latest) return []
+        return [{ ...item, score: { totalScore, updateTime } }]
       })
 
     // 使用自定义比较函数排序，避免溢出问题
