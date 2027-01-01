@@ -2,9 +2,29 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import vm from 'node:vm'
+import { loadSource } from './helpers/isolated-source.mjs'
 import YAML from 'yaml'
 import guides from '../dist/lib/guides.js'
 import { gachaInterval } from '../dist/lib/gacha/cooldown.js'
+
+test('活动榜群名单开关保留旧别名并提示实际作用范围，普通用户无法修改', async () => {
+  const writes = []
+  const { switchGroupRank, groupRankPattern } = loadSource(vm.createContext({}), 'apps/manage/rank.ts', {
+    '../../lib/rank.js': { setGroupRankAllowed: value => writes.push(value) },
+    '../../lib/panelRank.js': {}, '../../lib/common.js': { getRecallMsg: () => 0 }
+  })
+  const send = async (msg, isMaster = true) => {
+    let text
+    await switchGroupRank({ msg, isMaster, reply: value => { text = value } })
+    return text
+  }
+  assert.match(await send('#zzz关闭群活动排名', false), /仅限主人/)
+  assert.match(await send('#zzz关闭群活动排名'), /所有活动榜.*仅白名单群/)
+  assert.match(await send('#zzz开启群深渊排名'), /黑名单以外/)
+  assert.doesNotMatch('#zzz关闭全局排名', groupRankPattern)
+  assert.doesNotMatch('#zzz关闭群排名', groupRankPattern)
+  assert.deepEqual(writes, [false, true])
+})
 
 async function fixture() {
   const config = {}

@@ -3,30 +3,21 @@ import { setGroupRankAllowed, removeGroupRank, ALL_RANK_TYPES } from '../../lib/
 import { resetPanelRank } from '../../lib/panelRank.js'
 import { getRecallMsg } from '../../lib/common.js'
 
+export const groupRankPattern = /(?:(开启|打开|on|启用|启动)|关闭|关掉|off|禁用|停止)群(?:内)?(?:活动|式舆防卫战|式舆|深渊|防卫战|防卫|危局强袭战|危局|强袭|强袭战|临界推演|临界|推演)排名$/
+
 export async function switchGroupRank(e: EventType) {
   // @ts-expect-error
   e ||= this.e
   if (!e.isMaster) {
     return e.reply('仅限主人设置', false, { at: true, recallMsg: getRecallMsg() })
   }
-  // 使用正则判断是否包含"开启"
-  const enableRegex = /开启|打开|on|启用|启动/i
-  const disableRegex = /关闭|关掉|off|禁用|停止/i
-  let isEnable: boolean | undefined
-
-  if (enableRegex.test(e.msg)) {
-    isEnable = true
-  } else if (disableRegex.test(e.msg)) {
-    isEnable = false
-  } else {
-    // 如果都不匹配，默认使用开启/关闭的逻辑（根据是否有"开启"）
-    // 或者返回错误提示
-    return e.reply('请输入"开启"或"关闭"来设置群内深渊排名功能', false, { at: true, recallMsg: getRecallMsg() })
-  }
-  setGroupRankAllowed(isEnable)
-  const enableString = isEnable ? '开启' : '关闭'
+  // 旧版“群深渊排名”等指令同样控制全部活动榜的群名单模式。
+  const match = e.msg.match(groupRankPattern)
+  if (!match) return false
+  const isEnable = !!match[1]
+  if (!setGroupRankAllowed(isEnable)) return e.reply('活动榜群范围保存失败，请检查配置目录权限')
   await e.reply(
-    `绝区零群内深渊排名功能已设置为: ${enableString}`,
+    '所有活动榜的群范围已改为' + (isEnable ? '黑名单以外的群' : '仅白名单群') + '，角色榜和全局排名开关保持不变',
     false,
     { at: true, recallMsg: getRecallMsg() }
   )

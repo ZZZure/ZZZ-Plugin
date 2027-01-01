@@ -9,7 +9,7 @@ export function isRankEnabled(config = settings.getConfig('rank')) {
 }
 
 export function setGroupRankAllowed(allowed: boolean | number) {
-  settings.setSingleConfig('rank', 'allow_group', !!allowed)
+  return settings.setSingleConfig('rank', 'allow_group', !!allowed)
 }
 
 export function isGroupRankAllowed(this: { e: EventType }): boolean {
