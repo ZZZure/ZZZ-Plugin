@@ -6,7 +6,8 @@ export function battleRating(raw?: string, mode: 'abyss' | 'void' = 'abyss') {
   const code = value.toUpperCase().replace(/_?PLUS|[+＋]/, 'P').replace(/_?CROWN$/, '2')
   const level = code === 'SP2' || code === 'SSSP2' ? code.slice(0, -1) : code
   const order = levels.indexOf(level)
-  let icon = order >= 0 ? code : undefined
+  // C 有排序权重，资源包仅提供 B 及以上的图标。
+  let icon = order >= 0 && level !== 'C' ? code : undefined
   let backup: string | undefined
   if (level === 'SP') {
     // 式舆优先使用蓝色 S+，临界优先使用金色 S+。

@@ -48,6 +48,10 @@ test('卡片与战绩共用满分、评级组件，缺图可回退文本', () =>
   assert.doesNotMatch(html, /49999\.png|<name>/)
   assert.match(html, /rating\/SP\.png/)
   assert.match(html, /data-backup="SP2"/)
+  const low = template(sys.battleRating, { sys, rating: battleRating('C') })
+  assert.doesNotMatch(low, /<img/)
+  assert.match(low, /<em>C<\/em>/)
+  assert.ok(battleRating('B').order > battleRating('C').order)
   assert.match(template(sys.fullScore, { sys, score: 99999, fallback: true }), /full-fallback">99999/)
 })
 
