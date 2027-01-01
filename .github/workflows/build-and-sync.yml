@@ -40,7 +40,7 @@ jobs:
         run: pnpm run build:src
 
       - name: Build styles
-        run: pnpm run build:css || echo "build:css failed (ignored for sync)"
+        run: pnpm run build:css
 
       - name: Prepare main worktree
         run: |
