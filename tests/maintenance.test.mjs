@@ -22,6 +22,7 @@ test('维护指令仅主人可操作，恢复排名设置保留权限，清理�
   assert.match(await send('清理插件缓存', false), /主人/)
   assert.equal(cleared.length, 0)
   assert.match(await send('恢复排名默认设置'), /请发送/)
+  assert.match(await send('恢复面板默认设置'), /历史保留上限/)
   await send('清理排名缓存')
   assert.deepEqual(cleared, ['rank'])
   await send('清理插件缓存')
